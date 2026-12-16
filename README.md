@@ -39,50 +39,74 @@ Currently in active development.
 
 ## Setup
 
-1. **Install dependencies:**
+### Prerequisites
+
+- Node.js 20 or 22 (LTS) and npm
+- Git
+- A MongoDB database (MongoDB Atlas works). Use a separate database for development, not the live one.
+
+### Steps
+
+1. **Clone and install dependencies:**
     ```bash
+    git clone https://github.com/gabrieldorosh/maidenhead_central.git
+    cd maidenhead_central
     npm install
     ```
-    
-2. **Set up `.env` file and fill in the following variables:**
+    `npm install` also runs `prisma generate` (via `postinstall`).
+
+2. **Create your `.env` file:**
     ```bash
-    # Database
-    DATABASE_URL=<MongoDB connection string>
-
-    #Authentication
-    NEXTAUTH_SECRET=<Random string used by NextAuth>
-    NEXTAUTH_URL=http://localhost:3000
-    GITHUB_ID=<GitHub oAuth client id>
-    GITHUB_SECRET=<GitHub oAuth client secret>
-    GOOGLE_ID=<Google oAuth client id>
-    GOOGLE_SECRET=<Google oAuth client secret>
-
-    # File Upload
-    NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=<your Cloudinary cloud name>
-    NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=<Cloudinary upload preset>
-
-    # Resend (Email Service)
-    RESEND_API_KEY=<Your Resend API key>
-    EMAIL_FROM_ADDRESS=<Your verified sender email>
-    EMAIL_FROM_NAME=<Your sender name>
-    
-    # Calendar Sync
-    CRON_SECRET_TOKEN=<Secret token for cron job authentication>
+    cp .env.example .env
     ```
+    Then fill in the values. Every variable is listed and explained in [`.env.example`](.env.example). Never commit `.env`.
 
-3. **Set up the database:**
+3. **Push the Prisma schema to your database:**
     ```bash
-    npx prisma generate
     npx prisma db push
     ```
-    
+    This creates the collections and indexes. Point `DATABASE_URL` at your dev database first.
+
 4. **Run the development server:**
     ```bash
     npm run dev
     ```
-    
-5. **Open your browser:**
-    Go to [http://localhost:3000](http://localhost:3000) to view the site.
+    Then open [http://localhost:3000](http://localhost:3000).
+
+### Prisma Studio
+
+To browse and edit the database in a GUI:
+
+```bash
+npx dotenv -e .env -- prisma studio
+```
+
+It opens at [http://localhost:5555](http://localhost:5555).
+
+### Troubleshooting
+
+**Prisma can't resolve a `mongodb+srv://` URL** (for example `os error 10051` on Windows, even though `nslookup` works): use the plain `mongodb://` form of the connection string instead. Look up the SRV and TXT records for your cluster:
+
+```bash
+nslookup -type=SRV _mongodb._tcp.<cluster>.mongodb.net
+nslookup -type=TXT <cluster>.mongodb.net
+```
+
+Then build the URL from the hosts in the SRV answer and the options in the TXT answer (usually `authSource=admin&replicaSet=...`), and add `tls=true`:
+
+```
+DATABASE_URL="mongodb://<user>:<password>@<host1>:27017,<host2>:27017,<host3>:27017/<database>?tls=true&authSource=admin&replicaSet=<replica-set>&retryWrites=true&w=majority"
+```
+
+In Atlas you can also get this form from *Connect > Drivers* by choosing an older driver version.
+
+**`git` reports "dubious ownership" on an external drive** (exFAT doesn't record file owners):
+
+```bash
+git config --global --add safe.directory <path-to-repo>
+```
+
+**The build fails with `Missing API key` from Resend:** `RESEND_API_KEY` must be set at build time. Any non-empty value works for a local build.
 
 ### Calendar Sync
 
