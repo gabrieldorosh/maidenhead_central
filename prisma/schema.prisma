@@ -140,6 +140,7 @@ model BookingRequest {
   paymentReference String? // shown to the guest, e.g. MC-7K3P9Q
   paymentStatus String? // "AWAITING" or "PAID"; see app/libs/payments.ts
   paidAt DateTime?
+  paymentDueAt DateTime? // only with PAYMENT_DEADLINE_DAYS; unpaid bookings are cancelled after this
   // Door code (#58), encrypted with DOOR_CODE_SECRET; see app/libs/doorCode.ts
   doorCodeEncrypted String?
   doorCodeSetAt DateTime?

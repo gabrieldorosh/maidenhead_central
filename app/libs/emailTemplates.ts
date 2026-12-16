@@ -429,6 +429,7 @@ interface BookingDecisionEmailProps {
   payment?: {
     reference: string;
     bank: { accountName: string; sortCode: string; accountNumber: string } | null;
+    dueBy?: string | null; // with a payment deadline, unpaid bookings are cancelled after this
   } | null;
 }
 
@@ -546,6 +547,7 @@ function paymentBlock(
                             ${detailRow('Account number', escapeHtml(bank.accountNumber))}
                         </table>` : `
                         <p style="margin: 0; font-size: 15px; color: #374151;">The host will send you bank details shortly. Please use the reference <strong>${escapeHtml(payment.reference)}</strong> when you pay £${totalPrice}.</p>`}
+                        ${payment.dueBy ? `<p style="margin: 12px 0 0 0; font-size: 15px; color: #b45309;"><strong>Please pay by ${escapeHtml(payment.dueBy)}.</strong> If payment hasn't arrived by then, the booking will be cancelled and the dates released.</p>` : ''}
                     </div>
                 </td>
             </tr>`;

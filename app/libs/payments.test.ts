@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { generatePaymentReference, getBankDetails, isPaid } from './payments';
+import {
+    computePaymentDueAt,
+    generatePaymentReference,
+    getBankDetails,
+    getPaymentDeadlineDays,
+    isPaid,
+    isPaymentOverdue,
+} from './payments';
 
 describe('generatePaymentReference', () => {
     it('looks like MC-XXXXXX with no ambiguous characters', () => {
@@ -36,5 +43,48 @@ describe('isPaid', () => {
         expect(isPaid({ paymentStatus: 'AWAITING' })).toBe(false);
         expect(isPaid({ paymentStatus: null })).toBe(false);
         expect(isPaid({})).toBe(false);
+    });
+});
+
+
+describe('payment deadline', () => {
+    const day = (iso: string) => new Date(iso);
+
+    it('is off unless PAYMENT_DEADLINE_DAYS is a whole number from 1 to 30', () => {
+        expect(getPaymentDeadlineDays({})).toBeNull();
+        expect(getPaymentDeadlineDays({ PAYMENT_DEADLINE_DAYS: '' })).toBeNull();
+        expect(getPaymentDeadlineDays({ PAYMENT_DEADLINE_DAYS: '0' })).toBeNull();
+        expect(getPaymentDeadlineDays({ PAYMENT_DEADLINE_DAYS: '31' })).toBeNull();
+        expect(getPaymentDeadlineDays({ PAYMENT_DEADLINE_DAYS: '2.5' })).toBeNull();
+        expect(getPaymentDeadlineDays({ PAYMENT_DEADLINE_DAYS: 'three' })).toBeNull();
+        expect(getPaymentDeadlineDays({ PAYMENT_DEADLINE_DAYS: ' 3 ' })).toBe(3);
+    });
+
+    it('is N days after accepting for stays far away', () => {
+        expect(computePaymentDueAt(day('2027-03-01T10:00:00Z'), day('2027-04-01T00:00:00Z'), 3)?.toISOString())
+            .toBe('2027-03-04T10:00:00.000Z');
+    });
+
+    it('is capped at a day before check-in', () => {
+        expect(computePaymentDueAt(day('2027-03-01T10:00:00Z'), day('2027-03-04T00:00:00Z'), 7)?.toISOString())
+            .toBe('2027-03-03T00:00:00.000Z');
+    });
+
+    it('is not set when the guest would have less than a day to pay', () => {
+        expect(computePaymentDueAt(day('2027-03-01T10:00:00Z'), day('2027-03-02T12:00:00Z'), 3)).toBeNull();
+    });
+
+    it('is not set when the deadline is off', () => {
+        expect(computePaymentDueAt(day('2027-03-01T10:00:00Z'), day('2027-04-01T00:00:00Z'), null)).toBeNull();
+    });
+
+    it('is overdue only for accepted, unpaid bookings past the deadline', () => {
+        const base = { status: 'ACCEPTED', paymentStatus: 'AWAITING', paymentDueAt: day('2027-03-04T10:00:00Z') };
+        const after = day('2027-03-04T10:00:01Z');
+        expect(isPaymentOverdue(base, after)).toBe(true);
+        expect(isPaymentOverdue(base, day('2027-03-04T10:00:00Z'))).toBe(false);
+        expect(isPaymentOverdue({ ...base, paymentStatus: 'PAID' }, after)).toBe(false);
+        expect(isPaymentOverdue({ ...base, status: 'CANCELLED' }, after)).toBe(false);
+        expect(isPaymentOverdue({ ...base, paymentDueAt: null }, after)).toBe(false);
     });
 });

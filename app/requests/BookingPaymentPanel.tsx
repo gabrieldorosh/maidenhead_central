@@ -99,6 +99,11 @@ const BookingPaymentPanel: React.FC<BookingPaymentPanelProps> = ({ request }) =>
                         ? `Paid${request.paidAt ? ` ${format(new Date(request.paidAt), 'd MMM')}` : ''}`
                         : 'Awaiting bank transfer'}
                 </div>
+                {!paid && request.paymentDueAt && (
+                    <div className="text-amber-700">
+                        Due by {format(new Date(request.paymentDueAt), 'd MMM')}, then cancelled automatically
+                    </div>
+                )}
                 {request.paymentReference && (
                     <div className="text-neutral-500">Ref <span className="font-mono">{request.paymentReference}</span></div>
                 )}

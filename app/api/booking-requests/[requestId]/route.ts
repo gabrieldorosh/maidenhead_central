@@ -6,7 +6,7 @@ import prisma from '@/app/libs/prismadb';
 import getCurrentUser from '@/app/actions/getCurrentUser';
 import { formatUkDate, overlappingReservations } from '@/app/libs/bookingRules';
 import { createBookingDecisionEmail } from '@/app/libs/emailTemplates';
-import { generatePaymentReference, getBankDetails, PAYMENT_STATUS } from '@/app/libs/payments';
+import { computePaymentDueAt, generatePaymentReference, getBankDetails, getPaymentDeadlineDays, PAYMENT_STATUS } from '@/app/libs/payments';
 import { RESERVATION_SOURCE } from '@/app/libs/reservationSource';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -81,7 +81,7 @@ export async function PATCH(
 
             let reservationId = bookingRequest.reservationId;
             // Bank transfer (#53): the guest gets a reference to pay with
-            let payment: { paymentReference: string; paymentStatus: string } | null = null;
+            let payment: { paymentReference: string; paymentStatus: string; paymentDueAt: Date | null } | null = null;
 
             if (action === 'accept') {
                 // Check again for clashes at the moment of accepting
@@ -116,6 +116,7 @@ export async function PATCH(
                 payment = {
                     paymentReference: bookingRequest.paymentReference || generatePaymentReference(),
                     paymentStatus: PAYMENT_STATUS.AWAITING,
+                    paymentDueAt: computePaymentDueAt(new Date(), bookingRequest.startDate, getPaymentDeadlineDays()),
                 };
             }
 
@@ -161,7 +162,11 @@ export async function PATCH(
                     status: updated.status as 'ACCEPTED' | 'DECLINED' | 'CANCELLED',
                     hostMessage: updated.hostMessage,
                     payment: updated.status === 'ACCEPTED' && updated.paymentReference
-                        ? { reference: updated.paymentReference, bank: getBankDetails() }
+                        ? {
+                            reference: updated.paymentReference,
+                            bank: getBankDetails(),
+                            dueBy: updated.paymentDueAt ? formatUkDate(updated.paymentDueAt) : null,
+                        }
                         : null,
                 }),
             });
