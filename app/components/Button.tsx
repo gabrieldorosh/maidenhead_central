@@ -7,6 +7,7 @@ interface ButtonProps {
     label: string;
     disabled?: boolean;
     outline?: boolean;
+    danger?: boolean;
     small?: boolean;
     icon?: IconType;
 }
@@ -16,6 +17,7 @@ const Button: React.FC<ButtonProps> = ({
     label,
     disabled,
     outline,
+    danger,
     small,
     icon: Icon,
 }) => {
@@ -35,7 +37,9 @@ const Button: React.FC<ButtonProps> = ({
                 duration-200
                 w-full
                 border
-                ${outline ? 'bg-white/85 text-slate-700 border-[#cfc2af] hover:bg-white' : 'bg-primary text-white border-primary hover:bg-[#174750]'}
+                ${danger
+                    ? (outline ? 'bg-white/85 text-red-700 border-red-300 hover:bg-red-50' : 'bg-red-700 text-white border-red-700 hover:bg-red-800')
+                    : (outline ? 'bg-white/85 text-slate-700 border-[#cfc2af] hover:bg-white' : 'bg-primary text-white border-primary hover:bg-[#174750]')}
                 ${small ? 'py-2 text-sm font-semibold' : 'py-3 text-[0.95rem] font-semibold'}
                 shadow-[0_8px_24px_-16px_rgba(24,44,54,0.6)]
             `}

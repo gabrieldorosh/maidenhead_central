@@ -103,6 +103,7 @@ const ReservationsClient: React.FC<ReservationsClientProps> = ({
                                 onAction={onCancel}
                                 disabled={deletingId === reservation.id || isImported}
                                 actionLabel={isImported ? "Imported Reservation" : "Cancel Guest's Reservation"}
+                                actionDanger={!isImported}
                                 currentUser={currentUser}
                             />
                         );
@@ -120,6 +121,7 @@ const ReservationsClient: React.FC<ReservationsClientProps> = ({
                 secondaryAction={handleCancelModal}
                 secondaryActionLabel="Keep Reservation"
                 disabled={!!deletingId}
+                danger
             />
         </Container>
     )

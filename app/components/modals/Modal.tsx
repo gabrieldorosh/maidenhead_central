@@ -15,6 +15,7 @@ interface ModalProps {
     disabled?: boolean;
     secondaryAction?: () => void;
     secondaryActionLabel?: string;
+    danger?: boolean;
 }
 
 const Modal: React.FC<ModalProps> = ({
@@ -28,6 +29,7 @@ const Modal: React.FC<ModalProps> = ({
     disabled,
     secondaryAction,
     secondaryActionLabel: secondaryActionLabel,
+    danger,
 }) => {
     const [showModal, setShowModal] = useState(isOpen);
 
@@ -192,6 +194,7 @@ const Modal: React.FC<ModalProps> = ({
                                     )}
                                     <Button
                                         disabled={disabled}
+                                        danger={danger}
                                         label={actionLabel}
                                         onClick={handleSubmit}
                                     />

@@ -17,6 +17,7 @@ interface ListingCardProps {
     disabled?: boolean;
     actionLabel?: string;
     actionId?: string;
+    actionDanger?: boolean;
     currentUser?: SafeUser | null;
 }
 
@@ -27,6 +28,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
     disabled,
     actionLabel,
     actionId = "",
+    actionDanger,
     currentUser,
 }) => {
     const { getByValue } = useCountries();
@@ -133,6 +135,8 @@ const ListingCard: React.FC<ListingCardProps> = ({
                         <Button
                             disabled={disabled}
                             small
+                            outline={actionDanger}
+                            danger={actionDanger}
                             label={actionLabel}
                             onClick={handleCancel}
                         />

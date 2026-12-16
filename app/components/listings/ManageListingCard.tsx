@@ -107,6 +107,8 @@ const ManageListingCard: React.FC<ManageListingCardProps> = ({
                         small
                         label={disabled ? "Deleting..." : "Delete Listing"}
                         onClick={handleDelete}
+                        outline
+                        danger
                         disabled={disabled}
                     />
                 </div>

@@ -109,6 +109,7 @@ const ListingsClient: React.FC<ListingsClientProps> = ({
                 secondaryAction={handleCloseConfirmModal}
                 secondaryActionLabel="Keep Listing"
                 disabled={!!deletingId}
+                danger
             />
         </Container>
     )
