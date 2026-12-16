@@ -1,12 +1,11 @@
 'use client';
 
-import { useMemo } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 
 import FavouriteButton from '../FavouriteButton';
 import Search from '../navbar/Search';
-import useCountries from '@/app/hooks/useCountries';
+import { PROPERTY_TOWN } from '@/app/libs/siteLocation';
 import { SafeListing, SafeUser } from '@/app/types';
 
 interface HomeShowcaseProps {
@@ -26,9 +25,6 @@ const HomeCard: React.FC<HomeCardProps> = ({
     currentUser,
     index = 0,
 }) => {
-    const { getByValue } = useCountries();
-
-    const location = useMemo(() => getByValue(listing.locationValue), [getByValue, listing.locationValue]);
 
     return (
         <article
@@ -90,7 +86,7 @@ const HomeCard: React.FC<HomeCardProps> = ({
 
                 <div className='flex flex-wrap gap-2 pt-1 text-xs font-semibold uppercase tracking-[0.12em] text-slate-600'>
                     <span className='rounded-full bg-slate-100 px-3 py-1'>
-                        {location?.label || 'Maidenhead'}
+                        {PROPERTY_TOWN}
                     </span>
                     <span className='rounded-full bg-slate-100 px-3 py-1'>
                         {listing.guestCount} Guests
@@ -109,9 +105,6 @@ const HomeCompactCard: React.FC<HomeCardProps> = ({
     currentUser,
     index = 0,
 }) => {
-    const { getByValue } = useCountries();
-
-    const location = useMemo(() => getByValue(listing.locationValue), [getByValue, listing.locationValue]);
 
     return (
         <article
@@ -159,7 +152,7 @@ const HomeCompactCard: React.FC<HomeCardProps> = ({
                     {listing.title}
                 </h4>
                 <p className='line-clamp-1 text-sm text-slate-600'>
-                    {location?.label || 'Maidenhead'}
+                    {PROPERTY_TOWN}
                 </p>
                 <div className='text-sm font-semibold text-slate-900'>
                     £ {listing.price} <span className='font-normal text-slate-600'>/ night</span>
@@ -174,16 +167,7 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
     additionalListings,
     currentUser,
 }) => {
-    const { getByValue } = useCountries();
     const heroFeaturedListing = coreListings[0] || additionalListings[0];
-
-    const heroLocation = useMemo(() => {
-        if (!heroFeaturedListing?.locationValue) {
-            return null;
-        }
-
-        return getByValue(heroFeaturedListing.locationValue);
-    }, [getByValue, heroFeaturedListing?.locationValue]);
 
     return (
         <div className='relative pt-1 md:pt-6'>
@@ -239,7 +223,7 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
                                     </h3>
                                     <div className='mt-2 flex flex-wrap gap-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-white/90 sm:mt-3 sm:text-xs sm:tracking-[0.12em]'>
                                         <span className='rounded-full bg-white/20 px-3 py-1'>
-                                            {heroLocation?.label || 'Maidenhead'}
+                                            {PROPERTY_TOWN}
                                         </span>
                                         <span className='rounded-full bg-white/20 px-3 py-1'>
                                             {heroFeaturedListing.guestCount} Guests

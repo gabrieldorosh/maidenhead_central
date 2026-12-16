@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { SafeListing } from "@/app/types";
-import useCountries from "@/app/hooks/useCountries";
+import { PROPERTY_AREA } from "@/app/libs/siteLocation";
 import { useCallback } from "react";
 import Image from "next/image";
 import Button from "../Button";
@@ -20,10 +20,6 @@ const ManageListingCard: React.FC<ManageListingCardProps> = ({
     disabled,
 }) => {
     const router = useRouter();
-    const { getByValue } = useCountries();
-
-    const location = getByValue(data.locationValue);
-
     const handleManage = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
         e.stopPropagation();
         router.push(`/listings/${data.id}/manage`);
@@ -73,7 +69,7 @@ const ManageListingCard: React.FC<ManageListingCardProps> = ({
                         {data.title}
                     </h3>
                     <div className="text-sm text-slate-600">
-                        {[location?.label, location?.region].filter(Boolean).join(', ')}
+                        {PROPERTY_AREA}
                     </div>
 
                     <div className="text-sm text-slate-500">

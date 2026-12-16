@@ -1,13 +1,12 @@
 'use client';
 
-import useCountries from "@/app/hooks/useCountries";
+import { PROPERTY_AREA } from "@/app/libs/siteLocation";
 import { SafeUser } from "@/app/types";
 import Image from "next/image";
 import FavouriteButton from "../FavouriteButton";
 
 interface ListingHeadProps {
     title: string,
-    locationValue: string,
     imageSrc: string,
     id: string,
     currentUser?: SafeUser | null;
@@ -15,15 +14,10 @@ interface ListingHeadProps {
 
 const ListingHead: React.FC<ListingHeadProps> = ({
     title,
-    locationValue,
     imageSrc,
     id,
     currentUser,
 }) => {
-    const { getByValue } = useCountries();
-
-    const location = getByValue(locationValue);
-
     return (
         <>
             <div>
@@ -31,7 +25,7 @@ const ListingHead: React.FC<ListingHeadProps> = ({
                     {title}
                 </h1>
                 <p className="mt-2 text-sm text-slate-600 md:text-base">
-                    {[location?.region, location?.label].filter(Boolean).join(', ') || 'Maidenhead, Berkshire'}
+                    {PROPERTY_AREA}
                 </p>
             </div>
             <div className="relative mt-4 h-[56vh] w-full overflow-hidden rounded-[1.75rem] border border-[#ddd2bf] shadow-[0_20px_40px_-30px_rgba(17,36,46,0.75)]">

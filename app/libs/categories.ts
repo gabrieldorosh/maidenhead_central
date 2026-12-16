@@ -1,9 +1,5 @@
-'use client';
-
-import Container from "../Container";
+// Property categories, used when creating and editing a listing and on listing pages.
 import { MdOutlineTrain, MdOutlineVilla } from "react-icons/md";
-import CategoryBox from "../CategoryBox";
-import { usePathname, useSearchParams } from "next/navigation";
 import { TbAccessible, TbAirBalloon, TbBabyCarriage, TbBath, TbBed, TbCalendarPlus, TbCar, TbDiamond, TbDisabled, TbMap2, TbMapPin, TbMountain, TbPool, TbShirt, TbTag, TbUsersGroup, TbWalk } from "react-icons/tb";
 import { LuCctv, LuExpand, LuTreeDeciduous } from "react-icons/lu";
 
@@ -118,51 +114,4 @@ export const categories = [
         icon: TbMap2,
         description: 'Escape the hustle and bustle.'
     },
-]
-
-const Categories = () => {
-    const params = useSearchParams();
-
-    // Extract active category from URL
-    const category = params?.get('category');
-
-    // Only show on homepage
-    const pathname = usePathname();
-    const isMainPage = pathname === '/';
-
-    if (!isMainPage) {
-        return null
-    };
-
-    return (
-        <Container>
-            <div
-                className="
-                    mt-2
-                    rounded-[1.4rem]
-                    border
-                    border-white/70
-                    bg-white/65
-                    px-2
-                    py-2
-                    flex
-                    flex-row
-                    items-center
-                    overflow-x-auto
-                    gap-2
-                "
-            >
-                {categories.map((item) => 
-                    <CategoryBox 
-                        key={item.label}
-                        label={item.label}
-                        selected={category === item.label}
-                        icon={item.icon}
-                    />
-                )}    
-            </div>
-        </Container>
-    );
-}
-
-export default Categories;
+];

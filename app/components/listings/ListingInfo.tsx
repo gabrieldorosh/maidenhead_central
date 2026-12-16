@@ -3,7 +3,7 @@
 import { IconType } from "react-icons";
 import { SafeUser } from "@/app/types";
 
-import useCountries from "@/app/hooks/useCountries";
+import { PROPERTY_AREA_LATLNG } from "@/app/libs/siteLocation";
 
 import Avatar from "../Avatar";
 import ListingCategory from "./ListingCategory";
@@ -22,7 +22,6 @@ interface ListingInfoProps {
         label: string,
         description: string,
     } | undefined,
-    locationValue: string,
 }
 
 const ListingInfo: React.FC<ListingInfoProps> = ({
@@ -32,12 +31,7 @@ const ListingInfo: React.FC<ListingInfoProps> = ({
     roomCount,
     bathroomCount,
     category,
-    locationValue,
 }) => {
-    const { getByValue } = useCountries();
-
-    const coordinates = getByValue(locationValue)?.latlng;
-
     return (
         <div className="col-span-4 flex flex-col gap-5">
             <div className="surface-soft flex flex-row gap-4 p-5">
@@ -76,7 +70,7 @@ const ListingInfo: React.FC<ListingInfoProps> = ({
             </div>
 
             <div className="surface-soft overflow-hidden p-2">
-                <Map center={coordinates} zoomed />
+                <Map center={PROPERTY_AREA_LATLNG} zoom={13} />
             </div>
         </div>
     );
