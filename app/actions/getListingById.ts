@@ -13,6 +13,11 @@ export default async function getListingById(
         // Don't need to check anything as this is not an API route
         // listingId can be used directly.
 
+        // Unknown or malformed IDs show "Listing not found" instead of an error page
+        if (!listingId || !/^[a-f0-9]{24}$/i.test(listingId)) {
+            return null;
+        }
+
         const listing = await prisma.listing.findUnique({
             where: {
                 id: listingId
@@ -23,7 +28,7 @@ export default async function getListingById(
         });
 
         if (!listing) {
-            throw new Error('Listing not found');
+            return null;
         }
 
         return {
