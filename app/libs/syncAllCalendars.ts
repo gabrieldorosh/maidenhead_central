@@ -1,5 +1,6 @@
 import prisma from '@/app/libs/prismadb';
 import calendarSync from '@/app/libs/calendarSync';
+import { describeError, sendAlert } from '@/app/libs/alerts';
 
 export default async function syncAllCalendars() {
     const listingsWithIcs = await prisma.listing.findMany({
@@ -56,6 +57,15 @@ export default async function syncAllCalendars() {
             });
             errorCount++;
         }
+    }
+
+    if (errorCount > 0) {
+        await sendAlert(
+            `Calendar sync failed for ${errorCount} of ${listingsWithIcs.length} listing(s)`,
+            results
+                .filter((r) => r.status === 'error')
+                .map((r) => `${r.title}: ${describeError(r.error)}`)
+        );
     }
 
     return {
