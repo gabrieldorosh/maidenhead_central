@@ -135,6 +135,17 @@ body::before {
     color: #2f3f49 !important;
 }
 
+/* Past and booked days: must override the dark day colour above */
+.rdrDayDisabled {
+    background: #f1ede6 !important;
+    cursor: not-allowed !important;
+}
+
+.rdrDayDisabled .rdrDayNumber span {
+    color: #b8b2a6 !important;
+    text-decoration: line-through;
+}
+
 .rdrSelected,
 .rdrStartEdge,
 .rdrEndEdge {
