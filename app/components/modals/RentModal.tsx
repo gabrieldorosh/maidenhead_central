@@ -212,10 +212,7 @@ const RentModal = () => {
                 />
                 <ImageUpload 
                     value={imageSrc}
-                    onChange={(value) => {
-                        console.log("ImageUpload onChange called with:", value); 
-                        setCustomValue('imageSrc', value);
-                    }}
+                    onChange={(value) => setCustomValue('imageSrc', value)}
                 />
             </div>
         )
