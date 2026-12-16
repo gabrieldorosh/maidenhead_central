@@ -77,6 +77,7 @@ const ReservationsClient: React.FC<ReservationsClientProps> = ({
         <Container>
             <section className="mt-4 surface-card p-6 md:mt-6 md:p-8">
                 <Heading
+level={1}
                     title="Reservations"
                     subtitle="Bookings currently associated with your homes."
                 />

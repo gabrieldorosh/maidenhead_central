@@ -75,8 +75,11 @@ const Counter: React.FC<CounterProps> = ({
                 </div>
             </div>
             <div className="flex flex-row items-center gap-4">
-                <div
+                <button
+                    type="button"
                     onClick={onSubtract}
+                    aria-label={`Fewer ${title.toLowerCase()}`}
+                    disabled={value === 1}
                     className={`
                         w-10
                         h-10
@@ -94,13 +97,14 @@ const Counter: React.FC<CounterProps> = ({
                     style={{ opacity: value === 1 ? 0.5 : 1 }}
                 >
                     <AiOutlineMinus />
-                </div>
+                </button>
                 <input
                     type="text"
                     value={inputValue}
                     onChange={handleInputChange}
                     onBlur={handleInputBlur}
                     onKeyDown={handleKeyDown}
+                    aria-label={title}
                     className="
                         w-6
                         text-center
@@ -113,8 +117,11 @@ const Counter: React.FC<CounterProps> = ({
                     "
                     maxLength={2}
                 />
-                <div
+                <button
+                    type="button"
                     onClick={onAdd}
+                    aria-label={`More ${title.toLowerCase()}`}
+                    disabled={value >= max}
                     className={`
                         w-10
                         h-10
@@ -132,7 +139,7 @@ const Counter: React.FC<CounterProps> = ({
                     style={{ opacity: value >= max ? 0.5 : 1 }}
                 >
                     <AiOutlinePlus />
-                </div>
+                </button>
             </div>
         </div>
     );

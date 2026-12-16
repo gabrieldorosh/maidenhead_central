@@ -84,8 +84,11 @@ const UserMenu: React.FC<UserMenuProps> = ({
                     items-center
                 "
             >
-                <div
+                <button
+                    type="button"
                     onClick={toggleOpen}
+                    aria-label="Open menu"
+                    aria-expanded={isOpen}
                     className="
                         p-3
                         md:py-2
@@ -107,7 +110,7 @@ const UserMenu: React.FC<UserMenuProps> = ({
                     <div className="hidden md:block">
                         <Avatar src={currentUser?.image} />
                     </div>
-                </div>
+                </button>
             </div>
         
         {isOpen && (

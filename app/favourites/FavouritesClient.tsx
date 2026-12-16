@@ -16,6 +16,7 @@ const FavouritesClient: React.FC<FavouritesClientProps> = ({
         <Container>
             <section className="mt-4 surface-card p-6 md:mt-6 md:p-8">
                 <Heading
+level={1}
                     title="Favourites"
                     subtitle="Homes you've saved for a closer look."
                 />

@@ -48,6 +48,22 @@ const Modal: React.FC<ModalProps> = ({
         }, 300); // 300ms is the duration of the modal transition
     }, [disabled, onClose])
 
+    // Close on Escape
+    useEffect(() => {
+        if (!isOpen) {
+            return;
+        }
+
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+                handleClose();
+            }
+        };
+
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [isOpen, handleClose]);
+
     const handleSubmit = useCallback(() => {
         if (disabled) {
             return;
@@ -91,6 +107,9 @@ const Modal: React.FC<ModalProps> = ({
                 "
             >
                 <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={title}
                     onClick={(e) => e.stopPropagation()}
                     className="
                         relative
@@ -151,6 +170,8 @@ const Modal: React.FC<ModalProps> = ({
                                 "
                             >
                                 <button
+                                    type="button"
+                                    aria-label="Close"
                                     onClick={handleClose}
                                     className="
                                         p-2

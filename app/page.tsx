@@ -51,6 +51,7 @@ const Home = async ({ searchParams }: HomeProps) => {
         {hasActiveFilters ? (
           <section className="mt-4 surface-card p-6 md:mt-6 md:p-8">
             <Heading
+level={1}
               title="Available homes"
               subtitle={`${listings.length} result${listings.length === 1 ? "" : "s"} for your current filters`}
             />

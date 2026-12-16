@@ -10,9 +10,13 @@ const MenuItem: React.FC<MenuItemProps> = ({
     label,
 }) => {
     return (
-        <div
+        <button
+            type="button"
             onClick={onClick}
             className="
+                block
+                w-full
+                text-left
                 px-4
                 py-3
                 hover:bg-[#f2ecdf]
@@ -22,7 +26,7 @@ const MenuItem: React.FC<MenuItemProps> = ({
             "
         >
             {label}
-        </div>
+        </button>
     )
 }
 

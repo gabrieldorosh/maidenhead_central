@@ -66,7 +66,7 @@ export default async function RootLayout({
                   </p>
                   <p className="mt-1">Curated short-stay homes in Maidenhead, Berkshire.</p>
                 </div>
-                <p className="text-xs uppercase tracking-[0.14em] text-slate-500">
+                <p className="text-xs uppercase tracking-[0.14em] text-slate-600">
                   © {currentYear} Maidenhead Central
                 </p>
               </div>
