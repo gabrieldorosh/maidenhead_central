@@ -7,6 +7,7 @@ import getCurrentUser from '@/app/actions/getCurrentUser';
 import { formatUkDate, overlappingReservations } from '@/app/libs/bookingRules';
 import { createBookingDecisionEmail } from '@/app/libs/emailTemplates';
 import { generatePaymentReference, getBankDetails, PAYMENT_STATUS } from '@/app/libs/payments';
+import { RESERVATION_SOURCE } from '@/app/libs/reservationSource';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -100,7 +101,7 @@ export async function PATCH(
                 }
 
                 // Guests have no account, so the reservation is held under the host's user,
-                // as imported reservations are. totalPrice > 0 marks it as a website booking.
+                // as imported reservations are, and marked as a website booking.
                 const reservation = await tx.reservation.create({
                     data: {
                         userId: bookingRequest.listing.userId,
@@ -108,6 +109,7 @@ export async function PATCH(
                         startDate: bookingRequest.startDate,
                         endDate: bookingRequest.endDate,
                         totalPrice: bookingRequest.totalPrice,
+                        source: RESERVATION_SOURCE.WEBSITE,
                     },
                 });
                 reservationId = reservation.id;

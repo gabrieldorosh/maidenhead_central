@@ -3,6 +3,7 @@ import { Resend } from 'resend';
 import prismadb from '@/app/libs/prismadb';
 import { createBookingDecisionEmail, createBookingRequestEmail } from '@/app/libs/emailTemplates';
 import { formatUkDate, overlappingReservations, validateBooking } from '@/app/libs/bookingRules';
+import { isPubliclyVisible } from '@/app/libs/listingVisibility';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -21,7 +22,8 @@ export async function POST(request: NextRequest) {
             include: { user: true },
         });
 
-        if (!listing) {
+        // Hidden and archived listings can't be requested (#23)
+        if (!listing || !isPubliclyVisible(listing)) {
             return NextResponse.json({ error: 'Listing not found' }, { status: 404 });
         }
 

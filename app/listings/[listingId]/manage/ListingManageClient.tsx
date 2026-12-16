@@ -1,6 +1,6 @@
 'use client';
 
-import { PublicUser, SafeListing, SafeUser } from "@/app/types";
+import { PublicUser, SafeListing } from "@/app/types";
 import Container from "@/app/components/Container";
 import Heading from "@/app/components/Heading";
 import IcsUrlManager from "@/app/components/IcsUrlManager";
