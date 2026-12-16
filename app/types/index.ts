@@ -54,8 +54,8 @@ export type RangeFilter = {
 }
 
 export type ReservationConflict = {
-    endDate?: { gte: string };
-    startDate?: { lte: string };
+    endDate?: { gt: Date };
+    startDate?: { lt: Date };
 }
 
 export type ListingQuery = {
