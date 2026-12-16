@@ -1,0 +1,101 @@
+name: Database backup
+
+# Daily encrypted backup of the MongoDB database, restored into a throwaway
+# database on every run to prove the backup works (#70).
+#
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   DATABASE_URL       production connection string (read access is enough)
+#   BACKUP_PASSPHRASE  long random passphrase; keep a copy somewhere safe
+#
+# This repo is public and any signed-in GitHub user can download workflow
+# artifacts, so the backup is only ever uploaded encrypted.
+
+on:
+  schedule:
+    - cron: '0 3 * * *' # 03:00 UTC daily
+  workflow_dispatch:
+
+concurrency:
+  group: database-backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      # Throwaway database to test-restore into
+      restore-test:
+        image: mongo:8
+        ports:
+          - 27017:27017
+    steps:
+      - name: Check secrets
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::Set the DATABASE_URL and BACKUP_PASSPHRASE repository secrets first."
+            exit 1
+          fi
+          if [ "${#BACKUP_PASSPHRASE}" -lt 20 ]; then
+            echo "::error::BACKUP_PASSPHRASE must be at least 20 characters."
+            exit 1
+          fi
+
+      - name: Install MongoDB Database Tools
+        run: |
+          curl -fsSL https://www.mongodb.org/static/pgp/server-8.0.asc \
+            | sudo gpg --dearmor -o /usr/share/keyrings/mongodb-server-8.0.gpg
+          echo "deb [ arch=amd64,arm64 signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg ] https://repo.mongodb.org/apt/ubuntu noble/mongodb-org/8.0 multiverse" \
+            | sudo tee /etc/apt/sources.list.d/mongodb-org-8.0.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mongodb-database-tools
+
+      - name: Dump
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        # --quiet keeps collection names and counts out of the public log
+        run: mongodump --uri="$DATABASE_URL" --archive=backup.archive --gzip --quiet
+
+      - name: Encrypt
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          NAME="maidenhead-central-$(date -u +%Y-%m-%dT%H%MZ).archive.gz.gpg"
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback \
+            --passphrase-fd 0 --symmetric --cipher-algo AES256 \
+            --output "$NAME" backup.archive
+          echo "BACKUP_FILE=$NAME" >> "$GITHUB_ENV"
+
+      - name: Test restore
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          # Decrypt the uploaded file (not the plain dump) so the test covers it
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback \
+            --passphrase-fd 0 --decrypt --output restored.archive "$BACKUP_FILE"
+          mongorestore --uri="mongodb://localhost:27017" --archive=restored.archive --gzip --quiet --drop
+          COUNT=$(docker exec "${{ job.services.restore-test.id }}" mongosh --quiet --eval \
+            'let n = 0; db.getMongo().getDBNames().filter(d => !["admin","config","local"].includes(d)).forEach(d => { const x = db.getSiblingDB(d); x.getCollectionNames().forEach(c => n += x[c].countDocuments()) }); print(n)')
+          if [ "$COUNT" -lt 1 ]; then
+            echo "::error::Restore test found no documents."
+            exit 1
+          fi
+          echo "Restore test passed."
+
+      - name: Remove unencrypted files
+        if: always()
+        run: rm -f backup.archive restored.archive
+
+      - name: Upload encrypted backup
+        uses: actions/upload-artifact@v6
+        with:
+          name: ${{ env.BACKUP_FILE }}
+          path: ${{ env.BACKUP_FILE }}
+          retention-days: 30
+          if-no-files-found: error
