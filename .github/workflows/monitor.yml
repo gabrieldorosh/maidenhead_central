@@ -1,0 +1,38 @@
+name: Site health
+
+# Checks the live site every morning (#69). If the database is unreachable
+# or the calendar sync hasn't run in 36 hours, this fails and GitHub emails
+# the repo owner. Catches the scheduled sync silently not running, which
+# in-app alerts can't.
+#
+# Set the repository variable SITE_URL (Settings > Secrets and variables >
+# Actions > Variables), e.g. https://maidenhead-central.vercel.app
+
+on:
+  schedule:
+    - cron: '0 9 * * *' # 09:00 UTC, after the 06:00 sync
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check /api/health
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          if [ -z "$SITE_URL" ]; then
+            echo "::error::Set the SITE_URL repository variable."
+            exit 1
+          fi
+          status=$(curl -sS -o body.json -w '%{http_code}' --retry 2 --max-time 30 "${SITE_URL%/}/api/health" || echo 000)
+          cat body.json 2>/dev/null || true
+          echo
+          if [ "$status" != "200" ]; then
+            echo "::error::Health check returned HTTP $status"
+            exit 1
+          fi
