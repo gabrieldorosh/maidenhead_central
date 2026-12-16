@@ -20,11 +20,27 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   favouriteIds String[] @db.ObjectId
+  // "admin" or "cleaner" (#61); see app/libs/roles.ts. Admins can also be set with ADMIN_EMAILS.
+  role String?
+  // Properties a cleaner is assigned to
+  cleanerListingIds String[] @db.ObjectId
 
   // Relations
   accounts Account[]
   listings Listing[]
   reservations Reservation[]
+  cleanerScheduleSnapshot CleanerScheduleSnapshot?
+}
+
+// What each cleaner was last told about their schedule, to email them only
+// when it changes (#63)
+model CleanerScheduleSnapshot {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  userId String @unique @db.ObjectId
+  fingerprint String // JSON list of turnovers
+  sentAt DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Account {

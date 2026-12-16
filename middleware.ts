@@ -6,5 +6,7 @@ export const config = {
         "/reservations",
         "/listings",
         "/favourites",
+        "/cleaning",
+        "/team",
     ]
 }

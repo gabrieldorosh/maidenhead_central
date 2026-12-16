@@ -126,11 +126,21 @@ const UserMenu: React.FC<UserMenuProps> = ({
                             onClick={() => router.push("/reservations")}
                             label="My reservations"
                         />
+                        {(currentUser.isAdmin || currentUser.isCleaner) && (
+                            <MenuItem 
+                                onClick={() => router.push("/cleaning")}
+                                label="Cleaning schedule"
+                            />
+                        )}
                         {currentUser.isAdmin && (
                         <>
                             <MenuItem 
                                 onClick={() => router.push("/listings")}
                                 label="Manage listings"
+                            />
+                            <MenuItem 
+                                onClick={() => router.push("/team")}
+                                label="Team"
                             />
                             <MenuItem 
                                 onClick={rentModal.onOpen}
