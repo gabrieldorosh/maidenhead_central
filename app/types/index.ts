@@ -2,12 +2,15 @@ import { Listing, Reservation, User } from "@prisma/client";
 
 export type SafeUser = Omit<
     User,
-    "createdAt" | "updatedAt" | "emailVerified"
+    "createdAt" | "updatedAt" | "emailVerified" | "hashedPassword"
 > & {
     createdAt: string;
     updatedAt: string;
     emailVerified: string | null;
 }
+
+// What any visitor may see about a listing's host
+export type PublicUser = Pick<SafeUser, "id" | "name" | "image">;
 
 export type SafeListing = Omit<
     Listing,

@@ -25,6 +25,7 @@ export async function POST(
     const user = await prisma.user.update({
         where: { id: currentUser.id },
         data: { favouriteIds },
+        select: { id: true, favouriteIds: true },
     });
     
     return NextResponse.json(user);
@@ -52,6 +53,7 @@ export async function DELETE(
     const user = await prisma.user.update({
         where: { id: currentUser.id },
         data: { favouriteIds },
+        select: { id: true, favouriteIds: true },
     })
 
     return NextResponse.json(user);

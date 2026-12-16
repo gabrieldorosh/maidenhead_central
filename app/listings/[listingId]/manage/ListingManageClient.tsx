@@ -1,6 +1,6 @@
 'use client';
 
-import { SafeListing, SafeUser } from "@/app/types";
+import { PublicUser, SafeListing, SafeUser } from "@/app/types";
 import Container from "@/app/components/Container";
 import Heading from "@/app/components/Heading";
 import IcsUrlManager from "@/app/components/IcsUrlManager";
@@ -17,7 +17,7 @@ import useCountries from "@/app/hooks/useCountries";
 
 interface ListingManageClientProps {
     listing: SafeListing & {
-        user: SafeUser;
+        user: PublicUser;
     };
     currentUser: SafeUser;
 }

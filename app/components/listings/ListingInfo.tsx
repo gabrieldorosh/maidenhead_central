@@ -1,7 +1,7 @@
 'use client';
 
 import { IconType } from "react-icons";
-import { SafeUser } from "@/app/types";
+import { PublicUser } from "@/app/types";
 
 import useCountries from "@/app/hooks/useCountries";
 
@@ -12,7 +12,7 @@ import dynamic from "next/dynamic";
 const Map = dynamic(() => import("../Map"), { ssr: false });
 
 interface ListingInfoProps {
-    user: SafeUser,
+    user: PublicUser,
     description: string,
     guestCount: number,
     roomCount: number,

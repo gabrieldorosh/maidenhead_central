@@ -19,6 +19,7 @@ export default async function getFavouriteListings() {
 
         const SafeFavourites = favourites.map((favourite) => ({
             ...favourite,
+            icsUrl: null, // contains a secret token
             createdAt: favourite.createdAt.toISOString(),
             lastIcsSyncAt: favourite.lastIcsSyncAt?.toISOString() || null,
         }));
