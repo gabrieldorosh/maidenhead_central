@@ -45,3 +45,38 @@ export function getBankDetails(env: Record<string, string | undefined> = process
 export function isPaid(request: { paymentStatus?: string | null }): boolean {
     return request.paymentStatus === PAYMENT_STATUS.PAID;
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Optional payment deadline. Off unless PAYMENT_DEADLINE_DAYS is set (1-30).
+export function getPaymentDeadlineDays(env: Record<string, string | undefined> = process.env): number | null {
+    const raw = env.PAYMENT_DEADLINE_DAYS?.trim();
+    if (!raw || !/^\d+$/.test(raw)) return null;
+    const days = Number(raw);
+    return days >= 1 && days <= 30 ? days : null;
+}
+
+/**
+ * When an accepted booking must be paid by: N days after accepting, but no
+ * later than a day before check-in. Returns null (no auto-cancel) when the
+ * deadline is off, or the stay is too soon to leave the guest at least a
+ * day to pay; the host handles those by hand.
+ */
+export function computePaymentDueAt(acceptedAt: Date, startDate: Date, days: number | null): Date | null {
+    if (!days) return null;
+    const due = Math.min(acceptedAt.getTime() + days * DAY_MS, startDate.getTime() - DAY_MS);
+    if (due < acceptedAt.getTime() + DAY_MS) return null;
+    return new Date(due);
+}
+
+export function isPaymentOverdue(
+    request: { status: string; paymentStatus?: string | null; paymentDueAt?: Date | null },
+    now: Date
+): boolean {
+    return (
+        request.status === 'ACCEPTED' &&
+        request.paymentStatus === PAYMENT_STATUS.AWAITING &&
+        !!request.paymentDueAt &&
+        now > request.paymentDueAt
+    );
+}

@@ -23,6 +23,7 @@ export default async function getBookingRequests({ hostId }: IParams) {
         hasDoorCode: !!doorCodeEncrypted,
         checkInEmailBlocker: checkInEmailBlocker({ ...request, doorCodeEncrypted }, now),
         paidAt: request.paidAt?.toISOString() || null,
+        paymentDueAt: request.paymentDueAt?.toISOString() || null,
         doorCodeSetAt: request.doorCodeSetAt?.toISOString() || null,
         hostReminderSentAt: request.hostReminderSentAt?.toISOString() || null,
         checkInEmailSentAt: request.checkInEmailSentAt?.toISOString() || null,

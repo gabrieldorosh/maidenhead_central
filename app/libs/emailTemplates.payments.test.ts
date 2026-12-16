@@ -87,3 +87,19 @@ describe('host lockbox reminder', () => {
         expect(html).toContain("Payment hasn't been marked as received");
     });
 });
+
+describe('payment deadline in the acceptance email', () => {
+    it('shows the deadline when set', () => {
+        const html = createBookingDecisionEmail({
+            ...decision,
+            payment: { reference: 'MC-7K3P9Q', bank: null, dueBy: 'Thursday 4 March 2027' },
+        });
+        expect(html).toContain('Please pay by Thursday 4 March 2027');
+        expect(html).toContain('will be cancelled');
+    });
+
+    it('says nothing about cancelling without a deadline', () => {
+        const html = createBookingDecisionEmail({ ...decision, payment: { reference: 'MC-7K3P9Q', bank: null } });
+        expect(html).not.toContain('will be cancelled');
+    });
+});
