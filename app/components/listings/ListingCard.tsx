@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 import { SafeUser, SafeListing, SafeReservation } from "@/app/types";
-import useCountries from "@/app/hooks/useCountries";
+import { PROPERTY_AREA } from "@/app/libs/siteLocation";
 import { useCallback, useMemo } from "react";
 import { format} from "date-fns";
 import Image from "next/image";
@@ -32,10 +32,6 @@ const ListingCard: React.FC<ListingCardProps> = ({
     actionDanger,
     currentUser,
 }) => {
-    const { getByValue } = useCountries();
-
-    const location = getByValue(data.locationValue);
-
     const handleCancel = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
         e.stopPropagation();
 
@@ -109,7 +105,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
                         {data.title}
                     </h3>
                     <div className="text-sm text-slate-600">
-                        {[location?.label, location?.region].filter(Boolean).join(', ') || 'Maidenhead, Berkshire'}
+                        {PROPERTY_AREA}
                     </div>
                     <div className="text-sm text-slate-500">
                         {reservationDate || 'Available for direct booking'}

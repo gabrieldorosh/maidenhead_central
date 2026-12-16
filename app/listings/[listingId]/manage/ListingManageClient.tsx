@@ -15,7 +15,7 @@ import { IoChevronBack, IoEyeOutline } from "react-icons/io5";
 import { useForm, FieldValues, SubmitHandler } from "react-hook-form";
 import axios from "axios";
 import { toast } from "react-hot-toast";
-import { categories } from "@/app/components/navbar/Categories";
+import { categories } from "@/app/libs/categories";
 import useCountries from "@/app/hooks/useCountries";
 
 interface ListingManageClientProps {

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { PublicUser, SafeListing, SafeReservation, SafeUser } from "@/app/types";
-import { categories } from "@/app/components/navbar/Categories";
+import { categories } from "@/app/libs/categories";
 import Container from "@/app/components/Container";
 import ListingHead from "@/app/components/listings/ListingHead";
 import ListingInfo from "@/app/components/listings/ListingInfo";
@@ -88,7 +88,6 @@ const ListingClient: React.FC<ListingClientProps> = ({
                     <ListingHead 
                         title={listing.title}
                         imageSrc={listing.imageSrc}
-                        locationValue={listing.locationValue}
                         id={listing.id}
                         currentUser={currentUser}
                     />
@@ -100,7 +99,6 @@ const ListingClient: React.FC<ListingClientProps> = ({
                             roomCount={listing.roomCount}
                             guestCount={listing.guestCount}
                             bathroomCount={listing.bathroomCount}
-                            locationValue={listing.locationValue}
                         />
                         <div className="
                                 order-first

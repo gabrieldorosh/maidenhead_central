@@ -19,16 +19,18 @@ const customIcon = L.divIcon({
 interface MapProps {
     center?: number[];
     zoomed?: boolean;
+    zoom?: number;
 }
 
 const Map: React.FC<MapProps> = ({ 
     center, // No default so that zoom is not set if center is not provided
     zoomed = false,
+    zoom,
 }) => {
     return (
         <MapContainer
             center={center as L.LatLngExpression || [51.523, -0.724]}
-            zoom={zoomed ? 15 : center ? 4 : 2}
+            zoom={zoom ?? (zoomed ? 15 : center ? 4 : 2)}
             scrollWheelZoom={false}
             className='h-[35vh] rounded-lg'
         >
