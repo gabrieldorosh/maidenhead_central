@@ -1,17 +1,13 @@
 import { NextResponse } from 'next/server';
 import calendarSync from '@/app/libs/calendarSync';
-import getCurrentUser from '@/app/actions/getCurrentUser';
+import { requireAdmin } from '@/app/libs/admin';
 import prisma from '@/app/libs/prismadb';
 import { ICS_URL_ERROR, isAllowedIcsUrl } from '@/app/libs/icsUrl';
 
 export async function POST(request: Request) {
     try {
-        // Check if user is authenticated
-        const currentUser = await getCurrentUser();
-        
-        if (!currentUser) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-        }
+        const { response } = await requireAdmin();
+        if (response) return response;
 
         const body = await request.json();
         // The feed URL always comes from the saved listing, never from the
@@ -22,20 +18,13 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: 'Missing listingId' }, { status: 400 });
         }
 
-        // Verify the user owns this listing
         const listing = await prisma.listing.findUnique({
             where: { id: listingId },
-            select: { userId: true, title: true, icsUrl: true }
+            select: { title: true, icsUrl: true }
         });
 
         if (!listing) {
             return NextResponse.json({ error: 'Listing not found' }, { status: 404 });
-        }
-
-        if (listing.userId !== currentUser.id) {
-            return NextResponse.json({ 
-                error: 'Unauthorized - You can only sync your own listings' 
-            }, { status: 403 });
         }
 
         if (!listing.icsUrl) {

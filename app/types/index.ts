@@ -7,6 +7,7 @@ export type SafeUser = Omit<
     createdAt: string;
     updatedAt: string;
     emailVerified: string | null;
+    isAdmin?: boolean;
 }
 
 export type SafeListing = Omit<

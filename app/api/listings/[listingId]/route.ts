@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import getCurrentUser from "@/app/actions/getCurrentUser";
+import { requireAdmin } from "@/app/libs/admin";
 import prisma from "@/app/libs/prismadb";
 
 interface IParams {
@@ -11,11 +11,8 @@ export async function PATCH(
     request: Request,
     { params } : { params: IParams }
 ) {
-    const currentUser = await getCurrentUser();
-
-    if (!currentUser) {
-        return NextResponse.error();
-    }
+    const { response } = await requireAdmin();
+    if (response) return response;
 
     const { listingId } = params;
 
@@ -36,11 +33,10 @@ export async function PATCH(
         return NextResponse.error();
     }
 
-    // check if user owns the listing
+    // Any admin can manage any listing
     const existingListing = await prisma.listing.findUnique({
         where: {
-            id: listingId,
-            userId: currentUser.id
+            id: listingId
         }
     });
 
@@ -50,8 +46,7 @@ export async function PATCH(
 
     const listing = await prisma.listing.update({
         where: {
-            id: listingId,
-            userId: currentUser.id
+            id: listingId
         },
         data: {
             category: category,
@@ -71,11 +66,8 @@ export async function DELETE(
     request: Request,
     { params } : { params: IParams }
 ) {
-    const currentUser = await getCurrentUser();
-
-    if (!currentUser) {
-        return NextResponse.error();
-    }
+    const { response } = await requireAdmin();
+    if (response) return response;
 
     const { listingId } = params;
 
@@ -85,8 +77,7 @@ export async function DELETE(
 
     const listing = await prisma.listing.deleteMany({
         where: {
-            id: listingId,
-            userId: currentUser.id
+            id: listingId
         }
     })
 
