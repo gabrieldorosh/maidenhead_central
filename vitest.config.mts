@@ -11,7 +11,5 @@ export default defineConfig({
         environment: 'node',
         include: ['**/*.test.ts'],
         exclude: ['node_modules/**', '.next/**'],
-        // Tests should never depend on the developer's real .env
-        env: { TZ: 'UTC' },
     },
 });
