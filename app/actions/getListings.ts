@@ -2,6 +2,8 @@ import prisma from '../libs/prismadb';
 import { ListingQuery } from '../types';
 import { publicListingWhere } from '../libs/listingVisibility';
 
+const TIMEZONE_SLACK_MS = 12 * 60 * 60 * 1000;
+
 export interface IListingParams {
   userId?: string;
   guestCount?: number;
@@ -75,20 +77,25 @@ export default async function getListings(
     };
 
     if (startDate && endDate) {
-      query.NOT = {
-        reservations: {
-          some: {
-            OR: [
-              // Logic for filtering out conflicts
-              {
-                endDate: { gte: startDate },
-                startDate: { lte: startDate },
-              },
-              {
-                startDate: { lte: endDate },
-                endDate: { gte: endDate },
-              }
-            ]
+      const searchStart = new Date(startDate);
+      const searchEnd = new Date(endDate);
+
+      if (!isNaN(searchStart.getTime()) && !isNaN(searchEnd.getTime())) {
+        // Hide listings with any reservation that overlaps the stay. A stay
+        // ending on another's check-in day (or starting on its check-out day)
+        // doesn't overlap. Search dates are local midnights from the browser
+        // while imported reservations are stored at UTC midnight, so allow 12
+        // hours of slack either side.
+        query.NOT = {
+          reservations: {
+            some: {
+              OR: [
+                {
+                  startDate: { lt: new Date(searchEnd.getTime() - TIMEZONE_SLACK_MS) },
+                  endDate: { gt: new Date(searchStart.getTime() + TIMEZONE_SLACK_MS) },
+                },
+              ]
+            }
           }
         }
       }
