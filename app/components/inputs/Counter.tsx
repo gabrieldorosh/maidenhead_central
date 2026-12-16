@@ -64,13 +64,13 @@ const Counter: React.FC<CounterProps> = ({
     }, [handleInputBlur]);
     return (
         <div
-            className="flex flex-row items-center justify-between"
+            className="surface-soft flex flex-row items-center justify-between px-4 py-3"
         >
             <div className="flex flex-col">
-                <div className="font-medium">
+                <div className="font-semibold text-slate-800">
                     {title}
                 </div>
-                <div className="font-light text-gray-600">
+                <div className="text-sm text-slate-600">
                     {subtitle}
                 </div>
             </div>
@@ -81,15 +81,15 @@ const Counter: React.FC<CounterProps> = ({
                         w-10
                         h-10
                         rounded-full
-                        border-[1px]
-                        border-neutral-400
+                        border
+                        border-[#cabfab]
                         flex
                         items-center
                         justify-center
-                        text-neutral-600
+                        text-slate-600
                         transition
                         select-none
-                        ${value === 1 ? '' : 'cursor-pointer hover:opacity-80'}
+                        ${value === 1 ? '' : 'cursor-pointer hover:bg-[#f6eee0]'}
                     `}
                     style={{ opacity: value === 1 ? 0.5 : 1 }}
                 >
@@ -105,8 +105,8 @@ const Counter: React.FC<CounterProps> = ({
                         w-6
                         text-center
                         text-xl
-                        font-light
-                        text-neutral-600
+                        font-medium
+                        text-slate-700
                         border-none
                         outline-none
                         bg-transparent
@@ -119,15 +119,15 @@ const Counter: React.FC<CounterProps> = ({
                         w-10
                         h-10
                         rounded-full
-                        border-[1px]
-                        border-neutral-400
+                        border
+                        border-[#cabfab]
                         flex
                         items-center
                         justify-center
-                        text-neutral-600
+                        text-slate-600
                         transition
                         select-none
-                        ${value >= max ? '' : 'cursor-pointer hover:opacity-80'}
+                        ${value >= max ? '' : 'cursor-pointer hover:bg-[#f6eee0]'}
                     `}
                     style={{ opacity: value >= max ? 0.5 : 1 }}
                 >

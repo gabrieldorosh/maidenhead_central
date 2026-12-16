@@ -49,7 +49,6 @@ const ListingManagePage = async ({ params }: { params: IParams }) => {
         <ClientOnly>
             <ListingManageClient 
                 listing={listing}
-                currentUser={currentUser}
             />
         </ClientOnly>
     );

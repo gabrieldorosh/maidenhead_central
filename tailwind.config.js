@@ -8,11 +8,11 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        'primary': '#004aad',
-        'primary-25': '#004aad40',
+        'primary': '#1f5a66',
+        'primary-25': '#1f5a6640',
         'secondary': {
-          100: '#E2E2D5',
-          200: '#888883',
+          100: '#e8decf',
+          200: '#7f776a',
         },
       },
     },

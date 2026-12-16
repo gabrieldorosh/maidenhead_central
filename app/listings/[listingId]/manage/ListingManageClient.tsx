@@ -19,15 +19,13 @@ interface ListingManageClientProps {
     listing: SafeListing & {
         user: SafeUser;
     };
-    currentUser: SafeUser;
 }
 
 const ListingManageClient: React.FC<ListingManageClientProps> = ({
     listing,
-    currentUser
 }) => {
     const router = useRouter();
-    const { getAll, getByValue } = useCountries();
+    const { getAll } = useCountries();
     const [currentIcsUrl, setCurrentIcsUrl] = useState(listing.icsUrl);
     const [isLoading, setIsLoading] = useState(false);
     const [selectedCategory, setSelectedCategory] = useState(listing.category);
@@ -93,20 +91,28 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
 
     return (
         <Container>
-            <div className="max-w-screen-lg mx-auto">
+            <section className="mt-4 surface-card mx-auto max-w-screen-xl p-6 md:mt-6 md:p-8">
                 <div className="flex flex-col gap-6">
                     <div className="flex flex-col gap-3">
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
                             <button 
                                 onClick={handleBackToListings}
                                 className="
-                                    text-sm
-                                    text-neutral-600
-                                    hover:text-black
-                                    transition
-                                    flex
+                                    inline-flex
                                     items-center
+                                    flex
                                     gap-1
+                                    rounded-full
+                                    border
+                                    border-[#d8cdbb]
+                                    bg-white/80
+                                    px-3
+                                    py-1.5
+                                    text-sm
+                                    font-medium
+                                    text-slate-600
+                                    transition-colors
+                                    hover:text-slate-900
                                 "
                             >
                                 <IoChevronBack size={16} />
@@ -116,17 +122,20 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                             <button 
                                 onClick={handleViewListing}
                                 className="
+                                    inline-flex
+                                    items-center
+                                    gap-2
+                                    rounded-full
+                                    border
+                                    border-primary
+                                    bg-primary
                                     px-4
                                     py-2
                                     text-sm
-                                    bg-blue-600
                                     text-white
-                                    rounded-md
-                                    hover:bg-blue-700
-                                    transition
-                                    flex
-                                    items-center
-                                    gap-2
+                                    shadow-[0_10px_22px_-16px_rgba(17,36,46,0.65)]
+                                    transition-colors
+                                    hover:bg-[#174750]
                                 "
                             >
                                 <IoEyeOutline size={16} />
@@ -135,20 +144,20 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                         </div>
                         <Heading 
                             title={`Manage "${listing.title}"`}
-                            subtitle="Configure your listing settings and calendar sync"
+                            subtitle="Configure your listing settings, nightly rate, and calendar sync."
                         />
                     </div>
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {/* Listing Info Card */}
-                        <div className="p-6 border rounded-lg">
-                            <h3 className="text-lg font-semibold mb-4">Listing Settings</h3>
+                        <div className="surface-soft p-6">
+                            <h3 className="section-title mb-4 text-2xl font-semibold">Listing Settings</h3>
                             
                             <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
                                 {/* Editable fields */}
                                 <div className="space-y-4">
                                     <div className="grid grid-cols-3 gap-4 items-center">
-                                        <label className="text-sm font-medium text-gray-700">Category:</label>
+                                        <label className="text-sm font-medium text-slate-700">Category:</label>
                                         <div className="col-span-2">
                                             <SimpleInput
                                                 id="category"
@@ -168,7 +177,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                                     </div>
                                     
                                     <div className="grid grid-cols-3 gap-4 items-center">
-                                        <label className="text-sm font-medium text-gray-700">Location:</label>
+                                        <label className="text-sm font-medium text-slate-700">Location:</label>
                                         <div className="col-span-2">
                                             <SimpleInput
                                                 id="locationValue"
@@ -187,7 +196,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                                         </div>
                                     </div>
                                     <div className="grid grid-cols-3 gap-4 items-center">
-                                        <label className="text-sm font-medium text-gray-700">Max Guests:</label>
+                                        <label className="text-sm font-medium text-slate-700">Max Guests:</label>
                                         <div className="col-span-2">
                                             <SimpleInput
                                                 id="guestCount"
@@ -201,7 +210,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                                     </div>
                                     
                                     <div className="grid grid-cols-3 gap-4 items-center">
-                                        <label className="text-sm font-medium text-gray-700">Bedrooms:</label>
+                                        <label className="text-sm font-medium text-slate-700">Bedrooms:</label>
                                         <div className="col-span-2">
                                             <SimpleInput
                                                 id="roomCount"
@@ -215,7 +224,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                                     </div>
                                     
                                     <div className="grid grid-cols-3 gap-4 items-center">
-                                        <label className="text-sm font-medium text-gray-700">Bathrooms:</label>
+                                        <label className="text-sm font-medium text-slate-700">Bathrooms:</label>
                                         <div className="col-span-2">
                                             <SimpleInput
                                                 id="bathroomCount"
@@ -229,7 +238,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                                     </div>
                                     
                                     <div className="grid grid-cols-3 gap-4 items-center">
-                                        <label className="text-sm font-medium text-gray-700">Price per Night:</label>
+                                        <label className="text-sm font-medium text-slate-700">Price per Night:</label>
                                         <div className="col-span-2">
                                             <SimpleInput
                                                 id="price"
@@ -244,7 +253,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                                     </div>
                                     
                                     <div className="grid grid-cols-3 gap-4 items-center">
-                                        <label className="text-sm font-medium text-gray-700">Minimum Stay:</label>
+                                        <label className="text-sm font-medium text-slate-700">Minimum Stay:</label>
                                         <div className="col-span-2">
                                             <SimpleInput
                                                 id="minStay"
@@ -267,8 +276,8 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                             </form>
 
                             {/* Uneditable Fields */}
-                            <div className="pt-4 border-t border-gray-200 mt-6">
-                                <div className="space-y-2 text-sm text-gray-600">
+                            <div className="mt-6 border-t border-[#ddd1be] pt-4">
+                                <div className="space-y-2 text-sm text-slate-600">
                                     <p><span className="font-medium">Created:</span> {new Date(listing.createdAt).toLocaleDateString()}</p>
                                     {listing.lastIcsSyncAt && (
                                         <p><span className="font-medium">Last Sync:</span> {new Date(listing.lastIcsSyncAt).toLocaleString()}</p>
@@ -278,7 +287,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                         </div>
 
                         {/* Calendar Sync Card */}
-                        <div>
+                        <div className="surface-soft p-5 md:p-6">
                             <IcsUrlManager 
                                 listingId={listing.id}
                                 currentIcsUrl={currentIcsUrl || ''}
@@ -287,7 +296,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                         </div>
                     </div>
                 </div>
-            </div>
+            </section>
         </Container>
     );
 };

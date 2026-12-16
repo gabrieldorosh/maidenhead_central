@@ -50,7 +50,7 @@ const ReservationsClient: React.FC<ReservationsClientProps> = ({
             await axios.delete(`/api/reservations/${reservationToCancel}`);
             toast.success("Reservation cancelled successfully");
             router.refresh();
-        } catch (error) {
+        } catch {
             toast.error("Failed to cancel reservation");
         } finally {
             setDeletingId('');
@@ -68,45 +68,47 @@ const ReservationsClient: React.FC<ReservationsClientProps> = ({
     const bodyContent = (
         <div className="text-center">
             <p className="text-neutral-600">
-                Are you sure you want to cancel this guest's reservation? This action cannot be undone.
+                Are you sure you want to cancel this guest&apos;s reservation? This action cannot be undone.
             </p>
         </div>
     );
 
     return (
         <Container>
-            <Heading 
-                title="Reservations"
-                subtitle="Here are the reservations for your listings"
-            />
-            
-            {reservations.some(r => r.totalPrice === 0) && (
-                <div className="mt-6 mb-6 px-4 py-3 bg-gray-50 rounded-xl border border-gray-100">
-                    <p className="text-sm text-gray-600">
-                        <span className="font-medium text-gray-900">Imported reservations</span> cannot be cancelled here. 
-                        Please use the original platform to modify these bookings.
-                    </p>
+            <section className="mt-4 surface-card p-6 md:mt-6 md:p-8">
+                <Heading
+                    title="Reservations"
+                    subtitle="Bookings currently associated with your homes."
+                />
+
+                {reservations.some(r => r.totalPrice === 0) && (
+                    <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3">
+                        <p className="text-sm text-amber-800">
+                            <span className="font-semibold">Imported reservations</span> cannot be cancelled here.
+                            Please use the original platform to modify these bookings.
+                        </p>
+                    </div>
+                )}
+
+                <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+                    {reservations.map((reservation) => {
+                        const isImported = reservation.totalPrice === 0;
+
+                        return (
+                            <ListingCard
+                                key={reservation.id}
+                                data={reservation.listing}
+                                reservation={reservation}
+                                actionId={reservation.id}
+                                onAction={onCancel}
+                                disabled={deletingId === reservation.id || isImported}
+                                actionLabel={isImported ? "Imported Reservation" : "Cancel Guest's Reservation"}
+                                currentUser={currentUser}
+                            />
+                        );
+                    })}
                 </div>
-            )}
-            
-            <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-8">
-                {reservations.map((reservation) => {
-                    const isImported = reservation.totalPrice === 0;
-                    
-                    return (
-                        <ListingCard 
-                            key={reservation.id}
-                            data={reservation.listing}
-                            reservation={reservation}
-                            actionId={reservation.id}
-                            onAction={onCancel}
-                            disabled={deletingId === reservation.id || isImported}
-                            actionLabel={isImported ? "Imported Reservation" : "Cancel Guest's Reservation"}
-                            currentUser={currentUser}
-                        />
-                    );
-                })}
-            </div>
+            </section>
 
             <Modal
                 isOpen={showConfirmModal}

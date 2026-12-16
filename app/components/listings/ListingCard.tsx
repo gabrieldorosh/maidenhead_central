@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 import { SafeUser, SafeListing, SafeReservation } from "@/app/types";
 import useCountries from "@/app/hooks/useCountries";
@@ -29,7 +29,6 @@ const ListingCard: React.FC<ListingCardProps> = ({
     actionId = "",
     currentUser,
 }) => {
-    const router = useRouter();
     const { getByValue } = useCountries();
 
     const location = getByValue(data.locationValue);
@@ -64,18 +63,20 @@ const ListingCard: React.FC<ListingCardProps> = ({
     }, [reservation]);
 
     return (
-        <div
-            onClick={() => router.push(`/listings/${data.id}`)}
-            className="col-span-1 cursor-pointer group"
-        >
-            <div className="flex flex-col gap-2 w-full">
+        <article className="col-span-1 group">
+            <div className="surface-card relative flex h-full cursor-pointer flex-col overflow-hidden transition-all duration-500 group-hover:-translate-y-1 group-hover:shadow-[0_24px_42px_-30px_rgba(17,36,46,0.8)]">
+                <Link
+                    href={`/listings/${data.id}`}
+                    className="absolute inset-0 z-10 rounded-3xl"
+                    aria-label={`Open ${data.title}`}
+                />
+
                 <div
                     className="
-                        aspect-square
+                        aspect-[4/3]
                         w-full
                         relative
                         overflow-hidden
-                        rounded-xl
                     "
                 >
                     <Image
@@ -87,46 +88,58 @@ const ListingCard: React.FC<ListingCardProps> = ({
                             h-full
                             w-full
                             group-hover:scale-105
-                            transition        
+                            transition duration-700
                         "
                     />
-                    <div className="absolute top-3 right-3">
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-black/5 to-transparent" />
+                    <div className="absolute top-3 right-3 z-20">
                         <FavouriteButton
                             listingId={data.id}
                             currentUser={currentUser}
                         />
                     </div>
                 </div>
-                <div className="font-semibold text-lg">
-                    {location?.region}, {location?.label}
+
+                <div className="flex flex-1 flex-col gap-2 p-4 md:p-5">
+                    <p className="eyebrow">{data.category || 'Property'}</p>
+                    <h3 className="property-title text-2xl font-semibold leading-tight md:text-[1.75rem]">
+                        {data.title}
+                    </h3>
+                    <div className="text-sm text-slate-600">
+                        {[location?.label, location?.region].filter(Boolean).join(', ') || 'Maidenhead, Berkshire'}
+                    </div>
+                    <div className="text-sm text-slate-500">
+                        {reservationDate || 'Available for direct booking'}
+                    </div>
+
+                    <div className="mt-1 flex flex-row items-end gap-1 text-slate-800">
+                        {!(reservation && reservation.totalPrice === 0) && (
+                            <>
+                                <div className="text-xl font-semibold">
+                                    £{price}
+                                </div>
+                                {!reservation && (
+                                    <div className="pb-[2px] text-sm text-slate-600">
+                                        / night
+                                    </div>
+                                )}
+                            </>
+                        )}
+                    </div>
                 </div>
-                <div className="font-light text-neutral-500">
-                    {reservationDate || data.category}
-                </div>
-                <div className="flex flex-row items-center gap-1">
-                    {!(reservation && reservation.totalPrice === 0) && (
-                        <>
-                            <div className="font-semibold">
-                                £{price}
-                            </div>
-                            {!reservation && (
-                                <div className="font-light">
-                                    / night
-                                </div>   
-                            )}
-                        </>
-                    )}
-                </div>
+
                 {onAction && actionLabel && (
-                    <Button 
-                        disabled={disabled}
-                        small
-                        label={actionLabel}
-                        onClick={handleCancel}
-                    />    
+                    <div className="relative z-20 px-4 pb-4 pt-1 md:px-5 md:pb-5">
+                        <Button
+                            disabled={disabled}
+                            small
+                            label={actionLabel}
+                            onClick={handleCancel}
+                        />
+                    </div>
                 )}
             </div>
-        </div>
+        </article>
 
     )
 }

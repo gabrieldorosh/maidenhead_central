@@ -19,35 +19,31 @@ const Button: React.FC<ButtonProps> = ({
     small,
     icon: Icon,
 }) => {
-        return (
+    return (
         <button
             onClick={onClick}
             disabled={disabled}
             className={`
-                relative
+                inline-flex
+                items-center
+                justify-center
+                gap-2
                 disabled:opacity-70
                 disabled:cursor-not-allowed
-                rounded-lg
-                hover:opacity-80
-                transition
+                rounded-xl
+                transition-all
+                duration-200
                 w-full
-                ${outline ? 'bg-white' : 'bg-primary text-white'}    
-                ${outline ? 'border-black' : 'border-primary'}    
-                ${outline ? 'text-black' : 'text-white'}
-                ${small ? 'py-1' : 'py-3'}
-                ${small ? 'text-sm' : 'text-md'} 
-                ${small ? 'font-light' : 'font-semibold'}
-                ${small ? 'border-[1px]' : 'border-[2px]'}
+                border
+                ${outline ? 'bg-white/85 text-slate-700 border-[#cfc2af] hover:bg-white' : 'bg-primary text-white border-primary hover:bg-[#174750]'}
+                ${small ? 'py-2 text-sm font-semibold' : 'py-3 text-[0.95rem] font-semibold'}
+                shadow-[0_8px_24px_-16px_rgba(24,44,54,0.6)]
             `}
         >
             {Icon && (
                 <Icon 
-                    size={24}
-                    className="
-                        absolute
-                        left-4
-                        top-3
-                    "
+                    size={small ? 16 : 18}
+                    className="shrink-0"
                 />
             )}
             {label}

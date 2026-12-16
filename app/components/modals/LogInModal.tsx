@@ -45,7 +45,7 @@ const LogInModal = () => {
             setIsLoading(false);
 
             if (callback?.ok) {
-                toast.success("Logged in successfully!");
+                toast.success("Signed in successfully.");
                 router.refresh();
                 logInModal.onClose();
             }
@@ -65,8 +65,7 @@ const LogInModal = () => {
         <div className="flex flex-col gap-4">
             <Heading 
                 title="Welcome back"
-                subtitle="Log in to your account!"
-                // center // Deciding if this looks better centered or not
+                subtitle="Sign in to manage your stays, bookings, and saved homes."
             />
             <Input 
                 id="email"
@@ -122,7 +121,7 @@ const LogInModal = () => {
                     "
                 >
                     <div>
-                        First time using Central?
+                        New to Maidenhead Central?
                     </div>
                     <div 
                         onClick={toggle}
@@ -143,8 +142,8 @@ const LogInModal = () => {
         <Modal
             disabled={isLoading}
             isOpen={logInModal.isOpen}
-            title="Log In"
-            actionLabel="Log In"
+            title="Sign In"
+            actionLabel="Sign In"
             onClose={logInModal.onClose}
             onSubmit={handleSubmit(onSubmit)}
             body={bodyContent}

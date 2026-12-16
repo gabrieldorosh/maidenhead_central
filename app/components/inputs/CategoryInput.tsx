@@ -19,20 +19,21 @@ const CategoryInput: React.FC<CategoryInputProps> = ({
         <div
             onClick={() => onClick(label)}
             className={`
-                rounded-xl
-                border-2
+                rounded-2xl
+                border
                 p-4
                 flex
                 flex-col
                 gap-3
-                hover:border-black
-                transition
+                bg-white/85
+                hover:border-primary
+                transition-colors
                 cursor-pointer
-                ${selected ? 'border-black' : 'border-neutral-200'}
+                ${selected ? 'border-primary shadow-[0_12px_24px_-18px_rgba(17,36,46,0.75)]' : 'border-[#d8ccba]'}
             `}
         >
-            <Icon size={30} />
-            <div className="font-semibold">
+            <Icon size={28} className="text-primary" />
+            <div className="font-semibold text-slate-700">
                 {label}
             </div>
         </div>

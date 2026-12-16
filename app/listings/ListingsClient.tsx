@@ -8,25 +8,41 @@ import { useCallback, useState } from "react";
 import Container from "../components/Container";
 import Heading from "../components/Heading";
 import ManageListingCard from "../components/listings/ManageListingCard";
+import Modal from "../components/modals/Modal";
 
-import { SafeListing, SafeUser } from "../types";
+import { SafeListing } from "../types";
 
 interface ListingsClientProps {
     listings: SafeListing[];
-    currentUser?: SafeUser | null;
 }
 
 const ListingsClient: React.FC<ListingsClientProps> = ({
     listings,
-    currentUser,
 }) => {
     const router = useRouter();
     const [deletingId, setDeletingId] = useState('');
+    const [showConfirmModal, setShowConfirmModal] = useState(false);
+    const [listingToDelete, setListingToDelete] = useState<SafeListing | null>(null);
 
-    const onCancel = useCallback((id: string) => {
-        setDeletingId(id);
+    const requestDelete = useCallback((id: string) => {
+        const listing = listings.find((item) => item.id === id);
+        if (!listing) {
+            return;
+        }
 
-        axios.delete(`/api/listings/${id}`)
+        setListingToDelete(listing);
+        setShowConfirmModal(true);
+    }, [listings]);
+
+    const handleConfirmDelete = useCallback(() => {
+        if (!listingToDelete) {
+            return;
+        }
+
+        setDeletingId(listingToDelete.id);
+        setShowConfirmModal(false);
+
+        axios.delete(`/api/listings/${listingToDelete.id}`)
         .then(() => {
             toast.success("Listing deleted successfully.");
             // Ensure data is up to date
@@ -37,36 +53,63 @@ const ListingsClient: React.FC<ListingsClientProps> = ({
         })
         .finally(() => {
             setDeletingId('');
+            setListingToDelete(null);
         });
-    }, [router])
+    }, [listingToDelete, router]);
+
+    const handleCloseConfirmModal = useCallback(() => {
+        setShowConfirmModal(false);
+        setListingToDelete(null);
+    }, []);
+
+    const deleteBody = (
+        <div className="text-center text-slate-600">
+            <p>
+                Delete <span className="font-semibold text-slate-800">{listingToDelete?.title}</span>?
+            </p>
+            <p className="mt-2 text-sm">
+                This action permanently removes the listing and cannot be undone.
+            </p>
+        </div>
+    );
 
     return (
         <Container>
-            <Heading 
-                title="My Listings"
-                subtitle="Manage your properties and add calendar sync settings"
+            <section className="mt-4 surface-card p-6 md:mt-6 md:p-8">
+                <Heading
+                    title="My Listings"
+                    subtitle="Manage your properties, rates, and calendar sync settings."
+                />
+                <div className="
+                    mt-8
+                    grid
+                    grid-cols-1
+                    gap-6
+                    sm:grid-cols-2
+                    xl:grid-cols-3
+                ">
+                    {listings.map((listing) => (
+                        <ManageListingCard
+                            key={listing.id}
+                            data={listing}
+                            onDelete={requestDelete}
+                            disabled={deletingId === listing.id}
+                        />
+                    ))}
+                </div>
+            </section>
+
+            <Modal
+                isOpen={showConfirmModal}
+                onClose={handleCloseConfirmModal}
+                onSubmit={handleConfirmDelete}
+                title="Delete Listing"
+                body={deleteBody}
+                actionLabel={deletingId ? "Deleting..." : "Yes, Delete Listing"}
+                secondaryAction={handleCloseConfirmModal}
+                secondaryActionLabel="Keep Listing"
+                disabled={!!deletingId}
             />
-            <div className="
-                mt-10 
-                grid 
-                grid-cols-1 
-                sm:grid-cols-2 
-                md:grid-cols-3 
-                lg:grid-cols-4 
-                xl:grid-cols-5 
-                2xl:grid-cols-6 
-                gap-8
-            ">
-                {listings.map((listing) => (
-                    <ManageListingCard 
-                        key={listing.id}
-                        data={listing}
-                        onDelete={onCancel}
-                        disabled={deletingId === listing.id}
-                        currentUser={currentUser}
-                    />
-                ))}
-            </div>
         </Container>
     )
 }

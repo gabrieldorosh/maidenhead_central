@@ -39,16 +39,16 @@ const ListingInfo: React.FC<ListingInfoProps> = ({
     const coordinates = getByValue(locationValue)?.latlng;
 
     return (
-        <div className="col-span-4 flex flex-col gap-8">
-            <div className="flex flex-row gap-4">
-                <div className="flex items-center justify-center">
+        <div className="col-span-4 flex flex-col gap-5">
+            <div className="surface-soft flex flex-row gap-4 p-5">
+                <div className="flex items-center justify-center pt-0.5">
                     <Avatar large src={user?.image}/>
                 </div>
                 <div className="flex flex-col gap-2">
-                    <div className="text-xl font-semibold flex flex-row items-center gap-2">
+                    <div className="flex flex-row items-center gap-2 text-xl font-semibold text-slate-800">
                         <div>Hosted by {user?.name}</div>
                     </div>
-                    <div className="flex flex-row items-center gap-4 font-light text-neutral-500">
+                    <div className="flex flex-row flex-wrap items-center gap-3 text-sm text-slate-600">
                         <div>{guestCount} Guests</div>
                         <div>&#183;</div>
                         <div>{roomCount} Rooms</div>
@@ -57,20 +57,27 @@ const ListingInfo: React.FC<ListingInfoProps> = ({
                     </div>
                 </div>
             </div>
-            <hr />
+
             {category && (
-                <ListingCategory 
-                    icon={category.icon}
-                    label={category.label}
-                    description={category.description}
-                />    
+                <div className="surface-soft p-5">
+                    <ListingCategory
+                        icon={category.icon}
+                        label={category.label}
+                        description={category.description}
+                    />
+                </div>
             )}
-            <hr />
-            <div className="text-lg font-light text-neutral-500">
-                {description}
+
+            <div className="surface-soft p-5">
+                <p className="eyebrow mb-2">About this home</p>
+                <div className="text-base leading-relaxed text-slate-700">
+                    {description}
+                </div>
             </div>
-            <hr />
-            <Map center={coordinates} zoomed />
+
+            <div className="surface-soft overflow-hidden p-2">
+                <Map center={coordinates} zoomed />
+            </div>
         </div>
     );
 }

@@ -11,10 +11,10 @@ const Heading: React.FC<HeadingProps> = ({
 }) => {
     return (
         <div className={center ? 'text-center' : 'text-start'}>
-            <header className="text-2xl font-bold">
+            <header className="section-title text-3xl font-semibold leading-[1.08] md:text-4xl">
                 {title}
             </header>
-            <div className="font-light text-neutral-500 mt-2">
+            <div className="mt-2 max-w-2xl text-sm text-slate-600 md:text-base">
                 {subtitle}
             </div>
         </div>

@@ -48,17 +48,20 @@ const Input: React.FC<InputProps> = ({
                     w-full
                     p-4
                     pt-6
-                    font-light
-                    bg-white
+                    font-medium
+                    text-slate-800
+                    bg-white/90
                     border
-                    rounded-md
+                    rounded-xl
                     outline-none
                     transition
                     disabled:opacity-70
                     disabled:cursor-not-allowed
                     ${formatPrice ? 'pl-9' : 'pl-4'}    
-                    ${errors[id] ? 'border-rose-500' : 'border-neutral-300'}    
-                    ${errors[id] ? 'focus:border-rose-500' : 'focus:border-black'}    
+                    ${errors[id] ? 'border-rose-500' : 'border-[#d4c7b5]'}
+                    ${errors[id] ? 'focus:border-rose-500' : 'focus:border-primary'}
+                    focus:ring-2
+                    ${errors[id] ? 'focus:ring-rose-100' : 'focus:ring-primary/15'}
                 `}
             />
             <label
@@ -76,7 +79,7 @@ const Input: React.FC<InputProps> = ({
                     peer-placeholder-shown:translate-y-0
                     peer-focus:scale-75
                     peer-focus:-translate-y-4
-                    ${errors[id] ? 'text-rose-500' : 'text-zinc-400'}
+                    ${errors[id] ? 'text-rose-500' : 'text-slate-500'}
                 `}
             >
                 {label}

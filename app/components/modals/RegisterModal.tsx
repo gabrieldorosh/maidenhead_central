@@ -59,8 +59,7 @@ const RegisterModal = () => {
         <div className="flex flex-col gap-4">
             <Heading 
                 title="Welcome to Maidenhead Central"
-                subtitle="Create an account!"
-                // center // Deciding if this looks better centered or not
+                subtitle="Create your account to request bookings and manage your trips."
             />
             <Input 
                 id="name"
@@ -144,8 +143,8 @@ const RegisterModal = () => {
         <Modal
             disabled={isLoading}
             isOpen={registerModal.isOpen}
-            title="Register"
-            actionLabel="Next"
+            title="Create Account"
+            actionLabel="Create Account"
             onClose={registerModal.onClose}
             onSubmit={handleSubmit(onSubmit)}
             body={bodyContent}

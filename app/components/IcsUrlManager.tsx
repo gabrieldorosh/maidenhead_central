@@ -23,18 +23,26 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
     const [showForceResyncConfirm, setShowForceResyncConfirm] = useState(false);
     const [showAdvancedOptions, setShowAdvancedOptions] = useState(false);
 
+    const getApiErrorMessage = (error: unknown, fallbackMessage: string) => {
+        if (axios.isAxiosError<{ error?: string }>(error)) {
+            return error.response?.data?.error || fallbackMessage;
+        }
+
+        return fallbackMessage;
+    };
+
     const handleSave = async () => {
         setIsLoading(true);
         
         try {
-            const response = await axios.patch(`/api/listings/${listingId}/ics`, {
+            await axios.patch(`/api/listings/${listingId}/ics`, {
                 icsUrl: icsUrl.trim() || null
             });
             
             toast.success('ICS URL updated successfully');
             onUpdate?.(icsUrl.trim() || null);
-        } catch (error: any) {
-            toast.error(error.response?.data?.error || 'Failed to update ICS URL');
+        } catch (error: unknown) {
+            toast.error(getApiErrorMessage(error, 'Failed to update ICS URL'));
         } finally {
             setIsLoading(false);
         }
@@ -70,8 +78,8 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
             } else {
                 toast.success('Calendar synced successfully');
             }
-        } catch (error: any) {
-            toast.error(error.response?.data?.error || 'Failed to sync calendar');
+        } catch (error: unknown) {
+            toast.error(getApiErrorMessage(error, 'Failed to sync calendar'));
         } finally {
             if (forceResync) {
                 setIsForceResyncing(false);
@@ -94,16 +102,16 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
     const isValidUrl = validateUrl(icsUrl);
 
     return (
-        <div className="space-y-4 p-4 border rounded-lg">
+        <div className="space-y-4">
             <div>
-                <h3 className="text-lg font-semibold mb-2">Calendar Sync Settings</h3>
-                <p className="text-sm text-gray-600 mb-4">
+                <h3 className="section-title mb-2 text-2xl font-semibold">Calendar Sync Settings</h3>
+                <p className="text-sm text-slate-600 mb-4">
                     Connect your external calendar (Airbnb, Booking.com, etc.) to automatically sync reservations.
                 </p>
             </div>
 
             <div>
-                <label htmlFor="icsUrl" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="icsUrl" className="mb-2 block text-sm font-medium text-slate-700">
                     ICS Calendar URL
                 </label>
                 <input
@@ -116,19 +124,20 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
                     className="
                         w-full
                         p-3
-                        border-2
-                        rounded-md
+                        border
+                        rounded-xl
                         outline-none
                         transition
                         disabled:opacity-70
                         disabled:cursor-not-allowed
-                        border-neutral-300
-                        focus:border-black
+                        border-[#d3c8b7]
+                        bg-white/90
+                        focus:border-primary
                     "
                 />
                 {icsUrl && !isValidUrl && (
                     <p className="text-red-500 text-sm mt-1">
-                        Please enter a valid calendar URL containing '.ics' or 'calendar'
+                        Please enter a valid calendar URL containing &apos;.ics&apos; or &apos;calendar&apos;
                     </p>
                 )}
             </div>
@@ -157,15 +166,15 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
 
             {/* Advanced Options Toggle */}
             <div className="flex items-center justify-between">
-                <div className="text-xs text-gray-500 space-y-1 flex-1">
+                <div className="flex-1 space-y-1 text-xs text-slate-500">
                     <p><span className="font-medium">Sync Now:</span> Updates calendar reservations incrementally</p>
                     {showAdvancedOptions && (
-                        <p><span className="font-medium text-red-600">Force Resync:</span> Deletes all calendar reservations and reimports from scratch (use for troubleshooting)</p>
+                        <p><span className="font-medium text-rose-600">Force Resync:</span> Deletes all calendar reservations and reimports from scratch (use for troubleshooting)</p>
                     )}
                 </div>
                 <button
                     onClick={() => setShowAdvancedOptions(!showAdvancedOptions)}
-                    className="text-xs text-blue-600 hover:text-blue-800 font-medium ml-4 flex items-center gap-1"
+                    className="ml-4 flex items-center gap-1 text-xs font-medium text-primary hover:text-[#174750]"
                 >
                     {showAdvancedOptions ? (
                         <>
@@ -187,7 +196,7 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
 
             {/* Force Resync Confirmation Dialog */}
             {showForceResyncConfirm && showAdvancedOptions && (
-                <div className="bg-red-50 border border-red-200 rounded-lg p-4 space-y-3">
+                <div className="space-y-3 rounded-xl border border-rose-200 bg-rose-50 p-4">
                     <div className="flex items-start space-x-3">
                         <div className="flex-shrink-0">
                             <svg className="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
@@ -221,10 +230,10 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
             )}
 
             {currentIcsUrl && (
-                <div className="text-sm text-gray-500 break-words">
+                <div className="break-words text-sm text-slate-500">
                     <p className="break-all">
                         <span className="font-medium">Current URL:</span>{' '}
-                        <span className="text-gray-400">{currentIcsUrl}</span>
+                        <span className="text-slate-400">{currentIcsUrl}</span>
                     </p>
                 </div>
             )}

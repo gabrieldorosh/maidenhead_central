@@ -68,6 +68,9 @@ Currently in active development.
     
     # Calendar Sync
     CRON_SECRET_TOKEN=<Secret token for cron job authentication>
+
+    # Homepage Curation (hardcoded for now)
+    CORE_LISTING_IDS=<Three comma-separated listing IDs>
     ```
 
 3. **Set up the database:**

@@ -7,14 +7,21 @@ const Logo = () => {
     const router = useRouter();
 
     return (
-        <Image 
-            onClick={() => router.push('/')} // Clears search params
-            alt="Maidenhead Central Logo"
-            className="hidden md:block cursor-pointer"
-            height="100"
-            width="100"
-            src="/images/logo.png"
-        />
+        <button
+            type="button"
+            onClick={() => router.push('/')}
+            className="inline-flex items-center"
+            aria-label="Go to homepage"
+        >
+            <Image
+                alt="Maidenhead Central Logo"
+                className="h-9 w-auto object-contain sm:h-10 md:h-12"
+                height="200"
+                width="640"
+                src="/images/logo.png"
+                priority
+            />
+        </button>
     );
 }
 

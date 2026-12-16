@@ -40,7 +40,6 @@ const ListingsPage = async () => {
         <ClientOnly>
             <ListingsClient
                 listings={listings}
-                currentUser={currentUser}
             />
         </ClientOnly>
     )
