@@ -146,7 +146,8 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                                 View Listing
                             </button>
                         </div>
-                        <Heading 
+                        <Heading
+                            level={1}
                             title={`Manage "${listing.title}"`}
                             subtitle="Configure your listing settings, nightly rate, and calendar sync."
                         />
@@ -155,7 +156,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {/* Listing Info Card */}
                         <div className="surface-soft p-6">
-                            <h3 className="section-title mb-4 text-2xl font-semibold">Listing Settings</h3>
+                            <h2 className="section-title mb-4 text-2xl font-semibold">Listing Settings</h2>
                             
                             <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
                                 {/* Editable fields */}

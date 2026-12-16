@@ -42,6 +42,8 @@ const Map: React.FC<MapProps> = ({
                 <Marker 
                     position={center as L.LatLngExpression}
                     icon={customIcon}
+                    interactive={false}
+                    keyboard={false}
                 />    
             )}
         </MapContainer>

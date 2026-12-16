@@ -46,9 +46,13 @@ const Search = () => {
     }, [guestCount]);
     
     return (
-        <div
+        <button
+            type="button"
             onClick={searchModal.onOpen}
+            aria-label={`Search: ${locationLabel}, ${durationLabel}, ${guestLabel}`}
             className="
+                block
+                text-left
                 border
                 border-[#dbcdb8]
                 w-full
@@ -130,7 +134,7 @@ const Search = () => {
                     </div>
                 </div>
             </div>
-        </div>
+        </button>
     )
 }
 

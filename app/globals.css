@@ -96,7 +96,7 @@ body {
     letter-spacing: 0.18em;
     text-transform: uppercase;
     font-weight: 700;
-    color: #6f7f89;
+    color: #5b6b75;
 }
 
 .leaflet-bottom,
@@ -121,6 +121,10 @@ body {
 
 .rdrDayToday .rdrDayNumber span:after {
     background: var(--mc-primary) !important;
+}
+
+.rdrWeekDay {
+    color: #5f6b70 !important;
 }
 
 .rdrDayPassive .rdrDayNumber span {

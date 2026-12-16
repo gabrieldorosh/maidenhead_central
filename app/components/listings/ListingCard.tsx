@@ -101,9 +101,9 @@ const ListingCard: React.FC<ListingCardProps> = ({
 
                 <div className="flex flex-1 flex-col gap-2 p-4 md:p-5">
                     <p className="eyebrow">{data.category || 'Property'}</p>
-                    <h3 className="property-title text-2xl font-semibold leading-tight md:text-[1.75rem]">
+                    <h2 className="property-title text-2xl font-semibold leading-tight md:text-[1.75rem]">
                         {data.title}
-                    </h3>
+                    </h2>
                     <div className="text-sm text-slate-600">
                         {PROPERTY_AREA}
                     </div>

@@ -19,8 +19,11 @@ const FavouriteButton: React.FC<FavouriteButtonProps> = ({
     });
 
     return (
-        <div
+        <button
+            type="button"
             onClick={toggleFavourite}
+            aria-label={hasFavourited ? 'Remove from favourites' : 'Save to favourites'}
+            aria-pressed={hasFavourited}
             className="
                 relative
                 hover:opacity-80
@@ -43,7 +46,7 @@ const FavouriteButton: React.FC<FavouriteButtonProps> = ({
                     hasFavourited ? 'fill-rose-500' : 'fill-neutral-500/70'
                 }
             />
-        </div>
+        </button>
     )
 }
 

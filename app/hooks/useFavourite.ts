@@ -26,7 +26,7 @@ const useFavourite = ({
     }, [currentUser, listingId]);
 
     const toggleFavourite = useCallback(async (
-        e: React.MouseEvent<HTMLDivElement>
+        e: React.MouseEvent<HTMLButtonElement>
     ) => {
         e.stopPropagation();
 

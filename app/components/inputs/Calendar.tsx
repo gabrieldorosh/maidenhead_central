@@ -27,6 +27,12 @@ const Calendar: React.FC<CalendarProps> = ({
             showDateDisplay={false}
             minDate={new Date()}
             disabledDates={disabledDates}
+            ariaLabels={{
+                monthPicker: 'Month',
+                yearPicker: 'Year',
+                prevButton: 'Previous month',
+                nextButton: 'Next month',
+            }}
         />
     )
 }

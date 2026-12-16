@@ -218,9 +218,9 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
                                     <p className='text-xs font-semibold uppercase tracking-[0.18em] text-white/80'>
                                         Featured home
                                     </p>
-                                    <h3 className='property-title mt-1 text-[1.45rem] font-semibold leading-tight text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.68)] sm:text-[1.65rem] md:text-[1.85rem]'>
+                                    <h2 className='property-title mt-1 text-[1.45rem] font-semibold leading-tight text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.68)] sm:text-[1.65rem] md:text-[1.85rem]'>
                                         {heroFeaturedListing.title}
-                                    </h3>
+                                    </h2>
                                     <div className='mt-2 flex flex-wrap gap-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-white/90 sm:mt-3 sm:text-xs sm:tracking-[0.12em]'>
                                         <span className='rounded-full bg-white/20 px-3 py-1'>
                                             {PROPERTY_TOWN}
@@ -254,7 +254,7 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
                                         Search dates and guests, then send your booking request in minutes.
                                     </p>
                                 </div>
-                                <div className='w-full md:w-auto md:min-w-[520px]'>
+                                <div className='w-full md:w-auto md:min-w-[520px] [&>button]:w-full'>
                                     <Search />
                                 </div>
                             </div>

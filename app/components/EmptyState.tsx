@@ -31,6 +31,7 @@ const EmptyState: React.FC<EmptyStateProps> = ({
             <div className="surface-card w-full max-w-xl p-8 text-center md:p-10">
                 <p className="eyebrow mb-2">Maidenhead Central</p>
                 <Heading
+                    level={1}
                     title={title}
                     subtitle={subtitle}
                     center
