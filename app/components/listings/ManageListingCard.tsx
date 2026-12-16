@@ -6,6 +6,7 @@ import useCountries from "@/app/hooks/useCountries";
 import { useCallback } from "react";
 import Image from "next/image";
 import Button from "../Button";
+import { LISTING_VISIBILITY_LABELS, visibilityOf } from "@/app/libs/listingVisibility";
 
 interface ManageListingCardProps {
     data: SafeListing;
@@ -83,6 +84,12 @@ const ManageListingCard: React.FC<ManageListingCardProps> = ({
                         / night
                     </div>
                 </div>
+
+                {visibilityOf(data) !== 'published' && (
+                    <div className="text-xs font-medium text-amber-700">
+                        {LISTING_VISIBILITY_LABELS[visibilityOf(data)]}: not shown on the website
+                    </div>
+                )}
 
                 {data.icsUrl ? (
                     <div className="text-xs text-green-600 font-medium">

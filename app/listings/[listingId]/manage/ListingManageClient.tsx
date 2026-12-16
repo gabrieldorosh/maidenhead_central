@@ -4,6 +4,8 @@ import { PublicUser, SafeListing, SafeUser } from "@/app/types";
 import Container from "@/app/components/Container";
 import Heading from "@/app/components/Heading";
 import IcsUrlManager from "@/app/components/IcsUrlManager";
+import ListingVisibilityControl from "@/app/components/listings/ListingVisibilityControl";
+import { visibilityOf } from "@/app/libs/listingVisibility";
 import Button from "@/app/components/Button";
 import SimpleInput from "@/app/components/inputs/SimpleInput";
 import { useState } from "react";
@@ -277,8 +279,13 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                             </div>
                         </div>
 
-                        {/* Calendar Sync Card */}
-                        <div>
+                        <div className="flex flex-col gap-6">
+                            <ListingVisibilityControl
+                                listingId={listing.id}
+                                visibility={visibilityOf(listing)}
+                            />
+
+                            {/* Calendar Sync Card */}
                             <IcsUrlManager 
                                 listingId={listing.id}
                                 currentIcsUrl={currentIcsUrl || ''}

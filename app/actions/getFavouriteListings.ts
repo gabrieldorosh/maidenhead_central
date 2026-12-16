@@ -1,5 +1,6 @@
 import prisma from '@/app/libs/prismadb';
 import getCurrentUser from './getCurrentUser';
+import { publicListingWhere } from '@/app/libs/listingVisibility';
 
 export default async function getFavouriteListings() {
     try {
@@ -13,7 +14,8 @@ export default async function getFavouriteListings() {
             where: {
                 id: {
                     in: [...(currentUser.favouriteIds || [])]
-                }
+                },
+                ...publicListingWhere
             }
         });
 

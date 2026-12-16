@@ -1,4 +1,4 @@
-import { Listing, Reservation, User } from "@prisma/client";
+import { Listing, Prisma, Reservation, User } from "@prisma/client";
 
 export type SafeUser = Omit<
     User,
@@ -59,6 +59,7 @@ export type ReservationConflict = {
 }
 
 export type ListingQuery = {
+    OR?: Prisma.ListingWhereInput[];
     userId?: string;
     category?: string;
     roomCount?: RangeFilter;
