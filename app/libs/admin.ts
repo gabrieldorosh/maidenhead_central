@@ -2,9 +2,8 @@ import { NextResponse } from 'next/server';
 
 import getCurrentUser from '@/app/actions/getCurrentUser';
 
-// Admins are configured by email in the ADMIN_EMAILS env var
-// (comma-separated). If it isn't set, nobody is an admin.
-// To be replaced by a role on the user model (#61).
+// Admins are users with role "admin" (#61), plus anyone whose email is in
+// the ADMIN_EMAILS env var (comma-separated), so there is always a way in.
 export function isAdminEmail(email?: string | null): boolean {
     if (!email) return false;
 
@@ -14,6 +13,14 @@ export function isAdminEmail(email?: string | null): boolean {
         .filter(Boolean);
 
     return admins.includes(email.trim().toLowerCase());
+}
+
+export function isAdminUser(user: { role?: string | null; email?: string | null }): boolean {
+    return user.role === 'admin' || isAdminEmail(user.email);
+}
+
+export function isCleanerUser(user: { role?: string | null }): boolean {
+    return user.role === 'cleaner';
 }
 
 type CurrentUser = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>;
@@ -30,6 +37,23 @@ export async function requireAdmin(): Promise<
 
     if (!user.isAdmin) {
         return { response: NextResponse.json({ error: 'Admins only' }, { status: 403 }) };
+    }
+
+    return { user };
+}
+
+// For API routes: returns the signed-in admin or cleaner, or a 401/403 response.
+export async function requireStaff(): Promise<
+    { user: CurrentUser; response?: undefined } | { user?: undefined; response: NextResponse }
+> {
+    const user = await getCurrentUser();
+
+    if (!user) {
+        return { response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
+    }
+
+    if (!user.isAdmin && !user.isCleaner) {
+        return { response: NextResponse.json({ error: 'Staff only' }, { status: 403 }) };
     }
 
     return { user };

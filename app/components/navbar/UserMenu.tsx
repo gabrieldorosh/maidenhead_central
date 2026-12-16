@@ -151,11 +151,21 @@ const UserMenu: React.FC<UserMenuProps> = ({
                             onClick={() => handleRouteNavigation("/reservations")}
                             label="My reservations"
                         />
+                        {(currentUser.isAdmin || currentUser.isCleaner) && (
+                            <MenuItem 
+                                onClick={() => handleRouteNavigation("/cleaning")}
+                                label="Cleaning schedule"
+                            />
+                        )}
                         {currentUser.isAdmin && (
                         <>
                             <MenuItem 
                                 onClick={() => handleRouteNavigation("/listings")}
                                 label="Manage listings"
+                            />
+                            <MenuItem 
+                                onClick={() => handleRouteNavigation("/team")}
+                                label="Team"
                             />
                             <MenuItem 
                                 onClick={handleOpenRent}

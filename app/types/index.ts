@@ -8,6 +8,7 @@ export type SafeUser = Omit<
     updatedAt: string;
     emailVerified: string | null;
     isAdmin?: boolean;
+    isCleaner?: boolean;
 }
 
 // What any visitor may see about a listing's host

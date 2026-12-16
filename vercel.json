@@ -7,6 +7,10 @@
     {
       "path": "/api/cron/check-in",
       "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/cron/cleaners",
+      "schedule": "0 17 * * *"
     }
   ]
 }
