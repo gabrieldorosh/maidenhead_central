@@ -1,7 +1,21 @@
-import { differenceInCalendarDays, subDays } from 'date-fns';
+import { subDays } from 'date-fns';
 import { Prisma } from '@prisma/client';
 
 export const DEFAULT_MIN_STAY = 2;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// The server runs in UTC, but dates are UK local midnights. Format them in UK time
+// so a check-in during British Summer Time doesn't show as the day before.
+export function formatUkDate(date: Date): string {
+    return new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Europe/London',
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+    }).format(date);
+}
 
 // Dates arrive as ISO strings created in the guest's browser (local midnight),
 // while imported calendar reservations are stored at UTC midnight. Allow up to
@@ -85,7 +99,8 @@ export function validateBooking(input: BookingInput, listing: ListingRules): Res
         return { ok: false, error: 'Check-in date is in the past' };
     }
 
-    const nights = differenceInCalendarDays(endDate, startDate);
+    // Round rather than count UTC calendar days, so stays across a clock change still count correctly
+    const nights = Math.round((endDate.getTime() - startDate.getTime()) / DAY_MS);
     if (nights < 1) {
         return { ok: false, error: 'Check-out must be after check-in' };
     }

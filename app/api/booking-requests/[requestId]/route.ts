@@ -1,11 +1,10 @@
 import { NextResponse } from 'next/server';
 import { Resend } from 'resend';
-import { format } from 'date-fns';
 import { BookingRequestStatus } from '@prisma/client';
 
 import prisma from '@/app/libs/prismadb';
 import getCurrentUser from '@/app/actions/getCurrentUser';
-import { overlappingReservations } from '@/app/libs/bookingRules';
+import { formatUkDate, overlappingReservations } from '@/app/libs/bookingRules';
 import { createBookingDecisionEmail } from '@/app/libs/emailTemplates';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -144,8 +143,8 @@ export async function PATCH(
                 html: createBookingDecisionEmail({
                     guestName: updated.guestName,
                     listingTitle: updated.listing.title,
-                    checkInDate: format(updated.startDate, 'EEEE, MMMM do, yyyy'),
-                    checkOutDate: format(updated.endDate, 'EEEE, MMMM do, yyyy'),
+                    checkInDate: formatUkDate(updated.startDate),
+                    checkOutDate: formatUkDate(updated.endDate),
                     nights: updated.nights,
                     guestCount: updated.guestCount,
                     totalPrice: updated.totalPrice,

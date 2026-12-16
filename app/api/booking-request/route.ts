@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import prismadb from '@/app/libs/prismadb';
-import { format } from 'date-fns';
-import { createBookingRequestEmail } from '@/app/libs/emailTemplates';
-import { overlappingReservations, validateBooking } from '@/app/libs/bookingRules';
+import { createBookingDecisionEmail, createBookingRequestEmail } from '@/app/libs/emailTemplates';
+import { formatUkDate, overlappingReservations, validateBooking } from '@/app/libs/bookingRules';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -77,8 +76,8 @@ export async function POST(request: NextRequest) {
         let emailId: string | undefined;
         if (listing.user.email) {
             try {
-                const checkInDate = format(booking.startDate, 'EEEE, MMMM do, yyyy');
-                const checkOutDate = format(booking.endDate, 'EEEE, MMMM do, yyyy');
+                const checkInDate = formatUkDate(booking.startDate);
+                const checkOutDate = formatUkDate(booking.endDate);
 
                 const emailHtml = createBookingRequestEmail({
                     listing: {
@@ -118,6 +117,31 @@ export async function POST(request: NextRequest) {
             } catch (emailError) {
                 console.error('Booking request email error:', emailError);
             }
+        }
+
+        // Confirm receipt to the guest (best effort)
+        try {
+            const guestEmail = await resend.emails.send({
+                from: `${process.env.EMAIL_FROM_NAME} <${process.env.EMAIL_FROM_ADDRESS}>`,
+                to: [booking.guestEmail],
+                replyTo: listing.user.email ? [listing.user.email] : undefined,
+                subject: `Booking request received - ${listing.title}`,
+                html: createBookingDecisionEmail({
+                    guestName: booking.guestName,
+                    listingTitle: listing.title,
+                    checkInDate: formatUkDate(booking.startDate),
+                    checkOutDate: formatUkDate(booking.endDate),
+                    nights: booking.nights,
+                    guestCount: booking.guestCount,
+                    totalPrice: booking.totalPrice,
+                    status: 'PENDING',
+                }),
+            });
+            if (guestEmail.error) {
+                console.error('Guest confirmation email error:', guestEmail.error);
+            }
+        } catch (emailError) {
+            console.error('Guest confirmation email error:', emailError);
         }
 
         return NextResponse.json({

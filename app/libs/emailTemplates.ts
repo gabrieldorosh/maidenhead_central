@@ -423,11 +423,15 @@ interface BookingDecisionEmailProps {
   nights: number;
   guestCount: number;
   totalPrice: number;
-  status: 'ACCEPTED' | 'DECLINED' | 'CANCELLED';
+  status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED';
   hostMessage?: string | null;
 }
 
 const decisionCopy = {
+  PENDING: {
+    title: 'We have received your booking request',
+    body: 'Thank you. The host will review your request and reply by email. Your booking is not confirmed until the host accepts it.',
+  },
   ACCEPTED: {
     title: 'Your booking request has been accepted',
     body: 'Good news: the host has accepted your request. They will be in touch shortly with payment details.',
@@ -442,7 +446,7 @@ const decisionCopy = {
   },
 };
 
-// Email to the guest when the host accepts, declines or cancels their request.
+// Email to the guest when their request is received, and when the host accepts, declines or cancels it.
 export function createBookingDecisionEmail({
   guestName,
   listingTitle,
