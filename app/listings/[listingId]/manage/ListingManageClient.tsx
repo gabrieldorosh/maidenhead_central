@@ -72,6 +72,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
     };
 
     const onSubmit: SubmitHandler<FieldValues> = async (data) => {
+        if (isLoading) return;
         setIsLoading(true);
         
         try {
@@ -264,9 +265,9 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
 
                                 {/* Save button */}
                                 <Button
+                                    type="submit"
                                     disabled={!hasChanges || isLoading}
                                     label={isLoading ? "Saving..." : "Save Changes"}
-                                    onClick={handleSubmit(onSubmit)}
                                 />
                             </form>
 
