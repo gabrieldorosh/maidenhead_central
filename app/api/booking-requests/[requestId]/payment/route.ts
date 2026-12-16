@@ -1,0 +1,39 @@
+import { NextResponse } from 'next/server';
+
+import prisma from '@/app/libs/prismadb';
+import { requireHostRequest } from '@/app/libs/hostBookingRequest';
+import { PAYMENT_STATUS } from '@/app/libs/payments';
+import { sendCheckInEmailIfDue } from '@/app/libs/checkInEmail';
+
+/**
+ * Host marks a bank transfer as received (or undoes it).
+ * Body: { paid: boolean }
+ * If it's already check-in day, the guest's check-in email goes out now.
+ */
+export async function PATCH(
+    httpRequest: Request,
+    { params }: { params: { requestId?: string } }
+) {
+    const { request, response } = await requireHostRequest(params.requestId);
+    if (response) return response;
+
+    const body = await httpRequest.json().catch(() => ({}));
+    if (typeof body?.paid !== 'boolean') {
+        return NextResponse.json({ error: 'paid must be true or false' }, { status: 400 });
+    }
+    if (request.status !== 'ACCEPTED') {
+        return NextResponse.json({ error: 'Only accepted bookings can be marked as paid' }, { status: 409 });
+    }
+
+    const updated = await prisma.bookingRequest.update({
+        where: { id: request.id },
+        data: body.paid
+            ? { paymentStatus: PAYMENT_STATUS.PAID, paidAt: request.paidAt ?? new Date() }
+            : { paymentStatus: PAYMENT_STATUS.AWAITING, paidAt: null },
+        select: { paymentStatus: true, paidAt: true },
+    });
+
+    const checkIn = body.paid ? await sendCheckInEmailIfDue(request.id) : null;
+
+    return NextResponse.json({ ...updated, checkInEmailSent: checkIn?.sent ?? false });
+}

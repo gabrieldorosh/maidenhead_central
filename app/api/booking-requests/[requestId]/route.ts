@@ -6,6 +6,7 @@ import prisma from '@/app/libs/prismadb';
 import getCurrentUser from '@/app/actions/getCurrentUser';
 import { formatUkDate, overlappingReservations } from '@/app/libs/bookingRules';
 import { createBookingDecisionEmail } from '@/app/libs/emailTemplates';
+import { generatePaymentReference, getBankDetails, PAYMENT_STATUS } from '@/app/libs/payments';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -78,6 +79,8 @@ export async function PATCH(
             }
 
             let reservationId = bookingRequest.reservationId;
+            // Bank transfer (#53): the guest gets a reference to pay with
+            let payment: { paymentReference: string; paymentStatus: string } | null = null;
 
             if (action === 'accept') {
                 // Check again for clashes at the moment of accepting
@@ -108,6 +111,10 @@ export async function PATCH(
                     },
                 });
                 reservationId = reservation.id;
+                payment = {
+                    paymentReference: bookingRequest.paymentReference || generatePaymentReference(),
+                    paymentStatus: PAYMENT_STATUS.AWAITING,
+                };
             }
 
             if (action === 'cancel' && bookingRequest.reservationId) {
@@ -123,13 +130,14 @@ export async function PATCH(
                     hostMessage,
                     decidedAt: new Date(),
                     reservationId,
+                    ...(payment || {}),
                 },
             });
             if (count !== 1) {
                 throw new ActionError('This request was just updated. Refresh and try again.', 409);
             }
 
-            return { ...bookingRequest, status: nextStatus[action], hostMessage, reservationId };
+            return { ...bookingRequest, status: nextStatus[action], hostMessage, reservationId, ...(payment || {}) };
         });
 
         // Tell the guest (best effort; the decision is saved either way)
@@ -150,6 +158,9 @@ export async function PATCH(
                     totalPrice: updated.totalPrice,
                     status: updated.status as 'ACCEPTED' | 'DECLINED' | 'CANCELLED',
                     hostMessage: updated.hostMessage,
+                    payment: updated.status === 'ACCEPTED' && updated.paymentReference
+                        ? { reference: updated.paymentReference, bank: getBankDetails() }
+                        : null,
                 }),
             });
             emailSent = !emailData.error;

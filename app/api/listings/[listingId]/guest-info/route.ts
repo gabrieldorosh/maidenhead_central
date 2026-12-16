@@ -1,0 +1,62 @@
+import { NextResponse } from 'next/server';
+
+import prisma from '@/app/libs/prismadb';
+import getCurrentUser from '@/app/actions/getCurrentUser';
+
+const FIELDS = {
+    address: 500,
+    checkInTime: 20,
+    checkOutTime: 20,
+    arrivalInstructions: 5000,
+    wifiName: 100,
+    wifiPassword: 100,
+} as const;
+
+type Field = keyof typeof FIELDS;
+
+async function ownListing(listingId: string | undefined) {
+    const currentUser = await getCurrentUser();
+    if (!currentUser) return { response: NextResponse.json({ error: 'Unauthorised' }, { status: 401 }) };
+    if (!listingId || !/^[a-f0-9]{24}$/i.test(listingId)) {
+        return { response: NextResponse.json({ error: 'Listing not found' }, { status: 404 }) };
+    }
+    const listing = await prisma.listing.findFirst({
+        where: { id: listingId, userId: currentUser.id },
+        select: { id: true },
+    });
+    if (!listing) return { response: NextResponse.json({ error: 'Listing not found' }, { status: 404 }) };
+    return { listing };
+}
+
+/** Host reads the details that go in guests' check-in emails. */
+export async function GET(_request: Request, { params }: { params: { listingId?: string } }) {
+    const { listing, response } = await ownListing(params.listingId);
+    if (response) return response;
+
+    const info = await prisma.listingGuestInfo.findUnique({ where: { listingId: listing.id } });
+    return NextResponse.json(info || {}, { headers: { 'Cache-Control': 'no-store' } });
+}
+
+/** Host saves the check-in details. Empty fields are cleared. */
+export async function PUT(request: Request, { params }: { params: { listingId?: string } }) {
+    const { listing, response } = await ownListing(params.listingId);
+    if (response) return response;
+
+    const body = await request.json().catch(() => ({}));
+    const data = {} as Record<Field, string | null>;
+    for (const [field, max] of Object.entries(FIELDS) as [Field, number][]) {
+        const value = body?.[field];
+        if (value !== undefined && value !== null && typeof value !== 'string') {
+            return NextResponse.json({ error: `${field} must be text` }, { status: 400 });
+        }
+        data[field] = typeof value === 'string' ? value.trim().slice(0, max) || null : null;
+    }
+
+    const info = await prisma.listingGuestInfo.upsert({
+        where: { listingId: listing.id },
+        create: { listingId: listing.id, ...data },
+        update: data,
+    });
+
+    return NextResponse.json(info);
+}

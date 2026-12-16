@@ -10,6 +10,7 @@ import type { SafeBookingRequest } from '../actions/getBookingRequests';
 import Container from '../components/Container';
 import Heading from '../components/Heading';
 import Modal from '../components/modals/Modal';
+import BookingPaymentPanel from './BookingPaymentPanel';
 
 type Status = SafeBookingRequest['status'];
 type Action = 'accept' | 'decline' | 'cancel';
@@ -207,6 +208,7 @@ const RequestsClient: React.FC<RequestsClientProps> = ({ requests }) => {
                                     Your reply: {request.hostMessage}
                                 </p>
                             )}
+                            {request.status === 'ACCEPTED' && <BookingPaymentPanel request={request} />}
                         </div>
 
                         <div className="flex md:flex-col gap-2 md:w-40 shrink-0">

@@ -1,4 +1,5 @@
 import prisma from '@/app/libs/prismadb';
+import { checkInEmailBlocker } from '@/app/libs/checkIn';
 
 interface IParams {
     hostId: string;
@@ -14,8 +15,17 @@ export default async function getBookingRequests({ hostId }: IParams) {
         orderBy: { createdAt: 'desc' },
     });
 
-    return requests.map((request) => ({
+    const now = new Date();
+
+    return requests.map(({ doorCodeEncrypted, ...request }) => ({
         ...request,
+        // The code itself is only fetched on demand by the host
+        hasDoorCode: !!doorCodeEncrypted,
+        checkInEmailBlocker: checkInEmailBlocker({ ...request, doorCodeEncrypted }, now),
+        paidAt: request.paidAt?.toISOString() || null,
+        doorCodeSetAt: request.doorCodeSetAt?.toISOString() || null,
+        hostReminderSentAt: request.hostReminderSentAt?.toISOString() || null,
+        checkInEmailSentAt: request.checkInEmailSentAt?.toISOString() || null,
         startDate: request.startDate.toISOString(),
         endDate: request.endDate.toISOString(),
         createdAt: request.createdAt.toISOString(),

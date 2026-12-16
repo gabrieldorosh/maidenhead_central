@@ -4,6 +4,7 @@ import { SafeListing, SafeUser } from "@/app/types";
 import Container from "@/app/components/Container";
 import Heading from "@/app/components/Heading";
 import IcsUrlManager from "@/app/components/IcsUrlManager";
+import GuestInfoManager from "@/app/components/GuestInfoManager";
 import Button from "@/app/components/Button";
 import SimpleInput from "@/app/components/inputs/SimpleInput";
 import { useState } from "react";
@@ -284,6 +285,11 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                                 currentIcsUrl={currentIcsUrl || ''}
                                 onUpdate={handleIcsUrlUpdate}
                             />
+                        </div>
+
+                        {/* Check-in details for guests (#59) */}
+                        <div className="md:col-span-2">
+                            <GuestInfoManager listingId={listing.id} />
                         </div>
                     </div>
                 </div>

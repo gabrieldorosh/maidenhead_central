@@ -425,6 +425,11 @@ interface BookingDecisionEmailProps {
   totalPrice: number;
   status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED';
   hostMessage?: string | null;
+  // Bank transfer details, included when a request is accepted (#53)
+  payment?: {
+    reference: string;
+    bank: { accountName: string; sortCode: string; accountNumber: string } | null;
+  } | null;
 }
 
 const decisionCopy = {
@@ -434,7 +439,7 @@ const decisionCopy = {
   },
   ACCEPTED: {
     title: 'Your booking request has been accepted',
-    body: 'Good news: the host has accepted your request. They will be in touch shortly with payment details.',
+    body: 'Good news: the host has accepted your request. Your booking is confirmed once payment arrives. On the morning of check-in we will email your door code and arrival details.',
   },
   DECLINED: {
     title: 'Your booking request was declined',
@@ -457,6 +462,7 @@ export function createBookingDecisionEmail({
   totalPrice,
   status,
   hostMessage,
+  payment,
 }: BookingDecisionEmailProps): string {
   const copy = decisionCopy[status];
   const row = (label: string, value: string) => `
@@ -493,6 +499,7 @@ export function createBookingDecisionEmail({
                     <div style="padding: 16px 20px; background: #f7f7f7; border-radius: 12px; font-size: 15px; color: #374151; white-space: pre-line;"><strong>Message from the host:</strong><br>${escapeHtml(hostMessage)}</div>
                 </td>
             </tr>` : ''}
+            ${payment ? paymentBlock(payment, totalPrice) : ''}
             <tr>
                 <td style="padding: 0 40px 40px;">
                     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="border-top: 1px solid #f0f0f0;">
@@ -506,6 +513,166 @@ export function createBookingDecisionEmail({
                 </td>
             </tr>
         </table>
+    </body>
+    </html>
+  `;
+}
+
+function detailRow(label: string, value: string): string {
+  return `
+    <tr>
+      <td style="padding: 8px 0; font-size: 15px; color: #717171; vertical-align: top;">${label}</td>
+      <td style="padding: 8px 0; font-size: 15px; font-weight: 600; color: #222222; text-align: right;">${value}</td>
+    </tr>`;
+}
+
+function paymentBlock(
+  payment: NonNullable<BookingDecisionEmailProps['payment']>,
+  totalPrice: number
+): string {
+  const bank = payment.bank;
+  return `
+            <tr>
+                <td style="padding: 0 40px 24px;">
+                    <div style="padding: 20px; border: 1px solid #e5e7eb; border-radius: 12px;">
+                        <h2 style="margin: 0 0 8px 0; font-size: 18px;">How to pay</h2>
+                        ${bank ? `
+                        <p style="margin: 0 0 12px 0; font-size: 15px; color: #374151;">Please pay by bank transfer and use the reference below so we can match your payment. Your booking is confirmed once payment arrives.</p>
+                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
+                            ${detailRow('Amount', `£${totalPrice}`)}
+                            ${detailRow('Reference', escapeHtml(payment.reference))}
+                            ${detailRow('Account name', escapeHtml(bank.accountName))}
+                            ${detailRow('Sort code', escapeHtml(bank.sortCode))}
+                            ${detailRow('Account number', escapeHtml(bank.accountNumber))}
+                        </table>` : `
+                        <p style="margin: 0; font-size: 15px; color: #374151;">The host will send you bank details shortly. Please use the reference <strong>${escapeHtml(payment.reference)}</strong> when you pay £${totalPrice}.</p>`}
+                    </div>
+                </td>
+            </tr>`;
+}
+
+interface CheckInEmailProps {
+  guestName: string;
+  listingTitle: string;
+  checkInDate: string;
+  checkOutDate: string;
+  doorCode: string;
+  reference?: string | null;
+  info: {
+    address?: string | null;
+    checkInTime?: string | null;
+    checkOutTime?: string | null;
+    arrivalInstructions?: string | null;
+    wifiName?: string | null;
+    wifiPassword?: string | null;
+  } | null;
+}
+
+// Sent to the guest on check-in day, only once the booking is paid (#59).
+export function createCheckInEmail({
+  guestName,
+  listingTitle,
+  checkInDate,
+  checkOutDate,
+  doorCode,
+  reference,
+  info,
+}: CheckInEmailProps): string {
+  const rows = [
+    info?.address ? detailRow('Address', escapeHtml(info.address).replace(/\n/g, '<br>')) : '',
+    detailRow('Check-in', `${escapeHtml(checkInDate)}${info?.checkInTime ? ` from ${escapeHtml(info.checkInTime)}` : ''}`),
+    detailRow('Check-out', `${escapeHtml(checkOutDate)}${info?.checkOutTime ? ` by ${escapeHtml(info.checkOutTime)}` : ''}`),
+    info?.wifiName ? detailRow('Wi-Fi network', escapeHtml(info.wifiName)) : '',
+    info?.wifiPassword ? detailRow('Wi-Fi password', escapeHtml(info.wifiPassword)) : '',
+    reference ? detailRow('Booking reference', escapeHtml(reference)) : '',
+  ].join('');
+
+  return `
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Your check-in details</title>
+    </head>
+    <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #222222;">
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 600px; margin: 0 auto;">
+            <tr>
+                <td style="padding: 40px 40px 24px; text-align: center;">
+                    <img src="https://maidenhead-central.vercel.app/images/logo.png" alt="Maidenhead Central" width="150" style="display: block; border: 0; margin: 0 auto; max-width: 100%; height: auto;">
+                </td>
+            </tr>
+            <tr>
+                <td style="padding: 0 40px 24px;">
+                    <h1 style="margin: 0 0 12px 0; font-size: 26px; font-weight: 700; line-height: 1.25;">Your check-in details</h1>
+                    <p style="margin: 0; font-size: 16px;">Hi ${escapeHtml(guestName)}, here is everything you need for your stay at ${escapeHtml(listingTitle)}.</p>
+                </td>
+            </tr>
+            <tr>
+                <td style="padding: 0 40px 24px;">
+                    <div style="padding: 20px; background: #f7f7f7; border-radius: 12px; text-align: center;">
+                        <div style="font-size: 14px; color: #717171;">Lockbox code</div>
+                        <div style="font-size: 32px; font-weight: 700; letter-spacing: 6px; font-family: 'Courier New', monospace;">${escapeHtml(doorCode)}</div>
+                    </div>
+                </td>
+            </tr>
+            <tr>
+                <td style="padding: 0 40px 24px;">
+                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="border-top: 1px solid #f0f0f0;">
+                        ${rows}
+                    </table>
+                </td>
+            </tr>
+            ${info?.arrivalInstructions ? `
+            <tr>
+                <td style="padding: 0 40px 24px;">
+                    <h2 style="margin: 0 0 8px 0; font-size: 18px;">Getting there and arriving</h2>
+                    <div style="font-size: 15px; color: #374151; white-space: pre-line;">${escapeHtml(info.arrivalInstructions)}</div>
+                </td>
+            </tr>` : ''}
+            <tr>
+                <td style="padding: 0 40px 40px; font-size: 14px; color: #717171;">
+                    Please keep this code private. Reply to this email if you need anything during your stay.
+                </td>
+            </tr>
+        </table>
+    </body>
+    </html>
+  `;
+}
+
+interface HostLockboxReminderProps {
+  listingTitle: string;
+  guestName: string;
+  checkInDate: string;
+  doorCode: string | null;
+  paid: boolean;
+  requestsUrl: string;
+}
+
+// Reminds the host, the day before check-in, to set the lockbox (#58).
+export function createHostLockboxReminderEmail({
+  listingTitle,
+  guestName,
+  checkInDate,
+  doorCode,
+  paid,
+  requestsUrl,
+}: HostLockboxReminderProps): string {
+  return `
+    <!DOCTYPE html>
+    <html lang="en">
+    <head><meta charset="utf-8"><title>Set the lockbox for ${escapeHtml(guestName)}</title></head>
+    <body style="margin: 0; padding: 24px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #222222;">
+        <div style="max-width: 600px; margin: 0 auto;">
+            <h1 style="font-size: 22px; margin: 0 0 12px 0;">Set the lockbox for ${escapeHtml(guestName)}</h1>
+            <p style="margin: 0 0 12px 0;">${escapeHtml(guestName)} checks in to ${escapeHtml(listingTitle)} on ${escapeHtml(checkInDate)}.</p>
+            ${doorCode
+              ? `<p style="margin: 0 0 12px 0;">Set the lockbox to <strong style="font-family: 'Courier New', monospace; font-size: 20px; letter-spacing: 3px;">${escapeHtml(doorCode)}</strong>.</p>`
+              : `<p style="margin: 0 0 12px 0;"><strong>No door code is set yet.</strong> Generate or enter one on the booking requests page, or the guest won't get their check-in email.</p>`}
+            ${paid ? '' : `<p style="margin: 0 0 12px 0;"><strong>Payment hasn't been marked as received.</strong> The guest only gets the code once you mark the booking as paid.</p>`}
+            <p style="margin: 0;"><a href="${escapeHtml(requestsUrl)}">Open booking requests</a></p>
+        </div>
     </body>
     </html>
   `;
