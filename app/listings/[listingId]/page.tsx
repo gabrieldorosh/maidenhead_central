@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+
 import getCurrentUser from "@/app/actions/getCurrentUser";
 import getListingById from "@/app/actions/getListingById";
 
@@ -9,6 +11,43 @@ import getReservations from "@/app/actions/getReservations";
 
 interface IParams {
     listingId?: string;
+}
+
+export async function generateMetadata({ params }: { params: IParams }): Promise<Metadata> {
+    try {
+        const listing = await getListingById(params);
+
+        // Don't describe hidden or archived listings (listing visibility, #23)
+        const visibility = (listing as { visibility?: string | null }).visibility;
+        if (visibility && visibility !== "published") {
+            return {};
+        }
+
+        const description = listing.description.length > 160
+            ? `${listing.description.slice(0, 157).trimEnd()}...`
+            : listing.description;
+        const url = `/listings/${listing.id}`;
+
+        return {
+            title: listing.title,
+            description,
+            alternates: { canonical: url },
+            openGraph: {
+                title: listing.title,
+                description,
+                url,
+                images: [{ url: listing.imageSrc, alt: listing.title }],
+            },
+            twitter: {
+                card: "summary_large_image",
+                title: listing.title,
+                description,
+                images: [listing.imageSrc],
+            },
+        };
+    } catch {
+        return {};
+    }
 }
 
 const ListingPage = async ({ params }: { params: IParams }) => { // This is a server component so cannot use hooks here
