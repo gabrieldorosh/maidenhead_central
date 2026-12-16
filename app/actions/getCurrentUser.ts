@@ -29,8 +29,12 @@ export default async function getCurrentUser() {
             return null; // Return null if user doesn't exist
         }
 
+        // Never send the password hash to the browser
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { hashedPassword: _hashedPassword, ...user } = currentUser;
+
         return {
-            ...currentUser, // Return user data like this to avoid hydration errors
+            ...user, // Return user data like this to avoid hydration errors
             createdAt: currentUser.createdAt.toISOString(),
             updatedAt: currentUser.updatedAt.toISOString(),
             emailVerified: currentUser.emailVerified?.toISOString() || null,
