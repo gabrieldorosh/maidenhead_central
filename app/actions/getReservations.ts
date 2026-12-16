@@ -48,7 +48,8 @@ export default async function getReservations(
                 endDate: reservation.endDate.toISOString(),
                 listing: {
                     ...reservation.listing,
-                    icsUrl: null, // contains a secret token
+                    icsUrl: null, // secret
+                    icalExportToken: null, // secret
                     createdAt: reservation.listing.createdAt.toISOString(),
                     lastIcsSyncAt: reservation.listing.lastIcsSyncAt?.toISOString() || null,
                 }

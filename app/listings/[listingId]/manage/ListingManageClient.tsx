@@ -4,6 +4,7 @@ import { PublicUser, SafeListing, SafeUser } from "@/app/types";
 import Container from "@/app/components/Container";
 import Heading from "@/app/components/Heading";
 import IcsUrlManager from "@/app/components/IcsUrlManager";
+import IcalExportManager from "@/app/components/IcalExportManager";
 import ListingVisibilityControl from "@/app/components/listings/ListingVisibilityControl";
 import { visibilityOf } from "@/app/libs/listingVisibility";
 import Button from "@/app/components/Button";
@@ -290,6 +291,11 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                                 listingId={listing.id}
                                 currentIcsUrl={currentIcsUrl || ''}
                                 onUpdate={handleIcsUrlUpdate}
+                            />
+
+                            <IcalExportManager
+                                listingId={listing.id}
+                                currentToken={listing.icalExportToken}
                             />
                         </div>
                     </div>

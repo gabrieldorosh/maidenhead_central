@@ -10,7 +10,7 @@ interface IParams {
 
 const ListingManagePage = async ({ params }: { params: IParams }) => {
     const currentUser = await getCurrentUser();
-    const listing = await getListingById(params, { includeIcsUrl: true });
+    const listing = await getListingById(params, { includePrivate: true });
 
     if (!currentUser) {
         return (
