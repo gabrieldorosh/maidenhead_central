@@ -148,6 +148,9 @@ model BookingRequest {
   nights Int
   totalPrice Int // calculated on the server, never taken from the client
   message String?
+  // Guest ticked to accept the booking terms and house rules (#80)
+  termsAcceptedAt DateTime?
+  termsVersion String?
   status BookingRequestStatus @default(PENDING)
   hostMessage String? // optional note sent to the guest with the host's decision
   decidedAt DateTime?

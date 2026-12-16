@@ -49,7 +49,8 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
             name: '',
             email: '',
             phone: '',
-            message: ''
+            message: '',
+            acceptedTerms: false
         }
     });
 
@@ -73,7 +74,8 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
                     phone: data.phone,
                     guestCount: guestCount.toString()
                 },
-                message: data.message || undefined
+                message: data.message || undefined,
+                acceptedTerms: data.acceptedTerms === true
             });
 
             toast.success('Booking request sent successfully!');
@@ -221,6 +223,24 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
                     rows={4}
                 />
             </div>
+
+            <label className="flex items-start gap-3 text-sm text-neutral-700">
+                <input
+                    type="checkbox"
+                    {...register('acceptedTerms', { required: true })}
+                    disabled={isLoading}
+                    className="mt-1"
+                />
+                <span>
+                    I have read and accept the{' '}
+                    <a href="/terms" target="_blank" rel="noreferrer" className="underline">booking terms and house rules</a>{' '}
+                    and the{' '}
+                    <a href="/privacy" target="_blank" rel="noreferrer" className="underline">privacy policy</a>.
+                </span>
+            </label>
+            {errors.acceptedTerms && (
+                <p className="text-sm text-rose-500 -mt-2">Please accept the booking terms to send your request.</p>
+            )}
         </div>
     );
 
