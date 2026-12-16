@@ -12,8 +12,15 @@ export interface IListingParams {
   category?: string;
 }
 
+interface IListingOptions {
+  // Only for admin pages: the feed URL contains a secret token. Kept out of
+  // IListingParams because the homepage passes URL search params straight in.
+  includeIcsUrl?: boolean;
+}
+
 export default async function getListings(
-  params: IListingParams
+  params: IListingParams,
+  options: IListingOptions = {}
 ) {
   try {
     const {
@@ -88,6 +95,7 @@ export default async function getListings(
 
     const safeListings = listings.map((listing) => ({
       ...listing,
+      icsUrl: options.includeIcsUrl ? listing.icsUrl : null,
       createdAt: listing.createdAt.toISOString(),
       lastIcsSyncAt: listing.lastIcsSyncAt?.toISOString() || null,
     }));

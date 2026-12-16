@@ -22,7 +22,7 @@ const ListingsPage = async () => {
 
     const listings = await getListings({
         userId: currentUser.id
-    });
+    }, { includeIcsUrl: true });
 
     // If the user has no reservations, show an empty state
     if (listings.length === 0) {

@@ -40,7 +40,9 @@ export async function POST(
                     totalPrice
                 }
             }
-        }
+        },
+        // Don't return the listing's private fields (e.g. its feed URL)
+        select: { id: true }
     });
 
     return NextResponse.json(listingAndReservation);

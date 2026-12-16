@@ -19,7 +19,9 @@ export async function POST(
             name,
             email,
             hashedPassword,
-        }
+        },
+        // Never return the password hash
+        select: { id: true, name: true, email: true }
     });
 
     return NextResponse.json(user);
