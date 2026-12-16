@@ -67,6 +67,7 @@ model Listing {
   // Relations
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   reservations Reservation[]
+  bookingRequests BookingRequest[]
 }
 
 model Reservation {
@@ -81,4 +82,38 @@ model Reservation {
   // Relations
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+}
+
+enum BookingRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+}
+
+// A guest's request to book. Guests don't need an account, so contact details live here.
+// When the host accepts, a Reservation is created and linked via reservationId.
+model BookingRequest {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  listingId String @db.ObjectId
+  guestName String
+  guestEmail String
+  guestPhone String
+  guestCount Int
+  startDate DateTime
+  endDate DateTime
+  nights Int
+  totalPrice Int // calculated on the server, never taken from the client
+  message String?
+  status BookingRequestStatus @default(PENDING)
+  hostMessage String? // optional note sent to the guest with the host's decision
+  decidedAt DateTime?
+  reservationId String? @db.ObjectId
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId, status])
 }

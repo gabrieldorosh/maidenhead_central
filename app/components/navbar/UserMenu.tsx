@@ -121,6 +121,10 @@ const UserMenu: React.FC<UserMenuProps> = ({
                         />
                         <hr />
                         <MenuItem 
+                            onClick={() => router.push("/requests")}
+                            label="Booking requests"
+                        />
+                        <MenuItem 
                             onClick={() => router.push("/reservations")}
                             label="My reservations"
                         />
