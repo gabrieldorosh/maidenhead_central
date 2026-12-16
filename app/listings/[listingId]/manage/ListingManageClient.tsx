@@ -293,12 +293,10 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                         </div>
 
                         <div className="flex flex-col gap-6">
-                            <div className="surface-soft p-5 md:p-6">
-                                <ListingVisibilityControl
-                                    listingId={listing.id}
-                                    visibility={visibilityOf(listing)}
-                                />
-                            </div>
+                            <ListingVisibilityControl
+                                listingId={listing.id}
+                                visibility={visibilityOf(listing)}
+                            />
 
                             {/* Calendar Sync Card */}
                             <div className="surface-soft p-5 md:p-6">
@@ -309,16 +307,14 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                                 />
                             </div>
 
-                            <div className="surface-soft p-5 md:p-6">
-                                <IcalExportManager
-                                    listingId={listing.id}
-                                    currentToken={listing.icalExportToken}
-                                />
-                            </div>
+                            <IcalExportManager
+                                listingId={listing.id}
+                                currentToken={listing.icalExportToken}
+                            />
                         </div>
 
                         {/* Check-in details for guests (#59) */}
-                        <div className="surface-soft p-5 md:col-span-2 md:p-6">
+                        <div className="md:col-span-2">
                             <GuestInfoManager listingId={listing.id} />
                         </div>
                     </div>
