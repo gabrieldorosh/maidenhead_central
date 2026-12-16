@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Cormorant_Garamond, Manrope } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react"
 
@@ -16,9 +17,34 @@ import getCurrentUser from "./actions/getCurrentUser";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "Maidenhead Central",
-  description: "Book thoughtfully managed homes in Maidenhead directly with Maidenhead Central.",
+const siteDescription = "Book thoughtfully managed homes in Maidenhead directly with Maidenhead Central.";
+
+// Absolute base for link-preview URLs. NEXT_PUBLIC_SITE_URL wins (set it once
+// there's a custom domain); Vercel previews fall back to their own URL.
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "https://maidenhead-central.vercel.app");
+
+export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "Maidenhead Central",
+    template: "%s | Maidenhead Central",
+  },
+  description: siteDescription,
+  openGraph: {
+    title: "Maidenhead Central",
+    description: siteDescription,
+    siteName: "Maidenhead Central",
+    locale: "en_GB",
+    type: "website",
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Maidenhead Central",
+    description: siteDescription,
+  },
 };
 
 const bodyFont = Manrope({
