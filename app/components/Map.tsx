@@ -8,6 +8,14 @@ import 'leaflet/dist/leaflet.css';
 import { PiMapPinFill } from "react-icons/pi";
 import { renderToString } from 'react-dom/server';
 
+// Built once at module load rather than on every render (renderToString is costly).
+const customIcon = L.divIcon({
+    html: renderToString(<PiMapPinFill color="#004aad" size={40} />),
+    className: '',
+    iconSize: [24, 24],
+    iconAnchor: [12, 24],
+});
+
 interface MapProps {
     center?: number[];
     zoomed?: boolean;
@@ -17,14 +25,6 @@ const Map: React.FC<MapProps> = ({
     center, // No default so that zoom is not set if center is not provided
     zoomed = false,
 }) => {
-    // Create a custom DivIcon using the FaMapMarker icon
-    const customIcon = L.divIcon({
-        html: renderToString(<PiMapPinFill color="#004aad" size={40} />),
-        className: '',
-        iconSize: [24, 24],
-        iconAnchor: [12, 24],
-    });
-
     return (
         <MapContainer
             center={center as L.LatLngExpression || [51.523, -0.724]}
