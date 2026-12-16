@@ -67,7 +67,7 @@ Currently in active development.
     EMAIL_FROM_NAME=<Your sender name>
     
     # Calendar Sync
-    CRON_SECRET_TOKEN=<Secret token for cron job authentication>
+    CRON_SECRET=<Secret token for cron job authentication (Vercel Cron sends it automatically)>
     ```
 
 3. **Set up the database:**
@@ -104,17 +104,19 @@ curl -X POST http://localhost:3000/api/calendar/sync \
 
 #### Bulk Synchronisation:
 
-Sync all listings with configured iCal URLs:
+Sync all listings with configured iCal URLs (requires the cron secret):
 
 ```bash
-curl -X POST http://localhost:3000/api/calendar/sync-all
+curl -X POST http://localhost:3000/api/calendar/sync-all \
+    -H 'Authorization: Bearer <CRON_SECRET>'
 ```
 
 #### Automated Synchronisation with Cron:
 For scheduled automation with authentication:
 
 ```bash
-curl "http://localhost:3000/api/calendar/cron?token=<CRON_SECRET_TOKEN>"
+curl http://localhost:3000/api/calendar/cron \
+    -H 'Authorization: Bearer <CRON_SECRET>'
 ```
 
 ## API Endpoints
@@ -124,7 +126,7 @@ curl "http://localhost:3000/api/calendar/cron?token=<CRON_SECRET_TOKEN>"
 
 ### Calendar Management
 - `POST /api/calendar/sync` - Sync specific listing calendar from iCal URL
-- `POST /api/calendar/sync-all` - Sync all listing calendars with configured iCal URLs
+- `POST /api/calendar/sync-all` - Sync all listing calendars with configured iCal URLs (requires token)
 - `GET /api/calendar/cron` - Automated sync endpoint for scheduled tasks (requires token)
 
 ### Property Management
@@ -162,7 +164,7 @@ The project includes `vercel.json` with cron configuration that runs daily at 6 
 
 *Note: Vercel Hobby accounts are limited to daily cron jobs. For more frequent syncing, upgrade to Pro plan or use external cron services.*
 
-Make sure to set the `CRON_SECRET_TOKEN` environment variable in your Vercel project settings.
+Set the `CRON_SECRET` environment variable in your Vercel project settings. Vercel sends it as `Authorization: Bearer <CRON_SECRET>` on every cron request. The older `CRON_SECRET_TOKEN` name still works as a fallback.
 
 **Alternative option:**
 
@@ -171,7 +173,7 @@ Use services like cron-job.org or EasyCron:
 
 ```bash
 # Add to crontab for every 6 hours
-0 */6 * * * curl -f "https://yourdomain.com/api/calendar/cron?token=YOUR_SECRET_TOKEN"
+0 */6 * * * curl -f -H "Authorization: Bearer YOUR_CRON_SECRET" https://yourdomain.com/api/calendar/cron
 ```
 
 Each event in the feed will be upserted as a reservation for the selected listing.
