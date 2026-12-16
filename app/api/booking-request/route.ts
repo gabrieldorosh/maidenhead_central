@@ -3,13 +3,21 @@ import { Resend } from 'resend';
 import prismadb from '@/app/libs/prismadb';
 import { createBookingDecisionEmail, createBookingRequestEmail } from '@/app/libs/emailTemplates';
 import { formatUkDate, overlappingReservations, validateBooking } from '@/app/libs/bookingRules';
+import { hasAcceptedTerms, TERMS_VERSION } from '@/app/libs/terms';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 export async function POST(request: NextRequest) {
     try {
         const body = await request.json();
-        const { listingId, startDate, endDate, guestInfo = {}, message } = body ?? {};
+        const { listingId, startDate, endDate, guestInfo = {}, message, acceptedTerms } = body ?? {};
+
+        if (!hasAcceptedTerms(acceptedTerms)) {
+            return NextResponse.json(
+                { error: 'Please accept the booking terms and house rules' },
+                { status: 400 }
+            );
+        }
 
         if (!listingId || typeof listingId !== 'string' || !/^[a-f0-9]{24}$/i.test(listingId)) {
             return NextResponse.json({ error: 'Listing not found' }, { status: 404 });
@@ -69,6 +77,8 @@ export async function POST(request: NextRequest) {
                 nights: booking.nights,
                 totalPrice: booking.totalPrice,
                 message: booking.message,
+                termsAcceptedAt: new Date(),
+                termsVersion: TERMS_VERSION,
             },
         });
 
