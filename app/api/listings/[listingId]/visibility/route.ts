@@ -6,12 +6,12 @@ import { isListingVisibility, LISTING_VISIBILITY } from '@/app/libs/listingVisib
 
 export async function PATCH(
     request: Request,
-    { params }: { params: { listingId?: string } }
+    { params }: { params: Promise<{ listingId?: string }> }
 ) {
     const { response } = await requireAdmin();
     if (response) return response;
 
-    const { listingId } = params;
+    const { listingId } = await params;
     if (!listingId || typeof listingId !== 'string') {
         return NextResponse.json({ error: 'Invalid ID' }, { status: 400 });
     }

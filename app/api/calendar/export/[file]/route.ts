@@ -9,9 +9,9 @@ const PAST_DAYS = 30;
 // /api/calendar/export/<token>.ics. The token is the only credential.
 export async function GET(
     _request: Request,
-    { params }: { params: { file?: string } }
+    { params }: { params: Promise<{ file?: string }> }
 ) {
-    const token = (params.file || '').replace(/\.ics$/, '');
+    const token = ((await params).file || '').replace(/\.ics$/, '');
 
     if (!isWellFormedExportToken(token)) {
         return new Response('Not found', { status: 404 });

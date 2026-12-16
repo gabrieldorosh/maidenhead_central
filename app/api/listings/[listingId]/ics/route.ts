@@ -5,7 +5,7 @@ import { ICS_URL_ERROR, isAllowedIcsUrl } from '@/app/libs/icsUrl';
 
 export async function PATCH(
     request: Request,
-    { params }: { params: { listingId: string } }
+    { params }: { params: Promise<{ listingId: string }> }
 ) {
     try {
         const { response } = await requireAdmin();
@@ -14,7 +14,7 @@ export async function PATCH(
         const body = await request.json();
         const { icsUrl } = body;
 
-        const { listingId } = params;
+        const { listingId } = await params;
 
         if (!listingId || typeof listingId !== 'string') {
             return NextResponse.json({ error: 'Invalid ID' }, { status: 400 });

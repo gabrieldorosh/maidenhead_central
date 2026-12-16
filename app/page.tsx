@@ -9,10 +9,11 @@ import SearchResultsHeader from "./components/home/SearchResultsHeader";
 import ListingCard from "./components/listings/ListingCard";
 
 interface HomeProps {
-  searchParams: IListingParams;
+  searchParams: Promise<IListingParams>;
 }
 
-const Home = async ({ searchParams }: HomeProps) => {
+const Home = async ({ searchParams: searchParamsPromise }: HomeProps) => {
+  const searchParams = await searchParamsPromise;
   const listings = await getListings(searchParams);
   const currentUser = await getCurrentUser();
   const hasActiveFilters = Boolean(

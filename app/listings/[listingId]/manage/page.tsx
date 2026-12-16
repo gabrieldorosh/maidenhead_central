@@ -8,9 +8,9 @@ interface IParams {
     listingId?: string;
 }
 
-const ListingManagePage = async ({ params }: { params: IParams }) => {
+const ListingManagePage = async ({ params }: { params: Promise<IParams> }) => {
     const currentUser = await getCurrentUser();
-    const listing = await getListingById(params, { includePrivate: true });
+    const listing = await getListingById(await params, { includePrivate: true });
 
     if (!currentUser) {
         return (

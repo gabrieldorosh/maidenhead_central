@@ -10,9 +10,9 @@ const noStore = { 'Cache-Control': 'no-store' };
 /** Host views the door code. */
 export async function GET(
     _httpRequest: Request,
-    { params }: { params: { requestId?: string } }
+    { params }: { params: Promise<{ requestId?: string }> }
 ) {
-    const { request, response } = await requireHostRequest(params.requestId);
+    const { request, response } = await requireHostRequest((await params).requestId);
     if (response) return response;
 
     if (!request.doorCodeEncrypted) {
@@ -32,9 +32,9 @@ export async function GET(
  */
 export async function PUT(
     httpRequest: Request,
-    { params }: { params: { requestId?: string } }
+    { params }: { params: Promise<{ requestId?: string }> }
 ) {
-    const { request, response } = await requireHostRequest(params.requestId);
+    const { request, response } = await requireHostRequest((await params).requestId);
     if (response) return response;
 
     if (request.status !== 'ACCEPTED') {

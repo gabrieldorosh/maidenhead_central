@@ -42,14 +42,14 @@ class ActionError extends Error {
  */
 export async function PATCH(
     request: Request,
-    { params }: { params: IParams }
+    { params }: { params: Promise<IParams> }
 ) {
     const currentUser = await getCurrentUser();
     if (!currentUser) {
         return NextResponse.json({ error: 'Unauthorised' }, { status: 401 });
     }
 
-    const { requestId } = params;
+    const { requestId } = await params;
     if (!requestId || !/^[a-f0-9]{24}$/i.test(requestId)) {
         return NextResponse.json({ error: 'Request not found' }, { status: 404 });
     }

@@ -16,9 +16,9 @@ const reasons: Record<string, string> = {
 /** Host sends (or resends) the guest's check-in email now. */
 export async function POST(
     _httpRequest: Request,
-    { params }: { params: { requestId?: string } }
+    { params }: { params: Promise<{ requestId?: string }> }
 ) {
-    const { request, response } = await requireHostRequest(params.requestId);
+    const { request, response } = await requireHostRequest((await params).requestId);
     if (response) return response;
 
     const result = await sendCheckInEmailIfDue(request.id, { resend: true });

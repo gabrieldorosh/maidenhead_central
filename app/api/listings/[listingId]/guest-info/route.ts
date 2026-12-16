@@ -29,8 +29,8 @@ async function ownListing(listingId: string | undefined) {
 }
 
 /** Host reads the details that go in guests' check-in emails. */
-export async function GET(_request: Request, { params }: { params: { listingId?: string } }) {
-    const { listing, response } = await ownListing(params.listingId);
+export async function GET(_request: Request, { params }: { params: Promise<{ listingId?: string }> }) {
+    const { listing, response } = await ownListing((await params).listingId);
     if (response) return response;
 
     const info = await prisma.listingGuestInfo.findUnique({ where: { listingId: listing.id } });
@@ -38,8 +38,8 @@ export async function GET(_request: Request, { params }: { params: { listingId?:
 }
 
 /** Host saves the check-in details. Empty fields are cleared. */
-export async function PUT(request: Request, { params }: { params: { listingId?: string } }) {
-    const { listing, response } = await ownListing(params.listingId);
+export async function PUT(request: Request, { params }: { params: Promise<{ listingId?: string }> }) {
+    const { listing, response } = await ownListing((await params).listingId);
     if (response) return response;
 
     const body = await request.json().catch(() => ({}));

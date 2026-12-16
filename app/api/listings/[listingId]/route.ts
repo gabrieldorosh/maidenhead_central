@@ -9,12 +9,12 @@ interface IParams {
 
 export async function PATCH(
     request: Request,
-    { params } : { params: IParams }
+    { params }: { params: Promise<IParams> }
 ) {
     const { response } = await requireAdmin();
     if (response) return response;
 
-    const { listingId } = params;
+    const { listingId } = await params;
 
     if (!listingId || typeof listingId !== "string") {
         throw new Error("Invalid listing ID");
@@ -64,12 +64,12 @@ export async function PATCH(
 
 export async function DELETE(
     request: Request,
-    { params } : { params: IParams }
+    { params }: { params: Promise<IParams> }
 ) {
     const { response } = await requireAdmin();
     if (response) return response;
 
-    const { listingId } = params;
+    const { listingId } = await params;
 
     if (!listingId || typeof listingId !== "string") {
         throw new Error("Invalid listing ID");

@@ -12,9 +12,9 @@ import { sendCheckInEmailIfDue } from '@/app/libs/checkInEmail';
  */
 export async function PATCH(
     httpRequest: Request,
-    { params }: { params: { requestId?: string } }
+    { params }: { params: Promise<{ requestId?: string }> }
 ) {
-    const { request, response } = await requireHostRequest(params.requestId);
+    const { request, response } = await requireHostRequest((await params).requestId);
     if (response) return response;
 
     const body = await httpRequest.json().catch(() => ({}));
