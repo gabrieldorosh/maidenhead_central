@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import calendarSync from '@/app/libs/calendarSync';
 import getCurrentUser from '@/app/actions/getCurrentUser';
 import prisma from '@/app/libs/prismadb';
+import { ICS_URL_ERROR, isAllowedIcsUrl } from '@/app/libs/icsUrl';
 
 export async function POST(request: Request) {
     try {
@@ -13,16 +14,18 @@ export async function POST(request: Request) {
         }
 
         const body = await request.json();
-        const { listingId, icsUrl, forceResync = false } = body;
+        // The feed URL always comes from the saved listing, never from the
+        // request body, so it has been validated by the listing ICS route.
+        const { listingId, forceResync = false } = body;
 
-        if (!listingId || !icsUrl) {
-            return NextResponse.json({ error: 'Missing listingId or icsUrl' }, { status: 400 });
+        if (!listingId || typeof listingId !== 'string') {
+            return NextResponse.json({ error: 'Missing listingId' }, { status: 400 });
         }
 
         // Verify the user owns this listing
         const listing = await prisma.listing.findUnique({
             where: { id: listingId },
-            select: { userId: true, title: true }
+            select: { userId: true, title: true, icsUrl: true }
         });
 
         if (!listing) {
@@ -35,7 +38,17 @@ export async function POST(request: Request) {
             }, { status: 403 });
         }
 
-        const result = await calendarSync({ listingId, icsUrl, forceResync });
+        if (!listing.icsUrl) {
+            return NextResponse.json({
+                error: 'Save a calendar URL for this listing before syncing'
+            }, { status: 400 });
+        }
+
+        if (!isAllowedIcsUrl(listing.icsUrl)) {
+            return NextResponse.json({ error: ICS_URL_ERROR }, { status: 400 });
+        }
+
+        const result = await calendarSync({ listingId, icsUrl: listing.icsUrl, forceResync: forceResync === true });
         
         // Update the last sync timestamp
         await prisma.listing.update({
