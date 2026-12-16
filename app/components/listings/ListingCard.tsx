@@ -9,6 +9,7 @@ import { format} from "date-fns";
 import Image from "next/image";
 import FavouriteButton from "../FavouriteButton";
 import Button from "../Button";
+import { isSyncedReservation } from "@/app/libs/reservationSource";
 
 interface ListingCardProps {
     data: SafeListing;
@@ -104,7 +105,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
                     {reservationDate || data.category}
                 </div>
                 <div className="flex flex-row items-center gap-1">
-                    {!(reservation && reservation.totalPrice === 0) && (
+                    {!(reservation && isSyncedReservation(reservation)) && (
                         <>
                             <div className="font-semibold">
                                 £{price}
