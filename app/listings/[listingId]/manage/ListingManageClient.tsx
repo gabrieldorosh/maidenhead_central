@@ -142,7 +142,8 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                                 View Listing
                             </button>
                         </div>
-                        <Heading level={1} 
+                        <Heading
+                            level={1}
                             title={`Manage "${listing.title}"`}
                             subtitle="Configure your listing settings, nightly rate, and calendar sync."
                         />

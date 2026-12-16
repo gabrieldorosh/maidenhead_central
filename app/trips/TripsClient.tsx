@@ -44,7 +44,7 @@ const TripsClient: React.FC<TripsClientProps> = ({
         <Container>
             <section className="mt-4 surface-card p-6 md:mt-6 md:p-8">
                 <Heading
-level={1}
+                    level={1}
                     title="Trips"
                     subtitle="Where you've been and where you're headed next."
                 />
