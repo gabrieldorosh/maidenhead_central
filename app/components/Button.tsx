@@ -3,7 +3,8 @@
 import { IconType } from "react-icons";
 
 interface ButtonProps {
-    onClick: (e: React.MouseEvent<HTMLButtonElement>) => void;
+    onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
+    type?: 'button' | 'submit' | 'reset';
     label: string;
     disabled?: boolean;
     outline?: boolean;
@@ -18,9 +19,11 @@ const Button: React.FC<ButtonProps> = ({
     outline,
     small,
     icon: Icon,
+    type = 'button',
 }) => {
         return (
         <button
+            type={type}
             onClick={onClick}
             disabled={disabled}
             className={`
