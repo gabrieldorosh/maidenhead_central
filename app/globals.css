@@ -37,10 +37,6 @@ body {
     background-attachment: scroll;
 }
 
-body::before {
-    content: none;
-}
-
 .font-body {
     font-family: var(--font-body), "Manrope", sans-serif;
 }
