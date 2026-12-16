@@ -20,9 +20,19 @@ const ListingsPage = async () => {
         )
     }
 
-    const listings = await getListings({
-        userId: currentUser.id
-    }, { includeIcsUrl: true });
+    if (!currentUser.isAdmin) {
+        return (
+            <ClientOnly>
+                <EmptyState 
+                    title="Unauthorized"
+                    subtitle="Only admins can manage listings."
+                />
+            </ClientOnly>
+        )
+    }
+
+    // Admins manage every listing, not only ones they created
+    const listings = await getListings({}, { includeIcsUrl: true });
 
     // If the user has no reservations, show an empty state
     if (listings.length === 0) {
@@ -30,7 +40,7 @@ const ListingsPage = async () => {
             <ClientOnly>
                 <EmptyState 
                     title="No Listings Found"
-                    subtitle="You haven't listed any properties yet."
+                    subtitle="There are no properties yet."
                 />
             </ClientOnly>
         )

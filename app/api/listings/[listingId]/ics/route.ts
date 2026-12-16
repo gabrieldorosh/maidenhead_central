@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/app/libs/prismadb';
-import getCurrentUser from '@/app/actions/getCurrentUser';
+import { requireAdmin } from '@/app/libs/admin';
 import { ICS_URL_ERROR, isAllowedIcsUrl } from '@/app/libs/icsUrl';
 
 export async function PATCH(
@@ -8,11 +8,8 @@ export async function PATCH(
     { params }: { params: { listingId: string } }
 ) {
     try {
-        const currentUser = await getCurrentUser();
-        
-        if (!currentUser) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-        }
+        const { response } = await requireAdmin();
+        if (response) return response;
 
         const body = await request.json();
         const { icsUrl } = body;
@@ -23,7 +20,6 @@ export async function PATCH(
             return NextResponse.json({ error: 'Invalid ID' }, { status: 400 });
         }
 
-        // Verify the user owns this listing
         const listing = await prisma.listing.findUnique({
             where: {
                 id: listingId
@@ -32,10 +28,6 @@ export async function PATCH(
 
         if (!listing) {
             return NextResponse.json({ error: 'Listing not found' }, { status: 404 });
-        }
-
-        if (listing.userId !== currentUser.id) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
         }
 
         if (icsUrl !== null && icsUrl !== undefined && icsUrl !== '' && !isAllowedIcsUrl(icsUrl)) {

@@ -34,12 +34,12 @@ const ListingManagePage = async ({ params }: { params: IParams }) => {
         );
     }
 
-    if (listing.userId !== currentUser.id) {
+    if (!currentUser.isAdmin) {
         return (
             <ClientOnly>
                 <EmptyState 
                     title="Unauthorized"
-                    subtitle="You can only manage your own listings."
+                    subtitle="Only admins can manage listings."
                 />
             </ClientOnly>
         );
