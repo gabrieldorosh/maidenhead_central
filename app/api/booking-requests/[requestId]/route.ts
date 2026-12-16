@@ -1,0 +1,176 @@
+import { NextResponse } from 'next/server';
+import { Resend } from 'resend';
+import { BookingRequestStatus } from '@prisma/client';
+
+import prisma from '@/app/libs/prismadb';
+import getCurrentUser from '@/app/actions/getCurrentUser';
+import { formatUkDate, overlappingReservations } from '@/app/libs/bookingRules';
+import { createBookingDecisionEmail } from '@/app/libs/emailTemplates';
+
+const resend = new Resend(process.env.RESEND_API_KEY);
+
+interface IParams {
+    requestId?: string;
+}
+
+type Action = 'accept' | 'decline' | 'cancel';
+
+const nextStatus: Record<Action, BookingRequestStatus> = {
+    accept: 'ACCEPTED',
+    decline: 'DECLINED',
+    cancel: 'CANCELLED',
+};
+
+// Which statuses each action can be applied to
+const allowedFrom: Record<Action, BookingRequestStatus[]> = {
+    accept: ['PENDING'],
+    decline: ['PENDING'],
+    cancel: ['PENDING', 'ACCEPTED'],
+};
+
+class ActionError extends Error {
+    constructor(message: string, public status: number) {
+        super(message);
+    }
+}
+
+/**
+ * Host decides on a booking request: accept, decline or cancel.
+ * Body: { action: 'accept' | 'decline' | 'cancel', message?: string }
+ */
+export async function PATCH(
+    request: Request,
+    { params }: { params: IParams }
+) {
+    const currentUser = await getCurrentUser();
+    if (!currentUser) {
+        return NextResponse.json({ error: 'Unauthorised' }, { status: 401 });
+    }
+
+    const { requestId } = params;
+    if (!requestId || !/^[a-f0-9]{24}$/i.test(requestId)) {
+        return NextResponse.json({ error: 'Request not found' }, { status: 404 });
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const action = body?.action as Action;
+    if (!['accept', 'decline', 'cancel'].includes(action)) {
+        return NextResponse.json({ error: 'Invalid action' }, { status: 400 });
+    }
+    const hostMessage =
+        typeof body.message === 'string' ? body.message.trim().slice(0, 2000) || null : null;
+
+    try {
+        const updated = await prisma.$transaction(async (tx) => {
+            // Only the host of the listing can manage its requests
+            const bookingRequest = await tx.bookingRequest.findFirst({
+                where: { id: requestId, listing: { userId: currentUser.id } },
+                include: { listing: true },
+            });
+            if (!bookingRequest) {
+                throw new ActionError('Request not found', 404);
+            }
+            if (!allowedFrom[action].includes(bookingRequest.status)) {
+                throw new ActionError(
+                    `This request is already ${bookingRequest.status.toLowerCase()}`,
+                    409
+                );
+            }
+
+            let reservationId = bookingRequest.reservationId;
+
+            if (action === 'accept') {
+                // Check again for clashes at the moment of accepting
+                const clash = await tx.reservation.findFirst({
+                    where: overlappingReservations(
+                        bookingRequest.listingId,
+                        bookingRequest.startDate,
+                        bookingRequest.endDate
+                    ),
+                    select: { id: true },
+                });
+                if (clash) {
+                    throw new ActionError(
+                        'These dates now clash with another reservation. Decline the request or contact the guest.',
+                        409
+                    );
+                }
+
+                // Guests have no account, so the reservation is held under the host's user,
+                // as imported reservations are. totalPrice > 0 marks it as a website booking.
+                const reservation = await tx.reservation.create({
+                    data: {
+                        userId: bookingRequest.listing.userId,
+                        listingId: bookingRequest.listingId,
+                        startDate: bookingRequest.startDate,
+                        endDate: bookingRequest.endDate,
+                        totalPrice: bookingRequest.totalPrice,
+                    },
+                });
+                reservationId = reservation.id;
+            }
+
+            if (action === 'cancel' && bookingRequest.reservationId) {
+                await tx.reservation.deleteMany({ where: { id: bookingRequest.reservationId } });
+                reservationId = null;
+            }
+
+            // Guard against two people deciding at the same time
+            const { count } = await tx.bookingRequest.updateMany({
+                where: { id: bookingRequest.id, status: bookingRequest.status },
+                data: {
+                    status: nextStatus[action],
+                    hostMessage,
+                    decidedAt: new Date(),
+                    reservationId,
+                },
+            });
+            if (count !== 1) {
+                throw new ActionError('This request was just updated. Refresh and try again.', 409);
+            }
+
+            return { ...bookingRequest, status: nextStatus[action], hostMessage, reservationId };
+        });
+
+        // Tell the guest (best effort; the decision is saved either way)
+        let emailSent = false;
+        try {
+            const emailData = await resend.emails.send({
+                from: `${process.env.EMAIL_FROM_NAME} <${process.env.EMAIL_FROM_ADDRESS}>`,
+                to: [updated.guestEmail],
+                replyTo: currentUser.email ? [currentUser.email] : undefined,
+                subject: `Booking request ${updated.status.toLowerCase()} - ${updated.listing.title}`,
+                html: createBookingDecisionEmail({
+                    guestName: updated.guestName,
+                    listingTitle: updated.listing.title,
+                    checkInDate: formatUkDate(updated.startDate),
+                    checkOutDate: formatUkDate(updated.endDate),
+                    nights: updated.nights,
+                    guestCount: updated.guestCount,
+                    totalPrice: updated.totalPrice,
+                    status: updated.status as 'ACCEPTED' | 'DECLINED' | 'CANCELLED',
+                    hostMessage: updated.hostMessage,
+                }),
+            });
+            emailSent = !emailData.error;
+            if (emailData.error) {
+                console.error('Booking decision email error:', emailData.error);
+            }
+        } catch (emailError) {
+            console.error('Booking decision email error:', emailError);
+        }
+
+        return NextResponse.json({
+            id: updated.id,
+            status: updated.status,
+            reservationId: updated.reservationId,
+            emailSent,
+        });
+    } catch (error) {
+        if (error instanceof ActionError) {
+            return NextResponse.json({ error: error.message }, { status: error.status });
+        }
+        console.error('Booking request update error:', error);
+        return NextResponse.json({ error: 'Failed to update booking request' }, { status: 500 });
+    }
+}

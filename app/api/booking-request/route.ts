@@ -1,130 +1,158 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import prismadb from '@/app/libs/prismadb';
-import { format } from 'date-fns';
-import { createBookingRequestEmail } from '@/app/libs/emailTemplates';
+import { createBookingDecisionEmail, createBookingRequestEmail } from '@/app/libs/emailTemplates';
+import { formatUkDate, overlappingReservations, validateBooking } from '@/app/libs/bookingRules';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 export async function POST(request: NextRequest) {
     try {
-        // Parse request body with guest information from modal
         const body = await request.json();
-        const { 
-            listingId, 
-            startDate, 
-            endDate, 
-            totalPrice, 
-            guestInfo: {
-                name: guestName,
-                email: guestEmail, 
-                phone: guestPhone,
-                guestCount
-            },
-            message 
-        } = body;
+        const { listingId, startDate, endDate, guestInfo = {}, message } = body ?? {};
 
-        // Validate required fields
-        if (!listingId || !startDate || !endDate || !totalPrice || 
-            !guestName || !guestEmail || !guestPhone || !guestCount) {
-            return NextResponse.json(
-                { error: 'Missing required fields' }, 
-                { status: 400 }
-            );
-        }
-
-        // Validate email format
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(guestEmail)) {
-            return NextResponse.json(
-                { error: 'Invalid email format' }, 
-                { status: 400 }
-            );
-        }
-
-        // Validate phone format
-        const phoneRegex = /^[\+]?[0-9][\d\s\-\(\)]{6,20}$/;
-        if (!phoneRegex.test(guestPhone)) {
-            return NextResponse.json(
-                { error: 'Invalid phone number format' }, 
-                { status: 400 }
-            );
+        if (!listingId || typeof listingId !== 'string' || !/^[a-f0-9]{24}$/i.test(listingId)) {
+            return NextResponse.json({ error: 'Listing not found' }, { status: 404 });
         }
 
         // Fetch listing details including host information
         const listing = await prismadb.listing.findUnique({
             where: { id: listingId },
-            include: {
-                user: true // Include host details
-            }
+            include: { user: true },
         });
 
         if (!listing) {
+            return NextResponse.json({ error: 'Listing not found' }, { status: 404 });
+        }
+
+        // Validate everything on the server and recalculate the price (the client's totalPrice is ignored)
+        const result = validateBooking(
+            {
+                startDate,
+                endDate,
+                guestCount: guestInfo.guestCount,
+                guestName: guestInfo.name,
+                guestEmail: guestInfo.email,
+                guestPhone: guestInfo.phone,
+                message,
+            },
+            listing
+        );
+
+        if (!result.ok) {
+            return NextResponse.json({ error: result.error }, { status: 400 });
+        }
+        const booking = result.booking;
+
+        // Reject dates that are already booked (website, imported or manual reservations)
+        const clash = await prismadb.reservation.findFirst({
+            where: overlappingReservations(listing.id, booking.startDate, booking.endDate),
+            select: { id: true },
+        });
+        if (clash) {
             return NextResponse.json(
-                { error: 'Listing not found' }, 
-                { status: 404 }
+                { error: 'Sorry, some of those dates are no longer available' },
+                { status: 409 }
             );
         }
 
-        // Check if host has an email (they should)
-        if (!listing.user.email) {
-            return NextResponse.json(
-                { error: 'Host email not available' }, 
-                { status: 400 }
-            );
+        // Save the request first so it is never lost, even if the email fails
+        const bookingRequest = await prismadb.bookingRequest.create({
+            data: {
+                listingId: listing.id,
+                guestName: booking.guestName,
+                guestEmail: booking.guestEmail,
+                guestPhone: booking.guestPhone,
+                guestCount: booking.guestCount,
+                startDate: booking.startDate,
+                endDate: booking.endDate,
+                nights: booking.nights,
+                totalPrice: booking.totalPrice,
+                message: booking.message,
+            },
+        });
+
+        // Notify the host by email (best effort: the request is visible in the app either way)
+        let emailId: string | undefined;
+        if (listing.user.email) {
+            try {
+                const checkInDate = formatUkDate(booking.startDate);
+                const checkOutDate = formatUkDate(booking.endDate);
+
+                const emailHtml = createBookingRequestEmail({
+                    listing: {
+                        title: listing.title,
+                        locationValue: listing.locationValue,
+                        guestCount: listing.guestCount,
+                        roomCount: listing.roomCount,
+                        bathroomCount: listing.bathroomCount,
+                    },
+                    guest: {
+                        name: booking.guestName,
+                        email: booking.guestEmail,
+                        phone: booking.guestPhone,
+                    },
+                    booking: {
+                        checkInDate,
+                        checkOutDate,
+                        nights: booking.nights,
+                        totalPrice: booking.totalPrice,
+                        guestCount: booking.guestCount,
+                        meetsMinStay: true,
+                    },
+                    message: booking.message ?? undefined,
+                });
+
+                const emailData = await resend.emails.send({
+                    from: `${process.env.EMAIL_FROM_NAME} <${process.env.EMAIL_FROM_ADDRESS}>`,
+                    to: [listing.user.email],
+                    replyTo: [booking.guestEmail],
+                    subject: `New Booking Request - ${listing.title} - ${checkInDate}`,
+                    html: emailHtml,
+                });
+                if (emailData.error) {
+                    console.error('Booking request email error:', emailData.error);
+                }
+                emailId = emailData.data?.id;
+            } catch (emailError) {
+                console.error('Booking request email error:', emailError);
+            }
         }
 
-        // Format dates for better readability
-        const checkInDate = format(new Date(startDate), 'EEEE, MMMM do, yyyy');
-        const checkOutDate = format(new Date(endDate), 'EEEE, MMMM do, yyyy');
-        const nights = Math.ceil((new Date(endDate).getTime() - new Date(startDate).getTime()) / (1000 * 60 * 60 * 24));
+        // Confirm receipt to the guest (best effort)
+        try {
+            const guestEmail = await resend.emails.send({
+                from: `${process.env.EMAIL_FROM_NAME} <${process.env.EMAIL_FROM_ADDRESS}>`,
+                to: [booking.guestEmail],
+                replyTo: listing.user.email ? [listing.user.email] : undefined,
+                subject: `Booking request received - ${listing.title}`,
+                html: createBookingDecisionEmail({
+                    guestName: booking.guestName,
+                    listingTitle: listing.title,
+                    checkInDate: formatUkDate(booking.startDate),
+                    checkOutDate: formatUkDate(booking.endDate),
+                    nights: booking.nights,
+                    guestCount: booking.guestCount,
+                    totalPrice: booking.totalPrice,
+                    status: 'PENDING',
+                }),
+            });
+            if (guestEmail.error) {
+                console.error('Guest confirmation email error:', guestEmail.error);
+            }
+        } catch (emailError) {
+            console.error('Guest confirmation email error:', emailError);
+        }
 
-        // Check if minimum stay requirements are met
-        const minStay = listing.minStay || 2;
-        const meetsMinStay = nights >= minStay;
-
-        // Use template to create email content
-        const emailHtml = createBookingRequestEmail({
-            listing: {
-                title: listing.title,
-                locationValue: listing.locationValue,
-                guestCount: listing.guestCount,
-                roomCount: listing.roomCount,
-                bathroomCount: listing.bathroomCount,
-            },
-            guest: {
-                name: guestName,
-                email: guestEmail,
-                phone: guestPhone,
-            },
-            booking: {
-                checkInDate,
-                checkOutDate,
-                nights,
-                totalPrice,
-                guestCount: parseInt(guestCount),
-                meetsMinStay,
-            },
-            message,
-        });
-
-        // Send email via Resend
-        const emailData = await resend.emails.send({
-            from: `${process.env.EMAIL_FROM_NAME} <${process.env.EMAIL_FROM_ADDRESS}>`,
-            to: [listing.user.email],
-            replyTo: [guestEmail],
-            subject: `New Booking Request - ${listing.title} - ${checkInDate}`,
-            html: emailHtml,
-        });
-
-        return NextResponse.json({ 
-            success: true, 
-            emailId: emailData.data?.id,
-            message: 'Booking request sent successfully' 
+        return NextResponse.json({
+            success: true,
+            requestId: bookingRequest.id,
+            emailId,
+            message: 'Booking request sent successfully',
         });
 
     } catch (error) {
-        console.error('Booking request email error:', error);
+        console.error('Booking request error:', error);
         return NextResponse.json(
             { error: 'Failed to send booking request' }, 
             { status: 500 }

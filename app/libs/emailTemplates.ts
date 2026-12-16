@@ -1,3 +1,5 @@
+import { escapeHtml } from './bookingRules';
+
 interface BookingRequestEmailProps {
   listing: {
     title: string;
@@ -73,7 +75,7 @@ export function createBookingRequestEmail({
                                     <tr>
                                         <td>
                                             <h1 style="margin: 0 0 8px 0; font-size: 32px; font-weight: 700; color: #222222; letter-spacing: -0.02em; line-height: 1.2;">New booking request</h1>
-                                            <p style="margin: 0; font-size: 18px; color: #717171; font-weight: 400; line-height: 1.5;">You have a new inquiry for <strong style="font-weight: 600; color: #222222;">${listing.title}</strong></p>
+                                            <p style="margin: 0; font-size: 18px; color: #717171; font-weight: 400; line-height: 1.5;">You have a new inquiry for <strong style="font-weight: 600; color: #222222;">${escapeHtml(listing.title)}</strong></p>
                                         </td>
                                     </tr>
                                 </table>
@@ -182,7 +184,7 @@ export function createBookingRequestEmail({
                                                         <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
                                                             <tr>
                                                                 <td style="font-size: 15px; color: #717171; font-weight: 400;">Name</td>
-                                                                <td style="text-align: right; font-size: 15px; font-weight: 600; color: #222222;">${guest.name}</td>
+                                                                <td style="text-align: right; font-size: 15px; font-weight: 600; color: #222222;">${escapeHtml(guest.name)}</td>
                                                             </tr>
                                                         </table>
                                                     </td>
@@ -192,7 +194,7 @@ export function createBookingRequestEmail({
                                                         <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
                                                             <tr>
                                                                 <td style="font-size: 15px; color: #717171; font-weight: 400;">Email</td>
-                                                                <td style="text-align: right; font-size: 15px; font-weight: 600; color: #222222;">${guest.email}</td>
+                                                                <td style="text-align: right; font-size: 15px; font-weight: 600; color: #222222;">${escapeHtml(guest.email)}</td>
                                                             </tr>
                                                         </table>
                                                     </td>
@@ -202,7 +204,7 @@ export function createBookingRequestEmail({
                                                         <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
                                                             <tr>
                                                                 <td style="font-size: 15px; color: #717171; font-weight: 400;">Phone</td>
-                                                                <td style="text-align: right; font-size: 15px; font-weight: 600; color: #222222;">${guest.phone}</td>
+                                                                <td style="text-align: right; font-size: 15px; font-weight: 600; color: #222222;">${escapeHtml(guest.phone)}</td>
                                                             </tr>
                                                         </table>
                                                     </td>
@@ -226,7 +228,7 @@ export function createBookingRequestEmail({
                                 <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0;">
                                     <tr>
                                         <td style="padding: 24px;">
-                                            <div style="font-size: 16px; color: #374151; line-height: 1.6; font-style: italic; margin: 0;">${message}</div>
+                                            <div style="font-size: 16px; color: #374151; line-height: 1.6; font-style: italic; margin: 0;">${escapeHtml(message)}</div>
                                         </td>
                                     </tr>
                                 </table>
@@ -247,7 +249,7 @@ export function createBookingRequestEmail({
                                             <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
                                                 <tr>
                                                     <td style="font-size: 16px; color: #717171; font-weight: 400;">Property</td>
-                                                    <td style="text-align: right; font-size: 16px; font-weight: 600; color: #222222;">${listing.title}</td>
+                                                    <td style="text-align: right; font-size: 16px; font-weight: 600; color: #222222;">${escapeHtml(listing.title)}</td>
                                                 </tr>
                                             </table>
                                         </td>
@@ -326,7 +328,7 @@ export function createBookingRequestEmail({
                                                                     </table>
                                                                 </td>
                                                                 <td style="vertical-align: top;">
-                                                                    <div style="font-size: 15px; color: #222222; font-weight: 400; line-height: 1.5; margin-top: 2px;">Reply to this email to connect with ${guest.name}</div>
+                                                                    <div style="font-size: 15px; color: #222222; font-weight: 400; line-height: 1.5; margin-top: 2px;">Reply to this email to connect with ${escapeHtml(guest.name)}</div>
                                                                 </td>
                                                             </tr>
                                                         </table>
@@ -408,6 +410,102 @@ export function createBookingRequestEmail({
             </tr>
         </table>
         
+    </body>
+    </html>
+  `;
+}
+
+interface BookingDecisionEmailProps {
+  guestName: string;
+  listingTitle: string;
+  checkInDate: string;
+  checkOutDate: string;
+  nights: number;
+  guestCount: number;
+  totalPrice: number;
+  status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED';
+  hostMessage?: string | null;
+}
+
+const decisionCopy = {
+  PENDING: {
+    title: 'We have received your booking request',
+    body: 'Thank you. The host will review your request and reply by email. Your booking is not confirmed until the host accepts it.',
+  },
+  ACCEPTED: {
+    title: 'Your booking request has been accepted',
+    body: 'Good news: the host has accepted your request. They will be in touch shortly with payment details.',
+  },
+  DECLINED: {
+    title: 'Your booking request was declined',
+    body: 'Unfortunately the host is unable to accept your request for these dates.',
+  },
+  CANCELLED: {
+    title: 'Your booking has been cancelled',
+    body: 'The host has cancelled this booking. Reply to this email if you have any questions.',
+  },
+};
+
+// Email to the guest when their request is received, and when the host accepts, declines or cancels it.
+export function createBookingDecisionEmail({
+  guestName,
+  listingTitle,
+  checkInDate,
+  checkOutDate,
+  nights,
+  guestCount,
+  totalPrice,
+  status,
+  hostMessage,
+}: BookingDecisionEmailProps): string {
+  const copy = decisionCopy[status];
+  const row = (label: string, value: string) => `
+    <tr>
+      <td style="padding: 8px 0; font-size: 15px; color: #717171;">${label}</td>
+      <td style="padding: 8px 0; font-size: 15px; font-weight: 600; color: #222222; text-align: right;">${value}</td>
+    </tr>`;
+
+  return `
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>${copy.title}</title>
+    </head>
+    <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #222222;">
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 600px; margin: 0 auto;">
+            <tr>
+                <td style="padding: 40px 40px 24px; text-align: center;">
+                    <img src="https://maidenhead-central.vercel.app/images/logo.png" alt="Maidenhead Central" width="150" style="display: block; border: 0; margin: 0 auto; max-width: 100%; height: auto;">
+                </td>
+            </tr>
+            <tr>
+                <td style="padding: 0 40px 24px;">
+                    <h1 style="margin: 0 0 12px 0; font-size: 26px; font-weight: 700; line-height: 1.25;">${copy.title}</h1>
+                    <p style="margin: 0 0 8px 0; font-size: 16px;">Hi ${escapeHtml(guestName)},</p>
+                    <p style="margin: 0; font-size: 16px; color: #374151;">${copy.body}</p>
+                </td>
+            </tr>
+            ${hostMessage ? `
+            <tr>
+                <td style="padding: 0 40px 24px;">
+                    <div style="padding: 16px 20px; background: #f7f7f7; border-radius: 12px; font-size: 15px; color: #374151; white-space: pre-line;"><strong>Message from the host:</strong><br>${escapeHtml(hostMessage)}</div>
+                </td>
+            </tr>` : ''}
+            <tr>
+                <td style="padding: 0 40px 40px;">
+                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="border-top: 1px solid #f0f0f0;">
+                        ${row('Property', escapeHtml(listingTitle))}
+                        ${row('Check-in', escapeHtml(checkInDate))}
+                        ${row('Check-out', escapeHtml(checkOutDate))}
+                        ${row('Nights', String(nights))}
+                        ${row('Guests', String(guestCount))}
+                        ${row('Total', `£${totalPrice}`)}
+                    </table>
+                </td>
+            </tr>
+        </table>
     </body>
     </html>
   `;

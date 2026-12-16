@@ -121,6 +121,7 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
                     subtitle="How many guests will be staying?"
                     value={guestCount}
                     onChange={setGuestCount}
+                    max={listing.guestCount}
                 />
             </div>
             

@@ -4,6 +4,7 @@ export const config = {
     matcher: [
         "/trips",
         "/reservations",
+        "/requests",
         "/listings",
         "/favourites",
     ]
