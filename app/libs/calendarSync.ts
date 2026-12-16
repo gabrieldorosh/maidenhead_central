@@ -13,6 +13,7 @@ TODO:
 import axios from 'axios';
 import prisma from './prismadb';
 import * as ical from 'node-ical';
+import { assertAllowedIcsUrl } from './icsUrl';
 
 export interface CalendarSyncOptions {
     icsUrl: string;
@@ -22,6 +23,7 @@ export interface CalendarSyncOptions {
 
 export default async function calendarSync(options: CalendarSyncOptions) {
     const { icsUrl, listingId, forceResync = false } = options;
+    assertAllowedIcsUrl(icsUrl);
 
     try {
         // Fetch the ICS file with timeout

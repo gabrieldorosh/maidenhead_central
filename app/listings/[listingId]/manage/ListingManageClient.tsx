@@ -1,10 +1,13 @@
 'use client';
 
-import { SafeListing, SafeUser } from "@/app/types";
+import { PublicUser, SafeListing, SafeUser } from "@/app/types";
 import Container from "@/app/components/Container";
 import Heading from "@/app/components/Heading";
 import IcsUrlManager from "@/app/components/IcsUrlManager";
 import GuestInfoManager from "@/app/components/GuestInfoManager";
+import IcalExportManager from "@/app/components/IcalExportManager";
+import ListingVisibilityControl from "@/app/components/listings/ListingVisibilityControl";
+import { visibilityOf } from "@/app/libs/listingVisibility";
 import Button from "@/app/components/Button";
 import SimpleInput from "@/app/components/inputs/SimpleInput";
 import { useState } from "react";
@@ -18,7 +21,7 @@ import useCountries from "@/app/hooks/useCountries";
 
 interface ListingManageClientProps {
     listing: SafeListing & {
-        user: SafeUser;
+        user: PublicUser;
     };
     currentUser: SafeUser;
 }
@@ -278,12 +281,22 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                             </div>
                         </div>
 
-                        {/* Calendar Sync Card */}
-                        <div>
+                        <div className="flex flex-col gap-6">
+                            <ListingVisibilityControl
+                                listingId={listing.id}
+                                visibility={visibilityOf(listing)}
+                            />
+
+                            {/* Calendar Sync Card */}
                             <IcsUrlManager 
                                 listingId={listing.id}
                                 currentIcsUrl={currentIcsUrl || ''}
                                 onUpdate={handleIcsUrlUpdate}
+                            />
+
+                            <IcalExportManager
+                                listingId={listing.id}
+                                currentToken={listing.icalExportToken}
                             />
                         </div>
 

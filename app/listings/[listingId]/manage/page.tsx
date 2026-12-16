@@ -10,7 +10,7 @@ interface IParams {
 
 const ListingManagePage = async ({ params }: { params: IParams }) => {
     const currentUser = await getCurrentUser();
-    const listing = await getListingById(params);
+    const listing = await getListingById(params, { includePrivate: true });
 
     if (!currentUser) {
         return (
@@ -34,12 +34,12 @@ const ListingManagePage = async ({ params }: { params: IParams }) => {
         );
     }
 
-    if (listing.userId !== currentUser.id) {
+    if (!currentUser.isAdmin) {
         return (
             <ClientOnly>
                 <EmptyState 
                     title="Unauthorized"
-                    subtitle="You can only manage your own listings."
+                    subtitle="Only admins can manage listings."
                 />
             </ClientOnly>
         );

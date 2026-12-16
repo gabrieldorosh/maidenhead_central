@@ -1,5 +1,6 @@
 import prisma from '../libs/prismadb';
 import { ListingQuery } from '../types';
+import { publicListingWhere } from '../libs/listingVisibility';
 
 const TIMEZONE_SLACK_MS = 12 * 60 * 60 * 1000;
 
@@ -14,8 +15,18 @@ export interface IListingParams {
   category?: string;
 }
 
+interface IListingOptions {
+  // Only for admin pages: include the calendar feed URL and iCal export
+  // token, which are secrets. Kept out of IListingParams because the homepage
+  // passes URL search params straight in.
+  includePrivate?: boolean;
+  // Only for admin pages: include hidden and archived listings
+  includeHidden?: boolean;
+}
+
 export default async function getListings(
-  params: IListingParams
+  params: IListingParams,
+  options: IListingOptions = {}
 ) {
   try {
     const {
@@ -30,6 +41,10 @@ export default async function getListings(
     } = params;
 
     const query: ListingQuery = {};
+
+    if (!options.includeHidden) {
+      query.OR = publicListingWhere.OR;
+    }
 
     if (userId) {
       query.userId = userId;
@@ -95,6 +110,8 @@ export default async function getListings(
 
     const safeListings = listings.map((listing) => ({
       ...listing,
+      icsUrl: options.includePrivate ? listing.icsUrl : null,
+      icalExportToken: options.includePrivate ? listing.icalExportToken : null,
       createdAt: listing.createdAt.toISOString(),
       lastIcsSyncAt: listing.lastIcsSyncAt?.toISOString() || null,
     }));

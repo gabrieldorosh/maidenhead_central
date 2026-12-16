@@ -50,6 +50,7 @@ const UserMenu: React.FC<UserMenuProps> = ({
                     gap-3
                 "
             >
+                {currentUser?.isAdmin && (
                 <div
                     onClick={onRent}
                     className="
@@ -65,8 +66,9 @@ const UserMenu: React.FC<UserMenuProps> = ({
                         cursor-pointer
                     "
                 >
-                    Rent your home
+                    Add a property
                 </div>
+                )}
                 <div
                     onClick={toggleOpen}
                     className="
@@ -128,14 +130,18 @@ const UserMenu: React.FC<UserMenuProps> = ({
                             onClick={() => router.push("/reservations")}
                             label="My reservations"
                         />
-                        <MenuItem 
-                            onClick={() => router.push("/listings")}
-                            label="My listings"
-                        />
-                        <MenuItem 
-                            onClick={rentModal.onOpen}
-                            label="Rent my home"
-                        />
+                        {currentUser.isAdmin && (
+                        <>
+                            <MenuItem 
+                                onClick={() => router.push("/listings")}
+                                label="Manage listings"
+                            />
+                            <MenuItem 
+                                onClick={rentModal.onOpen}
+                                label="Add a property"
+                            />
+                        </>
+                        )}
                         <hr />
                         <MenuItem 
                             onClick={() => signOut()}

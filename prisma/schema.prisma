@@ -63,6 +63,10 @@ model Listing {
   icsUrl String?
   lastIcsSyncAt DateTime?
   minStay Int @default(2)
+  // "published" (default), "hidden" or "archived"; see app/libs/listingVisibility.ts
+  visibility String? @default("published")
+  // Secret token for this listing's public iCal export URL (#44)
+  icalExportToken String?
 
   // Relations
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

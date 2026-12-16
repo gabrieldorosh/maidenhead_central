@@ -1,5 +1,6 @@
 import prisma from '@/app/libs/prismadb';
 import getCurrentUser from './getCurrentUser';
+import { publicListingWhere } from '@/app/libs/listingVisibility';
 
 export default async function getFavouriteListings() {
     try {
@@ -13,12 +14,15 @@ export default async function getFavouriteListings() {
             where: {
                 id: {
                     in: [...(currentUser.favouriteIds || [])]
-                }
+                },
+                ...publicListingWhere
             }
         });
 
         const SafeFavourites = favourites.map((favourite) => ({
             ...favourite,
+            icsUrl: null, // secret
+            icalExportToken: null, // secret
             createdAt: favourite.createdAt.toISOString(),
             lastIcsSyncAt: favourite.lastIcsSyncAt?.toISOString() || null,
         }));

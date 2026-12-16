@@ -60,7 +60,6 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
         try {
             const response = await axios.post('/api/calendar/sync', {
                 listingId,
-                icsUrl: icsUrl.trim(),
                 forceResync
             });
             
@@ -84,8 +83,8 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
     const validateUrl = (url: string) => {
         if (!url) return true;
         try {
-            new URL(url);
-            return url.includes('.ics') || url.includes('calendar');
+            // The server checks the host against its allow-list.
+            return new URL(url.trim()).protocol === 'https:';
         } catch {
             return false;
         }
@@ -128,7 +127,7 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
                 />
                 {icsUrl && !isValidUrl && (
                     <p className="text-red-500 text-sm mt-1">
-                        Please enter a valid calendar URL containing '.ics' or 'calendar'
+                        Please enter an https calendar link (Airbnb, Booking.com, Vrbo or Google Calendar)
                     </p>
                 )}
             </div>

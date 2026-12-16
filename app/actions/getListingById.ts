@@ -4,8 +4,14 @@ interface IParams {
     listingId?: string;
 }
 
+interface IOptions {
+    // Only for admin pages: the calendar feed URL and iCal export token are secrets
+    includePrivate?: boolean;
+}
+
 export default async function getListingById(
-    params: IParams
+    params: IParams,
+    options: IOptions = {}
 ) {
     try {
         const { listingId } = params;
@@ -18,7 +24,10 @@ export default async function getListingById(
                 id: listingId
             },
             include: {
-                user: true
+                // Only public fields: this is sent to every visitor
+                user: {
+                    select: { id: true, name: true, image: true }
+                }
             }
         });
 
@@ -28,14 +37,10 @@ export default async function getListingById(
 
         return {
             ...listing,
+            icsUrl: options.includePrivate ? listing.icsUrl : null,
+            icalExportToken: options.includePrivate ? listing.icalExportToken : null,
             createdAt: listing.createdAt.toISOString(),
             lastIcsSyncAt: listing.lastIcsSyncAt?.toISOString() || null,
-            user: {
-                ...listing.user,
-                createdAt: listing.user.createdAt.toISOString(),
-                updatedAt: listing.user.updatedAt.toISOString(),
-                emailVerified: listing.user.emailVerified?.toISOString() || null,
-            },
         };
     } catch (error: unknown) {
         // Narrow down the error type
