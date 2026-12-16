@@ -1,5 +1,6 @@
 import prisma from '../libs/prismadb';
 import { ListingQuery } from '../types';
+import { publicListingWhere } from '../libs/listingVisibility';
 
 export interface IListingParams {
   userId?: string;
@@ -16,6 +17,8 @@ interface IListingOptions {
   // Only for admin pages: the feed URL contains a secret token. Kept out of
   // IListingParams because the homepage passes URL search params straight in.
   includeIcsUrl?: boolean;
+  // Only for admin pages: include hidden and archived listings
+  includeHidden?: boolean;
 }
 
 export default async function getListings(
@@ -35,6 +38,10 @@ export default async function getListings(
     } = params;
 
     const query: ListingQuery = {};
+
+    if (!options.includeHidden) {
+      query.OR = publicListingWhere.OR;
+    }
 
     if (userId) {
       query.userId = userId;

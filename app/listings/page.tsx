@@ -32,7 +32,7 @@ const ListingsPage = async () => {
     }
 
     // Admins manage every listing, not only ones they created
-    const listings = await getListings({}, { includeIcsUrl: true });
+    const listings = await getListings({}, { includeIcsUrl: true, includeHidden: true });
 
     // If the user has no reservations, show an empty state
     if (listings.length === 0) {
