@@ -1,0 +1,50 @@
+import prisma from '@/app/libs/prismadb';
+import { buildIcalFeed, isWellFormedExportToken } from '@/app/libs/icalExport';
+
+export const dynamic = 'force-dynamic';
+
+const PAST_DAYS = 30;
+
+// Public iCal feed of a listing's website bookings, e.g.
+// /api/calendar/export/<token>.ics. The token is the only credential.
+export async function GET(
+    _request: Request,
+    { params }: { params: { file?: string } }
+) {
+    const token = (params.file || '').replace(/\.ics$/, '');
+
+    if (!isWellFormedExportToken(token)) {
+        return new Response('Not found', { status: 404 });
+    }
+
+    const listing = await prisma.listing.findFirst({
+        where: { icalExportToken: token },
+        select: { id: true, title: true }
+    });
+
+    if (!listing) {
+        return new Response('Not found', { status: 404 });
+    }
+
+    const since = new Date(Date.now() - PAST_DAYS * 24 * 60 * 60 * 1000);
+
+    const reservations = await prisma.reservation.findMany({
+        where: {
+            listingId: listing.id,
+            endDate: { gte: since },
+            // Reservations imported from Airbnb and other feeds have
+            // totalPrice 0; exporting them back would echo their own dates.
+            totalPrice: { gt: 0 },
+        },
+        select: { id: true, startDate: true, endDate: true },
+        orderBy: { startDate: 'asc' }
+    });
+
+    return new Response(buildIcalFeed(listing, reservations), {
+        headers: {
+            'Content-Type': 'text/calendar; charset=utf-8',
+            'Content-Disposition': 'inline; filename="bookings.ics"',
+            'Cache-Control': 'no-store',
+        }
+    });
+}

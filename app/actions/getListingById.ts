@@ -5,8 +5,8 @@ interface IParams {
 }
 
 interface IOptions {
-    // Only for admin pages: the feed URL contains a secret token
-    includeIcsUrl?: boolean;
+    // Only for admin pages: the calendar feed URL and iCal export token are secrets
+    includePrivate?: boolean;
 }
 
 export default async function getListingById(
@@ -37,7 +37,8 @@ export default async function getListingById(
 
         return {
             ...listing,
-            icsUrl: options.includeIcsUrl ? listing.icsUrl : null,
+            icsUrl: options.includePrivate ? listing.icsUrl : null,
+            icalExportToken: options.includePrivate ? listing.icalExportToken : null,
             createdAt: listing.createdAt.toISOString(),
             lastIcsSyncAt: listing.lastIcsSyncAt?.toISOString() || null,
         };
