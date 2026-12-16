@@ -2,14 +2,18 @@
 
 import { PuffLoader } from 'react-spinners';
 
-const Loader = () => {
+interface LoaderProps {
+    label?: string;
+}
+
+const Loader: React.FC<LoaderProps> = ({ label = 'Loading...' }) => {
     return (
         <div className='min-h-[56vh] flex flex-col justify-center items-center gap-4'>
             <PuffLoader 
                 size={80}
                 color={'#1f5a66'}
             />
-            <p className='text-sm font-medium text-slate-600'>Loading homes...</p>
+            <p className='text-sm font-medium text-slate-600' role='status'>{label}</p>
         </div>
     )
 }
