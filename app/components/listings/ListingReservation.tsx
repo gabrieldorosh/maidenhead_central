@@ -34,28 +34,28 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
     const hasSelectedDates = dateRange.startDate && dateRange.endDate && selectedNights > 0;
     const hasValidSelection = hasSelectedDates && meetsMinStay;
     return (
-        <div className="bg-white rounded-xl border-[1px] border-neutral-200 overflow-hidden">   
-            <div className='flex flex-row items-center gap-1 p-4'>
-                <div className='text-2xl font-semibold'>
+        <div className="surface-card overflow-hidden">
+            <div className='flex flex-row items-center gap-1 px-5 py-4'>
+                <div className='section-title text-3xl font-semibold'>
                     £ {price}
                 </div>
-                <div className='font-light text-neutral-600'>
+                <div className='text-sm text-slate-600'>
                     / night
                 </div>
             </div>
-            <hr />
+            <hr className="border-[#e9decc]" />
             <Calendar
                 value={dateRange}
                 disabledDates={disabledDates}
                 onChange={(value) => onChangeDate(value.selection)}
             />
-            <hr />
+            <hr className="border-[#e9decc]" />
 
-            <div className="h-16 flex items-center justify-center">
+            <div className="flex min-h-[74px] items-center justify-center py-2">
                 {/* Date selection validation */}
                 {(dateRange.startDate && dateRange.endDate && selectedNights === 0) && (
                     <div className="px-4 text-center">
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-slate-500">
                             Please select a check-out date to see the total price
                         </p>
                     </div>
@@ -64,10 +64,10 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
                 {/* Minimum stay validation */}
                 {hasSelectedDates && !meetsMinStay && (
                     <div className="px-4 text-center">
-                        <p className="text-xs text-gray-500 mb-1">
+                        <p className="mb-1 text-xs text-slate-600">
                             Minimum <span className='font-bold'>{minStay} {minStay === 1 ? 'night' : 'nights'}</span> required
                         </p>
-                        <p className="text-xs text-gray-400">
+                        <p className="text-xs text-slate-500">
                             Email host with your requested dates for shorter stays
                         </p>
                     </div>
@@ -75,12 +75,14 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
 
                 {/* Total price */}
                 {hasSelectedDates && hasValidSelection && (
-                    <div className='px-4 w-full flex flex-row items-center justify-between font-semibold text-lg'>
-                        <div>
-                            Total
-                        </div>
-                        <div>
-                            £ {totalPrice}
+                    <div className='w-full px-4'>
+                        <div className='flex w-full flex-row items-center justify-between rounded-xl bg-[#f8f2e6] px-4 py-3 text-lg font-semibold text-slate-800'>
+                            <div className="section-title text-2xl font-semibold">
+                                Total
+                            </div>
+                            <div>
+                                £ {totalPrice}
+                            </div>
                         </div>
                     </div>
                 )}

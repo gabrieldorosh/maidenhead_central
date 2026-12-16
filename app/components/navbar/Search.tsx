@@ -23,7 +23,7 @@ const Search = () => {
             return getByValue(locationValue as string)?.label;
         }
 
-        return 'Anywhere';
+        return 'Maidenhead';
     }, [getByValue, locationValue]);
 
     const durationLabel = useMemo(() => {
@@ -40,7 +40,7 @@ const Search = () => {
             return `${diff} night${diff > 1 ? 's' : ''}`;
         }
 
-        return 'Any Week';
+        return 'Select dates';
     }, [startDate, endDate]);
 
     const guestLabel = useMemo(() => {
@@ -49,21 +49,24 @@ const Search = () => {
             return `${count} guest${count > 1 ? 's' : ''}`;
         }
 
-        return 'Add Guests';
+        return 'Guests';
     }, [guestCount]);
     
     return (
         <div
             onClick={searchModal.onOpen}
             className="
-                border-[1px]
+                border
+                border-[#dbcdb8]
                 w-full
                 md:w-auto
-                py-2
+                py-1.5
+                px-2
                 rounded-full
-                shadow-sm
-                hover:shadow-md
-                transition
+                bg-white/90
+                shadow-[0_10px_22px_-16px_rgba(17,36,46,0.65)]
+                hover:shadow-[0_14px_28px_-18px_rgba(17,36,46,0.75)]
+                transition-all
                 cursor-pointer
             "
         >
@@ -79,7 +82,8 @@ const Search = () => {
                     className="
                         text-sm
                         font-semibold
-                        px-6
+                        px-4
+                        text-slate-700
                     "
                 >
                     {locationLabel}
@@ -89,11 +93,13 @@ const Search = () => {
                         hidden
                         sm:block
                         text-sm
-                        font-semibold
-                        px-6
-                        border-x-[1px]
+                        font-medium
+                        px-4
+                        border-x
+                        border-[#e5d8c6]
                         flex-1
                         text-center
+                        text-slate-600
                     "
                 >
                     {durationLabel}
@@ -101,9 +107,9 @@ const Search = () => {
                 <div
                     className="
                         text-sm
-                        pl-6
+                        pl-4
                         pr-2
-                        text-gray-600
+                        text-slate-600
                         flex
                         flex-row
                         items-center
@@ -124,6 +130,7 @@ const Search = () => {
                             bg-primary
                             rounded-full
                             text-white
+                            shadow-sm
                         "
                     >
                         <BiSearch size={18}/>

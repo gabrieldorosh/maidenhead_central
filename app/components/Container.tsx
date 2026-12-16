@@ -10,12 +10,12 @@ const Container: React.FC<ContainerProps> = ({
     return (
         <div
             className="
-                max-w-[2520px]
                 mx-auto
-                xl:px-20
-                md:px-10
-                sm:px-2
+                max-w-[1440px]
+                w-full
                 px-4
+                sm:px-6
+                lg:px-10
             "
         >
             {children}

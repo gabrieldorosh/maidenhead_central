@@ -15,6 +15,7 @@ interface ModalProps {
     disabled?: boolean;
     secondaryAction?: () => void;
     secondaryActionLabel?: string;
+    danger?: boolean;
 }
 
 const Modal: React.FC<ModalProps> = ({
@@ -28,6 +29,7 @@ const Modal: React.FC<ModalProps> = ({
     disabled,
     secondaryAction,
     secondaryActionLabel: secondaryActionLabel,
+    danger,
 }) => {
     const [showModal, setShowModal] = useState(isOpen);
 
@@ -83,7 +85,8 @@ const Modal: React.FC<ModalProps> = ({
                     z-50
                     outline-none
                     focus:outline-none
-                    bg-neutral-800/70
+                    bg-[#1f3540]/58
+                    backdrop-blur-[3px]
                     min-h-screen
                 "
             >
@@ -92,9 +95,8 @@ const Modal: React.FC<ModalProps> = ({
                     className="
                         relative
                         w-full
-                        md:w-4/6
-                        lg:w-3/6
-                        xl:w-2/5
+                        md:w-[92vw]
+                        md:max-w-2xl
                         m-0
                         md:m-6
                         h-full
@@ -120,13 +122,15 @@ const Modal: React.FC<ModalProps> = ({
                                 md:max-h-[90vh]
                                 border-0
                                 rounded-none
-                                md:rounded-lg
-                                shadow-lg
+                                md:rounded-[1.6rem]
                                 relative
                                 flex
                                 flex-col
                                 w-full
-                                bg-white
+                                bg-[#fffdf9]
+                                border
+                                border-[#dfd3c1]
+                                shadow-[0_24px_44px_-30px_rgba(17,36,46,0.9)]
                                 outline-none
                                 focus:outline-none
                                 overflow-hidden
@@ -141,32 +145,36 @@ const Modal: React.FC<ModalProps> = ({
                                     rounded-t
                                     justify-center
                                     relative
-                                    border-b-[1px]
+                                    border-b
+                                    border-[#ece1cf]
+                                    bg-[#faf4e9]
                                 "
                             >
                                 <button
                                     onClick={handleClose}
                                     className="
-                                        p-1
-                                        border-0
-                                        hover:opacity-70
+                                        p-2
+                                        rounded-full
+                                        border
+                                        border-[#dacdb9]
+                                        hover:bg-white
                                         transition
                                         absolute
-                                        left-9
+                                        left-6
                                     "
                                 >
                                     <IoMdClose size={18} />
                                 </button>
-                                <div className="text-lg font-semibold">
+                                <div className="section-title text-2xl font-semibold md:text-3xl">
                                     {title}
                                 </div>
                             </header>
                             {/* Body */}
-                            <div className="relative p-6 flex-1 overflow-y-auto">
+                            <div className="relative flex-1 overflow-y-auto p-6 md:p-7">
                                 {body}
                             </div>
                             {/* Footer */}
-                            <footer className="flex flex-col gap-2 p-6">
+                            <footer className="flex flex-col gap-2 border-t border-[#ece1cf] p-6 pt-5">
                                 <div
                                     className="
                                         flex
@@ -186,6 +194,7 @@ const Modal: React.FC<ModalProps> = ({
                                     )}
                                     <Button
                                         disabled={disabled}
+                                        danger={danger}
                                         label={actionLabel}
                                         onClick={handleSubmit}
                                     />

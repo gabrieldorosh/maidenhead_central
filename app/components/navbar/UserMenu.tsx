@@ -3,7 +3,7 @@
 import { AiOutlineMenu } from "react-icons/ai";
 import Avatar from "../Avatar";
 import { signOut } from "next-auth/react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import MenuItem from "./MenuItem";
 
@@ -11,7 +11,7 @@ import useRegisterModal from "@/app/hooks/useRegisterModal";
 import useLogInModal from "@/app/hooks/useLogInModal";
 import useRentModal from "@/app/hooks/useRentModal";
 import { SafeUser } from "@/app/types";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 interface UserMenuProps {
     currentUser?: SafeUser | null;
@@ -21,73 +21,89 @@ const UserMenu: React.FC<UserMenuProps> = ({
     currentUser,
 }) => {
     const router = useRouter();
+    const pathname = usePathname();
     const registerModal = useRegisterModal();
     const logInModal = useLogInModal();
     const rentModal = useRentModal();
 
     const [isOpen, setIsOpen] = useState(false);
+    const menuRef = useRef<HTMLDivElement>(null);
+
     const toggleOpen = useCallback(() => {
         setIsOpen((value) => !value);
     }, []);
-    
-    const onRent = useCallback(() => {
-        // Check if user is logged in
-        if (!currentUser) {
-            return logInModal.onOpen(); // Return so code breaks
-        }
 
-        // Open rent modal
+    const handleRouteNavigation = useCallback((path: string) => {
+        setIsOpen(false);
+        router.push(path);
+    }, [router]);
+
+    const handleOpenRent = useCallback(() => {
+        setIsOpen(false);
         rentModal.onOpen();
-    }, [currentUser, logInModal, rentModal]);
+    }, [rentModal]);
+
+    const handleOpenLogin = useCallback(() => {
+        setIsOpen(false);
+        logInModal.onOpen();
+    }, [logInModal]);
+
+    const handleOpenRegister = useCallback(() => {
+        setIsOpen(false);
+        registerModal.onOpen();
+    }, [registerModal]);
+
+    const handleSignOut = useCallback(() => {
+        setIsOpen(false);
+        signOut();
+    }, []);
+
+    useEffect(() => {
+        setIsOpen(false);
+    }, [pathname]);
+
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (!menuRef.current?.contains(event.target as Node)) {
+                setIsOpen(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, []);
 
     return (
-        <div className="relative">
+        <div ref={menuRef} className="relative">
             <div
                 className="
                     flex
                     flex-row
                     items-center
-                    gap-3
                 "
             >
-                {currentUser?.isAdmin && (
-                <div
-                    onClick={onRent}
-                    className="
-                        hidden
-                        md:block
-                        text-sm
-                        font-semibold
-                        py-3
-                        px-4
-                        rounded-full
-                        hover:bg-neutral-100
-                        transition
-                        cursor-pointer
-                    "
-                >
-                    Add a property
-                </div>
-                )}
                 <div
                     onClick={toggleOpen}
                     className="
-                        p-4
-                        md:py-1
-                        md:px-2
-                        border-[1px]
-                        border-neutral-200
+                        p-3
+                        md:py-2
+                        md:px-3
+                        border
+                        border-[#d9cdb9]
+                        bg-white/90
                         flex
                         flex-row
                         items-center
                         gap-3
                         rounded-full
                         cursor-pointer
-                        hover:shadow-md
-                        transition
+                        hover:shadow-[0_12px_26px_-18px_rgba(19,38,48,0.75)]
+                        transition-all
                     "                       
                 >
-                    <AiOutlineMenu />
+                    <AiOutlineMenu className="text-slate-700" />
                     <div className="hidden md:block">
                         <Avatar src={currentUser?.image} />
                     </div>
@@ -98,11 +114,13 @@ const UserMenu: React.FC<UserMenuProps> = ({
             <div
                 className="
                     absolute
-                    rounded-xl
-                    shadow-md
-                    w-[40vw]
-                    md:w-3/4
-                    bg-white
+                    rounded-2xl
+                    shadow-[0_22px_40px_-30px_rgba(17,36,46,0.85)]
+                    w-[72vw]
+                    md:w-64
+                    border
+                    border-[#ded2bf]
+                    bg-[#fffdf9]
                     overflow-hidden
                     right-0
                     top-12
@@ -114,48 +132,48 @@ const UserMenu: React.FC<UserMenuProps> = ({
                     {currentUser ? (
                     <>
                         <MenuItem 
-                            onClick={() => router.push("/trips")}
+                            onClick={() => handleRouteNavigation("/trips")}
                             label="My trips"
                         />
                         <MenuItem 
-                            onClick={() => router.push("/favourites")}
+                            onClick={() => handleRouteNavigation("/favourites")}
                             label="My favourites"
                         />
                         <hr />
                         <MenuItem 
-                            onClick={() => router.push("/requests")}
+                            onClick={() => handleRouteNavigation("/requests")}
                             label="Booking requests"
                         />
                         <MenuItem 
-                            onClick={() => router.push("/reservations")}
+                            onClick={() => handleRouteNavigation("/reservations")}
                             label="My reservations"
                         />
                         {currentUser.isAdmin && (
                         <>
                             <MenuItem 
-                                onClick={() => router.push("/listings")}
+                                onClick={() => handleRouteNavigation("/listings")}
                                 label="Manage listings"
                             />
                             <MenuItem 
-                                onClick={rentModal.onOpen}
+                                onClick={handleOpenRent}
                                 label="Add a property"
                             />
                         </>
                         )}
                         <hr />
                         <MenuItem 
-                            onClick={() => signOut()}
+                            onClick={handleSignOut}
                             label="Log out"
                         />
                     </>
                         ) : (
                     <>
                         <MenuItem 
-                            onClick={logInModal.onOpen}
+                            onClick={handleOpenLogin}
                             label="Log in"
                         />
                         <MenuItem 
-                            onClick={() => registerModal.onOpen()}
+                            onClick={handleOpenRegister}
                             label="Sign up"
                         />
                     </>

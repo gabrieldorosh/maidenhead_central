@@ -59,16 +59,17 @@ const CategoryBox: React.FC<CategoryBoxProps> = ({
                 items-center
                 justify-center
                 gap-2
-                p-3
-                border-b-2
-                hover:text-neutral-800
-                transition
+                px-4
+                py-3
+                rounded-2xl
+                border
+                transition-all
                 cursor-pointer
-                ${selected ? 'border-b-neutral-800' : 'border-transparent'}
-                ${selected ? 'text-neutral-800' : 'text-neutral-500'}
+                min-w-[126px]
+                ${selected ? 'border-[#c7b99e] bg-[#f8f2e6] text-slate-800 shadow-[0_12px_26px_-20px_rgba(17,36,46,0.7)]' : 'border-transparent bg-white/60 text-slate-500 hover:border-[#d9ccba] hover:bg-white/85 hover:text-slate-700'}
             `}
         >
-            <Icon size={26} />
+            <Icon size={24} />
             <div className="font-medium text-sm text-center whitespace-nowrap">
                 {label}
             </div>

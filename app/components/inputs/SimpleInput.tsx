@@ -132,13 +132,13 @@ const SimpleInput: React.FC<SimpleInputProps> = ({
                     }}
                     className={`
                         w-full
-                        px-3
-                        py-2
+                        px-3.5
+                        py-2.5
                         text-sm
                         border
-                        rounded-md
+                        rounded-xl
                         outline-none
-                        transition
+                        transition-colors
                         cursor-pointer
                         flex
                         items-center
@@ -146,9 +146,9 @@ const SimpleInput: React.FC<SimpleInputProps> = ({
                         disabled:opacity-70
                         disabled:cursor-not-allowed
                         disabled:bg-gray-50
-                        ${errors[id] ? 'border-rose-500' : 'border-gray-300'}    
-                        ${errors[id] ? 'focus:border-rose-500' : 'focus:border-black'}    
-                        ${isOpen ? 'border-black' : ''}
+                        bg-white/90
+                        ${errors[id] ? 'border-rose-500' : 'border-[#d3c8b7]'}
+                        ${isOpen ? 'border-primary' : ''}
                     `}
                 >
                     {isOpen ? (
@@ -159,24 +159,24 @@ const SimpleInput: React.FC<SimpleInputProps> = ({
                             onChange={(e) => setSearchTerm(e.target.value)}
                             onKeyDown={handleKeyDown}
                             placeholder="Type to search..."
-                            className="flex-1 bg-transparent outline-none"
+                            className="flex-1 bg-transparent text-slate-800 outline-none"
                             onClick={(e) => e.stopPropagation()}
                         />
                     ) : (
-                        <span className={value ? 'text-black' : 'text-gray-500'}>
+                        <span className={value ? 'text-slate-800' : 'text-slate-500'}>
                             {value ? options.find(opt => opt.value === value)?.label : placeholder}
                         </span>
                     )}
                     <BiChevronDown 
                         size={16} 
-                        className={`transition-transform ${isOpen ? 'rotate-180' : ''}`}
+                        className={`text-slate-500 transition-transform ${isOpen ? 'rotate-180' : ''}`}
                     />
                 </div>
                 
                 {isOpen && (
                     <div 
                         ref={optionsRef}
-                        className="absolute top-full left-0 right-0 z-50 mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-auto"
+                        className="absolute top-full left-0 right-0 z-50 mt-1 max-h-60 overflow-auto rounded-xl border border-[#d7cbba] bg-[#fffdf9] shadow-[0_18px_30px_-24px_rgba(17,36,46,0.9)]"
                     >
                         {filteredOptions.length > 0 ? (
                             filteredOptions.map((option, index) => (
@@ -191,15 +191,15 @@ const SimpleInput: React.FC<SimpleInputProps> = ({
                                     onMouseEnter={() => setHighlightedIndex(index)}
                                     className={`px-3 py-2 text-sm cursor-pointer ${
                                         index === highlightedIndex 
-                                            ? 'bg-blue-100 text-blue-900' 
-                                            : 'hover:bg-gray-100'
+                                            ? 'bg-primary/15 text-slate-800'
+                                            : 'text-slate-700 hover:bg-[#f3ecdf]'
                                     }`}
                                 >
                                     {option.label}
                                 </div>
                             ))
                         ) : (
-                            <div className="px-3 py-2 text-sm text-gray-500">
+                            <div className="px-3 py-2 text-sm text-slate-500">
                                 {searchTerm ? `No results found for "${searchTerm}"` : 'No options available'}
                             </div>
                         )}
@@ -242,19 +242,21 @@ const SimpleInput: React.FC<SimpleInputProps> = ({
                 step={type === "number" ? "1" : undefined}
                 className={`
                     w-full
-                    px-3
-                    py-2
+                    px-3.5
+                    py-2.5
                     text-sm
                     border
-                    rounded-md
+                    rounded-xl
                     outline-none
                     transition
                     disabled:opacity-70
                     disabled:cursor-not-allowed
                     disabled:bg-gray-50
+                    bg-white/90
+                    text-slate-800
                     ${formatPrice ? 'pl-8' : 'px-3'}    
-                    ${errors[id] ? 'border-rose-500' : 'border-gray-300'}    
-                    ${errors[id] ? 'focus:border-rose-500' : 'focus:border-black'}    
+                    ${errors[id] ? 'border-rose-500' : 'border-[#d3c8b7]'}
+                    ${errors[id] ? 'focus:border-rose-500' : 'focus:border-primary'}
                 `}
             />
         </div>

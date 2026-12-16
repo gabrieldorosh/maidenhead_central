@@ -15,9 +15,10 @@ const MenuItem: React.FC<MenuItemProps> = ({
             className="
                 px-4
                 py-3
-                hover:bg-neutral-100
-                transition
-                font-semibold
+                hover:bg-[#f2ecdf]
+                transition-colors
+                font-medium
+                text-slate-700
             "
         >
             {label}

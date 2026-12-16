@@ -1,8 +1,11 @@
 import Loader from "./components/Loader";
+import Container from "./components/Container";
 
 const Loading = () => {
     return (
-        <Loader />
+        <Container>
+            <Loader />
+        </Container>
     )
 }
 

@@ -2,26 +2,105 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+    --mc-ink: #1f2d36;
+    --mc-ink-soft: #4e616d;
+    --mc-bg: #f5f1e8;
+    --mc-bg-muted: #ece4d6;
+    --mc-card: #ffffff;
+    --mc-line: #d8d1c2;
+    --mc-primary: #1f5a66;
+    --mc-primary-deep: #174750;
+    --mc-accent: #9d6a3c;
+    --mc-moss: #5f7158;
+}
+
 html,
 body,
 :root {
     height: 100%;
-    
-         
-    ::-webkit-scrollbar {
-        width: 14px;
-        background-color: white;      
-    }
-    
-    ::-webkit-scrollbar-thumb {
-        background-color: #ccc;       
-        border-radius: 9999px;          
-        border: 3px solid white;      
-    }
-    
-    ::-webkit-scrollbar-button {
-        display: none;                  
-    }
+    background-color: #f2ebdc;
+}
+
+body {
+    position: relative;
+    font-family: var(--font-body), "Manrope", sans-serif;
+    color: var(--mc-ink);
+    background-color: #f2ebdc;
+    background-image:
+        radial-gradient(1400px 520px at 12% -16%, rgba(157, 106, 60, 0.14), transparent 70%),
+        radial-gradient(1300px 540px at 90% -18%, rgba(31, 90, 102, 0.16), transparent 72%),
+        linear-gradient(180deg, #f8f5ee 0%, #f2ebdc 100%);
+    background-repeat: no-repeat;
+    background-size: 100% auto;
+    background-position: center top;
+    background-attachment: scroll;
+}
+
+body::before {
+    content: none;
+}
+
+.font-body {
+    font-family: var(--font-body), "Manrope", sans-serif;
+}
+
+.font-display {
+    font-family: var(--font-display), "Cormorant Garamond", serif;
+}
+
+::-webkit-scrollbar {
+    width: 14px;
+    background-color: #f3ecdf;
+}
+
+::-webkit-scrollbar-thumb {
+    background-color: #c4baa7;
+    border-radius: 9999px;
+    border: 3px solid #f3ecdf;
+}
+
+::-webkit-scrollbar-button {
+    display: none;
+}
+
+.site-shell {
+    min-height: 100%;
+}
+
+.surface-card {
+    border: 1px solid rgba(216, 209, 194, 0.8);
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 1.5rem;
+    box-shadow: 0 20px 40px -32px rgba(26, 45, 55, 0.6);
+    backdrop-filter: blur(6px);
+}
+
+.surface-soft {
+    border: 1px solid rgba(232, 224, 208, 0.9);
+    background: rgba(255, 255, 255, 0.7);
+    border-radius: 1.25rem;
+}
+
+.section-title {
+    font-family: var(--font-display), "Cormorant Garamond", serif;
+    letter-spacing: 0.01em;
+    color: var(--mc-ink);
+}
+
+.property-title {
+    font-family: var(--font-body), "Manrope", sans-serif;
+    font-variant-numeric: lining-nums;
+    font-feature-settings: "lnum" 1;
+    letter-spacing: -0.01em;
+}
+
+.eyebrow {
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: #6f7f89;
 }
 
 .leaflet-bottom,
@@ -38,4 +117,71 @@ body,
 .rdrCalendarWrapper {
     font-size: 16px !important;
     width: 100% !important;
+}
+
+.rdrDateDisplayWrapper {
+    background: #f5eee1 !important;
+}
+
+.rdrDayToday .rdrDayNumber span:after {
+    background: var(--mc-primary) !important;
+}
+
+.rdrDayPassive .rdrDayNumber span {
+    color: #9f9a8f !important;
+}
+
+.rdrDayNumber span {
+    color: #2f3f49 !important;
+}
+
+/* Past and booked days: must override the dark day colour above */
+.rdrDayDisabled {
+    background: #f1ede6 !important;
+    cursor: not-allowed !important;
+}
+
+.rdrDayDisabled .rdrDayNumber span {
+    color: #b8b2a6 !important;
+    text-decoration: line-through;
+}
+
+.rdrSelected,
+.rdrStartEdge,
+.rdrEndEdge {
+    background: #3f6e79 !important;
+}
+
+.rdrInRange {
+    background: #8fb3bc !important;
+}
+
+.rdrDay:not(.rdrDayPassive) .rdrStartEdge ~ .rdrDayNumber span,
+.rdrDay:not(.rdrDayPassive) .rdrEndEdge ~ .rdrDayNumber span,
+.rdrDay:not(.rdrDayPassive) .rdrSelected ~ .rdrDayNumber span {
+    color: #ffffff !important;
+}
+
+.rdrDay:not(.rdrDayPassive) .rdrInRange ~ .rdrDayNumber span {
+    color: #213f48 !important;
+}
+
+.home-hero-shell {
+    background:
+        radial-gradient(circle at 18% 22%, rgba(31, 90, 102, 0.2), transparent 45%),
+        radial-gradient(circle at 90% 78%, rgba(157, 106, 60, 0.16), transparent 42%),
+        linear-gradient(128deg, rgba(255, 252, 246, 0.92), rgba(255, 255, 255, 0.98));
+}
+
+.home-fade-up {
+    opacity: 0;
+    transform: translateY(14px);
+    animation: homeFadeUp 680ms cubic-bezier(0.2, 0.65, 0.2, 1) forwards;
+}
+
+@keyframes homeFadeUp {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }

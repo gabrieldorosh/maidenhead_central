@@ -23,24 +23,27 @@ const EmptyState: React.FC<EmptyStateProps> = ({
                 h-[60vh]
                 flex
                 flex-col
-                gap-2
                 justify-center
                 items-center
+                px-4
             "
         >
-            <Heading 
-                title={title}
-                subtitle={subtitle}
-                center
-            />
-            <div className="w-48 mt-4">
-                {showReset && (
-                    <Button 
-                        outline
-                        label="Remove Filters"
-                        onClick={() => router.push("/")}
-                    />
-                )}
+            <div className="surface-card w-full max-w-xl p-8 text-center md:p-10">
+                <p className="eyebrow mb-2">Maidenhead Central</p>
+                <Heading
+                    title={title}
+                    subtitle={subtitle}
+                    center
+                />
+                <div className="mx-auto mt-6 w-52">
+                    {showReset && (
+                        <Button
+                            outline
+                            label="Remove Filters"
+                            onClick={() => router.push("/")}
+                        />
+                    )}
+                </div>
             </div>
         </div>
     )

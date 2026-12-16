@@ -4,11 +4,12 @@ import { PuffLoader } from 'react-spinners';
 
 const Loader = () => {
     return (
-        <div className='h-[70vh] flex flex-col justify-center items-center'>
+        <div className='min-h-[56vh] flex flex-col justify-center items-center gap-4'>
             <PuffLoader 
-                size={100}
-                color={'#004aad'}
+                size={80}
+                color={'#1f5a66'}
             />
+            <p className='text-sm font-medium text-slate-600'>Loading homes...</p>
         </div>
     )
 }

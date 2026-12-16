@@ -138,12 +138,18 @@ const Categories = () => {
         <Container>
             <div
                 className="
-                    pt-4
+                    mt-2
+                    rounded-[1.4rem]
+                    border
+                    border-white/70
+                    bg-white/65
+                    px-2
+                    py-2
                     flex
                     flex-row
                     items-center
-                    justify-between
                     overflow-x-auto
+                    gap-2
                 "
             >
                 {categories.map((item) => 

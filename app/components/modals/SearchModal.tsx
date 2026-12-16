@@ -1,14 +1,12 @@
 'use client';
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { Range } from "react-date-range";
 import { formatISO } from "date-fns";
 import queryString from "query-string";
-import dynamic from "next/dynamic";
 
 import Modal from "./Modal";
-import CountrySelect, { CountrySelectValue } from "../inputs/CountrySelect";
 import Heading from "../Heading";
 
 import useSearchModal from "@/app/hooks/useSearchModal";
@@ -17,18 +15,16 @@ import Counter from "../inputs/Counter";
 import { SearchQueryParams } from "@/app/types";
 
 enum STEPS {
-    LOCATION = 0,
-    DATE = 1,
-    INFO = 2,
+    DATE = 0,
+    INFO = 1,
 }
 
 const SearchModal = () => {
     const router = useRouter();
-    const params = useSearchModal();
+    const searchParams = useSearchParams();
     const searchModal = useSearchModal();
 
-    const [location, setLocation] = useState<CountrySelectValue>();
-    const [step, setStep] = useState(1);
+    const [step, setStep] = useState(STEPS.DATE);
     const [guestCount, setGuestCount] = useState(1);
     const [roomCount, setRoomCount] = useState(1);
     const [bathroomCount, setBathroomCount] = useState(1);
@@ -37,10 +33,6 @@ const SearchModal = () => {
         endDate: new Date(),
         key: "selection",
     });
-
-    const Map = useMemo(() => dynamic(() => import("../Map"), {
-        ssr: false
-    }), [location]);
 
     const onBack = useCallback(() => {
         setStep((value) => value - 1);
@@ -57,17 +49,18 @@ const SearchModal = () => {
 
         let currentQuery = {};
 
-        if (params) {
-            currentQuery = queryString.parse(params.toString());
+        if (searchParams) {
+            currentQuery = queryString.parse(searchParams.toString());
         }
         
         const updatedQuery: SearchQueryParams = {
             ...currentQuery,
-            locationValue: location?.value,
             guestCount,
             roomCount,
             bathroomCount,
         };
+
+        delete updatedQuery.locationValue;
 
         if (dateRange.startDate) {
             updatedQuery.startDate = formatISO(dateRange.startDate);
@@ -82,19 +75,18 @@ const SearchModal = () => {
             query: updatedQuery,
         }, { skipNull: true });
 
-        setStep(STEPS.LOCATION);
+        setStep(STEPS.DATE);
         searchModal.onClose();
 
         router.push(url);
     }, [
         step,
         searchModal,
-        location,
         guestCount,
         roomCount,
         bathroomCount,
         dateRange,
-        params,
+        searchParams,
         onNext,
         router,
     ]);
@@ -108,7 +100,7 @@ const SearchModal = () => {
     }, [step]);
     
     const secondaryActionLabel = useMemo(() => {
-        if (step === STEPS.LOCATION) {
+        if (step === STEPS.DATE) {
             return undefined;
         }
 
@@ -118,40 +110,23 @@ const SearchModal = () => {
     // BODY CONTENT
     let bodyContent = (
         <div className="flex flex-col gap-8">
-            <Heading 
-                title="Where do you want to go?"
-                subtitle="Search for the perfect place to stay!"
+            <Heading
+                title="Select your dates"
+                subtitle="Choose your check-in and check-out dates to see available homes."
             />
-            <CountrySelect 
-                value={location}
-                onChange={(value) => setLocation(value as CountrySelectValue)}
+            <Calendar
+                value={dateRange}
+                onChange={(value) => setDateRange(value.selection)}
             />
-            <hr />
-            <Map center={location?.latlng} />
         </div>
     );
-
-    if (step === STEPS.DATE) {
-        bodyContent = (
-            <div className="flex flex-col gap-8">
-                <Heading 
-                    title="When do you plan to stay?"
-                    subtitle="Select the dates you want to stay!"
-                />
-                <Calendar 
-                    value={dateRange}
-                    onChange={(value) => setDateRange(value.selection)}
-                />
-            </div>
-        )
-    }
 
     if (step === STEPS.INFO) {
         bodyContent = (
             <div className="flex flex-col gap-8">
                 <Heading 
-                    title="More information"
-                    subtitle="Tell us more about your stay!"
+                    title="Guest details"
+                    subtitle="Tell us a little about your stay so we can match the right home."
                 />
                 <Counter 
                     title="Guests"
@@ -180,9 +155,9 @@ const SearchModal = () => {
             isOpen={searchModal.isOpen}
             onClose={searchModal.onClose}
             onSubmit={onSubmit}
-            title="Filters"
+            title="Search"
             actionLabel={actionLabel}
-            secondaryAction={step === STEPS.LOCATION ? undefined : onBack}
+            secondaryAction={step === STEPS.DATE ? undefined : onBack}
             secondaryActionLabel={secondaryActionLabel}
             body={bodyContent}
         />

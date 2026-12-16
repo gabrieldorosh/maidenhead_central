@@ -14,14 +14,14 @@ const ListingCategory: React.FC<ListingCategoryProps> = ({
     description,
 }) => {
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-3">
             <div className="flex flex-row items-center gap-4">
-                <Icon size={40} className="text-neutral-600"/>
+                <Icon size={34} className="text-primary"/>
                 <div className="flex flex-col">
-                    <div className="text-lg font-semibold">
+                    <div className="section-title text-2xl font-semibold leading-tight">
                         {label}
                     </div>
-                 <div className="text-neutral-500 font-light">
+                 <div className="text-sm text-slate-600">
                     {description}
                  </div>
                 </div>
