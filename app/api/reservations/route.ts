@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import prisma from "@/app/libs/prismadb";
 import getCurrentUser from "@/app/actions/getCurrentUser";
+import { RESERVATION_SOURCE } from "@/app/libs/reservationSource";
 
 export async function POST(
     request: Request,
@@ -37,7 +38,8 @@ export async function POST(
                     userId: currentUser.id,
                     startDate,
                     endDate,
-                    totalPrice
+                    totalPrice,
+                    source: RESERVATION_SOURCE.WEBSITE,
                 }
             }
         }

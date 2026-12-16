@@ -77,8 +77,14 @@ model Reservation {
   endDate DateTime
   totalPrice Int
   createdAt DateTime @default(now())
+  // "website" or "ical". Missing on reservations made before this field existed.
+  source String?
+  // iCal event UID for calendar-synced reservations
+  icalUid String?
 
   // Relations
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId, icalUid])
 }

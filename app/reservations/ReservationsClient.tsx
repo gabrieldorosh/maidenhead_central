@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 
 // Types
 import { SafeReservation, SafeUser } from "../types";
+import { isSyncedReservation } from "../libs/reservationSource";
 
 // Components
 import Heading from "../components/Heading";
@@ -31,8 +32,8 @@ const ReservationsClient: React.FC<ReservationsClientProps> = ({
     const onCancel = useCallback((id: string) => {
         const reservation = reservations.find(r => r.id === id);
         
-        // totalPrice = 0 means it's imported and cannot be cancelled here
-        if (reservation && reservation.totalPrice === 0) {
+        // Imported reservations can't be cancelled here
+        if (reservation && isSyncedReservation(reservation)) {
             toast.error("This reservation was imported from an external calendar and cannot be cancelled from Maidenhead Central. Please cancel it from the original booking platform.");
             return;
         }
@@ -80,7 +81,7 @@ const ReservationsClient: React.FC<ReservationsClientProps> = ({
                 subtitle="Here are the reservations for your listings"
             />
             
-            {reservations.some(r => r.totalPrice === 0) && (
+            {reservations.some(isSyncedReservation) && (
                 <div className="mt-6 mb-6 px-4 py-3 bg-gray-50 rounded-xl border border-gray-100">
                     <p className="text-sm text-gray-600">
                         <span className="font-medium text-gray-900">Imported reservations</span> cannot be cancelled here. 
@@ -91,7 +92,7 @@ const ReservationsClient: React.FC<ReservationsClientProps> = ({
             
             <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-8">
                 {reservations.map((reservation) => {
-                    const isImported = reservation.totalPrice === 0;
+                    const isImported = isSyncedReservation(reservation);
                     
                     return (
                         <ListingCard 
