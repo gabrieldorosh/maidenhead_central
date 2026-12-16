@@ -7,6 +7,7 @@ import IcsUrlManager from "@/app/components/IcsUrlManager";
 import IcalExportManager from "@/app/components/IcalExportManager";
 import ListingVisibilityControl from "@/app/components/listings/ListingVisibilityControl";
 import { visibilityOf } from "@/app/libs/listingVisibility";
+import GuestInfoManager from "@/app/components/GuestInfoManager";
 import Button from "@/app/components/Button";
 import SimpleInput from "@/app/components/inputs/SimpleInput";
 import { useState } from "react";
@@ -314,6 +315,11 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                                     currentToken={listing.icalExportToken}
                                 />
                             </div>
+                        </div>
+
+                        {/* Check-in details for guests (#59) */}
+                        <div className="surface-soft p-5 md:col-span-2 md:p-6">
+                            <GuestInfoManager listingId={listing.id} />
                         </div>
                     </div>
                 </div>

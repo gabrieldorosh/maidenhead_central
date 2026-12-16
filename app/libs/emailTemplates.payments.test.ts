@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+
+import { createBookingDecisionEmail, createCheckInEmail, createHostLockboxReminderEmail } from './emailTemplates';
+
+const xss = `<img src=x onerror="alert(1)">`;
+const decision = {
+    guestName: 'Jane',
+    listingTitle: 'Stonefield Park',
+    checkInDate: 'Tuesday 20 July 2027',
+    checkOutDate: 'Friday 23 July 2027',
+    nights: 3,
+    guestCount: 2,
+    totalPrice: 450,
+    status: 'ACCEPTED' as const,
+};
+
+describe('acceptance email payment block', () => {
+    it('shows amount, reference and bank details', () => {
+        const html = createBookingDecisionEmail({
+            ...decision,
+            payment: { reference: 'MC-7K3P9Q', bank: { accountName: 'A Host', sortCode: '12-34-56', accountNumber: '12345678' } },
+        });
+        for (const text of ['How to pay', 'MC-7K3P9Q', 'A Host', '12-34-56', '12345678', '£450']) {
+            expect(html).toContain(text);
+        }
+    });
+
+    it('asks the guest to wait for details when bank details are not configured', () => {
+        const html = createBookingDecisionEmail({ ...decision, payment: { reference: 'MC-7K3P9Q', bank: null } });
+        expect(html).toContain('The host will send you bank details shortly');
+        expect(html).toContain('MC-7K3P9Q');
+        expect(html).not.toContain('Sort code');
+    });
+
+    it('has no payment block without payment details', () => {
+        expect(createBookingDecisionEmail({ ...decision, status: 'DECLINED' })).not.toContain('How to pay');
+    });
+});
+
+describe('check-in email', () => {
+    const info = {
+        address: '1 Example Road\nMaidenhead',
+        checkInTime: '15:00',
+        checkOutTime: '10:00',
+        arrivalInstructions: 'Lockbox is by the back door',
+        wifiName: 'HouseWiFi',
+        wifiPassword: 'hunter2',
+    };
+
+    it('includes the code and all details', () => {
+        const html = createCheckInEmail({ ...decision, doorCode: '4827', reference: 'MC-7K3P9Q', info });
+        for (const text of ['4827', '1 Example Road<br>Maidenhead', 'from 15:00', 'by 10:00', 'HouseWiFi', 'hunter2', 'Lockbox is by the back door', 'MC-7K3P9Q']) {
+            expect(html).toContain(text);
+        }
+    });
+
+    it('works without guest info', () => {
+        const html = createCheckInEmail({ ...decision, doorCode: '4827', info: null });
+        expect(html).toContain('4827');
+        expect(html).not.toContain('Wi-Fi');
+    });
+
+    it('escapes host-entered text', () => {
+        const html = createCheckInEmail({
+            ...decision,
+            guestName: xss,
+            doorCode: xss,
+            info: { ...info, address: xss, arrivalInstructions: xss, wifiPassword: xss },
+        });
+        expect(html).not.toContain(xss);
+    });
+});
+
+describe('host lockbox reminder', () => {
+    const base = { listingTitle: 'Stonefield Park', guestName: 'Jane', checkInDate: 'Tuesday 20 July 2027', requestsUrl: 'https://example.com/requests' };
+
+    it('tells the host the code to set', () => {
+        const html = createHostLockboxReminderEmail({ ...base, doorCode: '4827', paid: true });
+        expect(html).toContain('4827');
+        expect(html).not.toContain('No door code');
+        expect(html).not.toContain("hasn't been marked");
+    });
+
+    it('warns when no code is set or payment is missing', () => {
+        const html = createHostLockboxReminderEmail({ ...base, doorCode: null, paid: false });
+        expect(html).toContain('No door code is set yet');
+        expect(html).toContain("Payment hasn't been marked as received");
+    });
+});

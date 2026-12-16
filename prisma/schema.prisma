@@ -72,6 +72,23 @@ model Listing {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   reservations Reservation[]
   bookingRequests BookingRequest[]
+  guestInfo ListingGuestInfo?
+}
+
+// Details sent to guests in the check-in email. Kept in its own model so
+// listing queries (which reach public pages) never include them.
+model ListingGuestInfo {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  listingId String @unique @db.ObjectId
+  address String?
+  checkInTime String? // e.g. "15:00"
+  checkOutTime String? // e.g. "10:00"
+  arrivalInstructions String? // directions, parking, lockbox location, house notes
+  wifiName String?
+  wifiPassword String?
+  updatedAt DateTime @updatedAt
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
 }
 
 model Reservation {
@@ -119,6 +136,16 @@ model BookingRequest {
   hostMessage String? // optional note sent to the guest with the host's decision
   decidedAt DateTime?
   reservationId String? @db.ObjectId
+  // Bank transfer (#53): set when the host accepts
+  paymentReference String? // shown to the guest, e.g. MC-7K3P9Q
+  paymentStatus String? // "AWAITING" or "PAID"; see app/libs/payments.ts
+  paidAt DateTime?
+  // Door code (#58), encrypted with DOOR_CODE_SECRET; see app/libs/doorCode.ts
+  doorCodeEncrypted String?
+  doorCodeSetAt DateTime?
+  hostReminderSentAt DateTime?
+  // Check-in email (#59)
+  checkInEmailSentAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
