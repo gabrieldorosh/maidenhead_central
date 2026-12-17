@@ -143,6 +143,14 @@ const UserMenu: React.FC<UserMenuProps> = ({
                 <div className="flex flex-col cursor-pointer">
                     {currentUser ? (
                     <>
+                        {/* Shows which account is signed in (admin access is matched by email) */}
+                        <div className="px-4 py-3 text-xs text-slate-500 cursor-default">
+                            Signed in as
+                            <span className="block truncate text-sm font-medium text-slate-800">
+                                {currentUser.email}
+                            </span>
+                        </div>
+                        <hr />
                         <MenuItem 
                             onClick={() => handleRouteNavigation("/trips")}
                             label="My trips"

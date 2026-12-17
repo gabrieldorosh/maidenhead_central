@@ -14,8 +14,11 @@ import { PrismaClient } from '@prisma/client';
 
 // Test listings created during development (exact titles)
 const TEST_LISTING_TITLES = ['Luxury Penthouse Prague', 'DADA'];
-const HIDE_TITLE = 'High Town Road';
-const ARCHIVE_TITLE = 'Edith Road';
+// The real properties, by id: their titles on the site are descriptions
+// ("3 large doubles, ..."), not the property names
+const HIDE = { name: 'High Town Road', id: '67670d6dbb29f3bad8b4e856' };
+const ARCHIVE = { name: 'Edith Road', id: '6766c2f0578a4d1595f78468' };
+const KEEP_PUBLISHED = { name: 'Stonefield Park', id: '6767152367163c0d2200739c' };
 
 const args = new Set(process.argv.slice(2));
 const known = new Set(['--apply', '--archive-edith-road', '--force']);
@@ -59,11 +62,22 @@ async function findOne(title) {
     return matches[0] ?? null;
 }
 
+async function findById({ name, id }) {
+    const listing = await prisma.listing.findUnique({
+        where: { id },
+        select: { id: true, title: true, visibility: true },
+    });
+    if (!listing) problems.push(`${name} (${id}) not found. Check the id in the listing's web address.`);
+    return listing;
+}
+
+const label = (property, listing) => `${property.name} (${listing.id}, "${listing.title}")`;
+
 // Read-only: accounts whose emails differ only by letter case. Before the sign-up
 // fix, a look-alike (HOST@x vs host@x) could match ADMIN_EMAILS and get admin.
 async function reportAccounts() {
     const users = await prisma.user.findMany({
-        select: { id: true, email: true, name: true, createdAt: true, hashedPassword: true },
+        select: { id: true, email: true, name: true, createdAt: true, hashedPassword: true, emailVerified: true, role: true },
         orderBy: { createdAt: 'asc' },
     });
     const admins = (process.env.ADMIN_EMAILS || '')
@@ -95,9 +109,22 @@ async function reportAccounts() {
     }
     if (!found) console.log('  No accounts share an email (ignoring case).');
     for (const admin of admins) {
-        if (!byEmail.has(admin)) {
-            console.log(`  ! ${admin} is in ADMIN_EMAILS but has no account yet: whoever signs up with it first becomes admin. Sign up with it now.`);
+        const group = byEmail.get(admin);
+        if (!group) {
+            console.log(`  ! ${admin} is in ADMIN_EMAILS but has no account yet. Sign up with it (or sign in with Google using it) to get admin.`);
+            continue;
         }
+        for (const u of group) {
+            const login = u.hashedPassword ? 'password' : 'Google/GitHub';
+            const status = u.emailVerified
+                ? 'verified, so admin works'
+                : 'NOT verified, so no admin yet: sign in once and click the emailed link (Google sign-in verifies it automatically)';
+            console.log(`  ${admin} (${login}): ${status}`);
+        }
+    }
+    const staff = users.filter((u) => u.role === 'admin' || u.role === 'cleaner');
+    for (const u of staff) {
+        if (!u.emailVerified) console.log(`  ! ${u.email} has role ${u.role} but hasn't verified their email, so the role does nothing yet.`);
     }
     if (found) {
         console.log('  Keep the real account (usually the oldest) and delete the others in Atlas (User collection) after checking with their owner.');
@@ -133,28 +160,31 @@ async function main() {
     }
 
     // 2. High Town Road: hidden
-    const hide = await findOne(HIDE_TITLE);
-    if (!hide) {
-        if (!problems.some((p) => p.includes(`"${HIDE_TITLE}"`))) problems.push(`"${HIDE_TITLE}" not found. Check the title on the Manage page.`);
-    } else if (visibilityOf(hide) !== 'published') {
-        console.log(`- "${HIDE_TITLE}": already ${visibilityOf(hide)}, nothing to do`);
-    } else {
-        console.log(`- "${HIDE_TITLE}" (${hide.id}): published -> hidden`);
+    const hide = await findById(HIDE);
+    if (hide && visibilityOf(hide) !== 'published') {
+        console.log(`- ${label(HIDE, hide)}: already ${visibilityOf(hide)}, nothing to do`);
+    } else if (hide) {
+        console.log(`- ${label(HIDE, hide)}: published -> hidden`);
         actions.push({ kind: 'visibility', listing: hide, to: 'hidden' });
     }
 
     // 3. Edith Road: archived, only when asked (after the sale)
-    const edith = await findOne(ARCHIVE_TITLE);
-    if (!edith) {
-        if (!problems.some((p) => p.includes(`"${ARCHIVE_TITLE}"`))) console.log(`- "${ARCHIVE_TITLE}": not found`);
-    } else if (!ARCHIVE_EDITH) {
-        console.log(`- "${ARCHIVE_TITLE}": currently ${visibilityOf(edith)}. Left alone; add --archive-edith-road once the sale completes`);
-    } else if (visibilityOf(edith) === 'archived') {
-        console.log(`- "${ARCHIVE_TITLE}": already archived, nothing to do`);
-    } else {
+    const edith = await findById(ARCHIVE);
+    if (edith && !ARCHIVE_EDITH) {
+        console.log(`- ${label(ARCHIVE, edith)}: currently ${visibilityOf(edith)}. Left alone; add --archive-edith-road once the sale completes`);
+    } else if (edith && visibilityOf(edith) === 'archived') {
+        console.log(`- ${label(ARCHIVE, edith)}: already archived, nothing to do`);
+    } else if (edith) {
         const upcoming = await prisma.reservation.count({ where: { listingId: edith.id, endDate: { gt: now } } });
-        console.log(`- "${ARCHIVE_TITLE}" (${edith.id}): ${visibilityOf(edith)} -> archived${upcoming ? ` (note: ${upcoming} upcoming reservation(s) are kept)` : ''}`);
+        console.log(`- ${label(ARCHIVE, edith)}: ${visibilityOf(edith)} -> archived${upcoming ? ` (note: ${upcoming} upcoming reservation(s) are kept)` : ''}`);
         actions.push({ kind: 'visibility', listing: edith, to: 'archived' });
+    }
+
+    // 4. Stonefield Park: never changed, just checked
+    const stonefield = await findById(KEEP_PUBLISHED);
+    if (stonefield) {
+        const state = visibilityOf(stonefield);
+        console.log(`- ${label(KEEP_PUBLISHED, stonefield)}: ${state}, left alone${state === 'published' ? '' : ' (note: guests can\'t book it until it\'s published on the Manage page)'}`);
     }
 
     await reportAccounts();
@@ -178,7 +208,7 @@ async function main() {
         const { id, title } = action.listing;
         if (action.kind === 'visibility') {
             await prisma.listing.update({ where: { id }, data: { visibility: action.to } });
-            console.log(`Set "${title}" to ${action.to}.`);
+            console.log(`Set "${title}" (${id}) to ${action.to}.`);
             continue;
         }
         // Delete the listing and everything that points at it, all or nothing
