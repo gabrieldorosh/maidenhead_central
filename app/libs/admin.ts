@@ -16,11 +16,17 @@ export function isAdminEmail(email?: string | null): boolean {
     return admins.includes(email.trim().toLowerCase());
 }
 
-export function isAdminUser(user: { role?: string | null; email?: string | null }): boolean {
+type RoleUser = { role?: string | null; email?: string | null; emailVerified?: Date | string | null };
+
+// Admin and cleaner access need a verified email, so signing up with
+// someone else's address (e.g. one in ADMIN_EMAILS) gets you nothing.
+export function isAdminUser(user: RoleUser): boolean {
+    if (!user.emailVerified) return false;
     return user.role === 'admin' || isAdminEmail(user.email);
 }
 
-export function isCleanerUser(user: { role?: string | null }): boolean {
+export function isCleanerUser(user: RoleUser): boolean {
+    if (!user.emailVerified) return false;
     return user.role === 'cleaner';
 }
 

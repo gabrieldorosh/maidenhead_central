@@ -6,6 +6,11 @@ import CredentialsProvider from "next-auth/providers/credentials"
 import bcrypt from "bcrypt"
 
 import prisma from "../../../app/libs/prismadb"
+import {
+    EMAIL_NOT_VERIFIED_ERROR,
+    isOAuthEmailVerified,
+    sendVerificationEmail,
+} from "../../../app/libs/emailVerification"
 
 export const authOptions: AuthOptions = {
     adapter: PrismaAdapter(prisma),
@@ -57,6 +62,17 @@ export const authOptions: AuthOptions = {
                     throw new Error("Invalid credentials")
                 }
 
+                // Email-and-password accounts must confirm their email before
+                // signing in, including accounts made before this was required.
+                // Only reached with the right password, so this can't be used
+                // to spam someone else's inbox.
+                if (!user.emailVerified) {
+                    if (user.email) {
+                        await sendVerificationEmail({ id: user.id, email: user.email, name: user.name })
+                    }
+                    throw new Error(EMAIL_NOT_VERIFIED_ERROR)
+                }
+
                 return user;
             }
         })
@@ -65,6 +81,12 @@ export const authOptions: AuthOptions = {
         signIn: "/"
     },
     callbacks: {
+        // Google and GitHub sign-ins are only allowed with an email the
+        // provider has verified, so nobody can claim an address they don't own
+        async signIn({ user, account, profile }) {
+            if (!account || account.provider === "credentials") return true
+            return isOAuthEmailVerified(account.provider, user.email, profile, account.access_token)
+        },
         async jwt({ token, user }) {
             if (user) {
                 token.id = user.id;
@@ -77,6 +99,18 @@ export const authOptions: AuthOptions = {
             }
             return session;
         }
+    },
+    events: {
+        // Record the provider-verified email, so admin and cleaner access
+        // (which need a verified email) work for Google and GitHub accounts
+        async signIn({ user, account }) {
+            if (!account || account.provider === "credentials" || !user.id) return
+            if ((user as { emailVerified?: Date | null }).emailVerified) return
+            await prisma.user.update({
+                where: { id: user.id },
+                data: { emailVerified: new Date() },
+            })
+        },
     },
     debug: process.env.NODE_ENV === "development",
     session: {

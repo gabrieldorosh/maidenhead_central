@@ -50,7 +50,7 @@ export async function PUT(request: Request) {
 
     const matches = await prisma.user.findMany({
         where: { email: { equals: email, mode: 'insensitive' } },
-        select: { id: true, email: true },
+        select: { id: true, email: true, emailVerified: true },
         take: 2,
     });
     // Older sign-ups could differ only by capital letters; don't guess which is real
@@ -64,6 +64,13 @@ export async function PUT(request: Request) {
         return NextResponse.json({
             error: 'No account with that email. Ask them to sign up on the website first, then add them here.'
         }, { status: 404 });
+    }
+
+    // Roles only work once the email is verified (see admin.ts)
+    if (role !== null && !target.emailVerified) {
+        return NextResponse.json({
+            error: "That account hasn't confirmed its email yet. Ask them to sign in and click the link we email them, then try again."
+        }, { status: 409 });
     }
 
     // Don't let an admin remove their own access by accident

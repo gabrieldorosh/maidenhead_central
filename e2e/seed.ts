@@ -13,16 +13,23 @@ export async function resetAndSeed(databaseUrl: string) {
         await prisma.listingGuestInfo.deleteMany();
         await prisma.listing.deleteMany();
         await prisma.account.deleteMany();
+        await prisma.emailVerificationToken.deleteMany();
         await prisma.user.deleteMany();
 
         const host = await prisma.user.create({
-            data: { name: HOST.name, email: HOST.email, hashedPassword: await bcrypt.hash(HOST.password, 4) },
+            data: {
+                name: HOST.name,
+                email: HOST.email,
+                hashedPassword: await bcrypt.hash(HOST.password, 4),
+                emailVerified: new Date(),
+            },
         });
         await prisma.user.create({
             data: {
                 name: STAFF_OUTSIDER.name,
                 email: STAFF_OUTSIDER.email,
                 hashedPassword: await bcrypt.hash(STAFF_OUTSIDER.password, 4),
+                emailVerified: new Date(),
             },
         });
 

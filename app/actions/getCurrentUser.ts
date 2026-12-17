@@ -29,6 +29,13 @@ export default async function getCurrentUser() {
             return null; // Return null if user doesn't exist
         }
 
+        // Accounts must have a verified email. This also signs out anyone
+        // who was signed in before verification was required: signing in
+        // again verifies them (Google/GitHub) or emails them a link.
+        if (!currentUser.emailVerified) {
+            return null;
+        }
+
         // Never send the password hash to the browser
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { hashedPassword: _hashedPassword, ...user } = currentUser;

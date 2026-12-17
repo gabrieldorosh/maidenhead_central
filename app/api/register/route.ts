@@ -1,6 +1,7 @@
 import bcrypt from 'bcrypt';
 import prisma from '../../libs/prismadb';
 import { NextResponse } from 'next/server';
+import { sendVerificationEmail } from '../../libs/emailVerification';
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -45,5 +46,9 @@ export async function POST(
         select: { id: true, name: true, email: true }
     });
 
-    return NextResponse.json(user);
+    // They can't sign in until they click the link. If the email fails,
+    // trying to sign in sends another.
+    const result = await sendVerificationEmail({ id: user.id, email, name });
+
+    return NextResponse.json({ ...user, verificationSent: result.sent }, { status: 201 });
 }

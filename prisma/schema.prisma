@@ -30,6 +30,21 @@ model User {
   listings Listing[]
   reservations Reservation[]
   cleanerScheduleSnapshot CleanerScheduleSnapshot?
+  emailVerificationTokens EmailVerificationToken[]
+}
+
+// Links emailed to confirm an email address. Only a hash of the token is
+// stored, so a database leak can't be used to verify accounts.
+model EmailVerificationToken {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  userId String @db.ObjectId
+  tokenHash String @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 // What each cleaner was last told about their schedule, to email them only

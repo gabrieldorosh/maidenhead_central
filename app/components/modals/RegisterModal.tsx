@@ -37,9 +37,20 @@ const RegisterModal = () => {
         setIsLoading(true);
 
         axios.post('/api/register', data)
-            .then(() => {
+            .then((response) => {
                 registerModal.onClose();
-                logInModal.onOpen();
+                if (response.data?.verificationSent) {
+                    toast.success(
+                        `Account created. We've emailed a link to ${data.email}; click it to confirm your email, then sign in.`,
+                        { duration: 10000 }
+                    );
+                } else {
+                    toast.error(
+                        "Account created, but we couldn't send the confirmation email. Sign in to get a new link.",
+                        { duration: 10000 }
+                    );
+                    logInModal.onOpen();
+                }
             })
             .catch((error) => {
                 console.error(error);

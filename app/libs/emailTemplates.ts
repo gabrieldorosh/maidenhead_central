@@ -679,3 +679,52 @@ export function createHostLockboxReminderEmail({
     </html>
   `;
 }
+
+interface VerifyEmailProps {
+  name?: string | null;
+  verifyUrl: string;
+  expiresInHours: number;
+}
+
+// Sent when someone signs up with an email and password, and again if they
+// try to sign in before confirming their address.
+export function createVerifyEmailEmail({ name, verifyUrl, expiresInHours }: VerifyEmailProps): string {
+  const url = escapeHtml(verifyUrl);
+  return `
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Confirm your email</title>
+    </head>
+    <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #222222;">
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 600px; margin: 0 auto;">
+            <tr>
+                <td style="padding: 40px 40px 24px; text-align: center;">
+                    <img src="https://maidenhead-central.vercel.app/images/logo.png" alt="Maidenhead Central" width="150" style="display: block; border: 0; margin: 0 auto; max-width: 100%; height: auto;">
+                </td>
+            </tr>
+            <tr>
+                <td style="padding: 0 40px 24px;">
+                    <h1 style="margin: 0 0 12px 0; font-size: 26px; font-weight: 700; line-height: 1.25;">Confirm your email</h1>
+                    <p style="margin: 0; font-size: 16px;">Hi${name ? ` ${escapeHtml(name)}` : ''}, please confirm this is your email address to finish setting up your Maidenhead Central account.</p>
+                </td>
+            </tr>
+            <tr>
+                <td style="padding: 0 40px 24px; text-align: center;">
+                    <a href="${url}" style="display: inline-block; padding: 14px 28px; background: #222222; color: #ffffff; text-decoration: none; border-radius: 10px; font-size: 16px; font-weight: 600;">Confirm email</a>
+                </td>
+            </tr>
+            <tr>
+                <td style="padding: 0 40px 40px; font-size: 14px; color: #717171;">
+                    This link works for ${expiresInHours} hours. If the button doesn't work, copy this link into your browser:<br>
+                    <a href="${url}" style="color: #717171; word-break: break-all;">${url}</a><br><br>
+                    If you didn't create an account, you can ignore this email.
+                </td>
+            </tr>
+        </table>
+    </body>
+    </html>
+  `;
+}
