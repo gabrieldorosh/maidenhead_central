@@ -141,8 +141,9 @@ body {
     cursor: not-allowed !important;
 }
 
+/* #6f695e keeps 4.5:1 contrast on the disabled background; the strike-through marks it as unavailable */
 .rdrDayDisabled .rdrDayNumber span {
-    color: #b8b2a6 !important;
+    color: #6f695e !important;
     text-decoration: line-through;
 }
 

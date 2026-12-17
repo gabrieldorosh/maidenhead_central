@@ -76,8 +76,8 @@ export default async function RootLayout({
           <RentModal />
           <LogInModal />
           <RegisterModal />
-          <Navbar currentUser={currentUser} />
         </ClientOnly>
+        <Navbar currentUser={currentUser} />
         <main className="site-shell flex flex-1 flex-col pt-16 md:pt-20">
           <div className="flex-1">
             {children}

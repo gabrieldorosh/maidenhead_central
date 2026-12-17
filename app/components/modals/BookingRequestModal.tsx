@@ -202,10 +202,11 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
             </div>
 
             <div className="border-t pt-4">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="message" className="block text-sm font-medium text-gray-700 mb-2">
                     Message to Host (Optional)
                 </label>
                 <textarea
+                    id="message"
                     {...register('message')}
                     disabled={isLoading}
                     placeholder="Tell the host a bit about yourself and why you're interested in their place..."

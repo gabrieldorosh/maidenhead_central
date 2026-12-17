@@ -33,6 +33,9 @@ const ListingHead: React.FC<ListingHeadProps> = ({
                     alt={title}
                     src={imageSrc}
                     fill
+                    preload
+                    fetchPriority="high"
+                    sizes="(max-width: 1280px) 100vw, 1280px"
                     className="object-cover w-full"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />

@@ -43,6 +43,7 @@ const Input: React.FC<InputProps> = ({
                 {...register(id, { required })}
                 placeholder=" "
                 type={type}
+                aria-invalid={errors[id] ? true : undefined}
                 className={`
                     peer
                     w-full
@@ -65,6 +66,7 @@ const Input: React.FC<InputProps> = ({
                 `}
             />
             <label
+                htmlFor={id}
                 className={`
                     absolute
                     text-md

@@ -232,7 +232,7 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
                 <div className="break-words text-sm text-slate-500">
                     <p className="break-all">
                         <span className="font-medium">Current URL:</span>{' '}
-                        <span className="text-slate-400">{currentIcsUrl}</span>
+                        <span className="text-slate-500">{currentIcsUrl}</span>
                     </p>
                 </div>
             )}
