@@ -28,6 +28,15 @@ It is safe to run again: finished steps show "already deleted" or "already hidde
 
 Take a backup first (Actions → Backup → Run workflow) if the backup workflow is set up.
 
+## Account check
+
+Every run also prints a read-only account check. It changes nothing:
+
+- **Accounts whose emails differ only by case** (e.g. `Host@…` and `host@…`). Before the sign-up fix, someone could register a look-alike of an `ADMIN_EMAILS` address and get admin. Keep the real account (usually the oldest) and delete the others in Atlas → `User` collection, after checking with whoever owns them.
+- **`ADMIN_EMAILS` addresses with no account yet.** Whoever signs up with one first becomes admin, so sign up with each one before (or straight after) adding it.
+
+Set `ADMIN_EMAILS` in your shell as it is in Vercel when you run the script, so admin addresses are checked too.
+
 ## Archiving Edith Road (after the sale)
 
 Archived listings disappear from the site but keep their history, and their past and upcoming reservations stay in place. Do it once the sale completes and there are no more stays to honour, in either of these ways:

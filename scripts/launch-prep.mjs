@@ -7,7 +7,8 @@
 //                                           also archives Edith Road (only once the sale completes)
 //
 // Uses DATABASE_URL (Prisma also reads it from .env). The target host is printed first:
-// check it before using --apply. See docs/launch-prep.md.
+// check it before using --apply. It also reports (never changes) accounts whose
+// emails differ only by case. See docs/launch-prep.md.
 
 import { PrismaClient } from '@prisma/client';
 
@@ -56,6 +57,51 @@ async function findOne(title) {
         return null;
     }
     return matches[0] ?? null;
+}
+
+// Read-only: accounts whose emails differ only by letter case. Before the sign-up
+// fix, a look-alike (HOST@x vs host@x) could match ADMIN_EMAILS and get admin.
+async function reportAccounts() {
+    const users = await prisma.user.findMany({
+        select: { id: true, email: true, name: true, createdAt: true, hashedPassword: true },
+        orderBy: { createdAt: 'asc' },
+    });
+    const admins = (process.env.ADMIN_EMAILS || '')
+        .split(',')
+        .map((e) => e.trim().toLowerCase())
+        .filter(Boolean);
+
+    const byEmail = new Map();
+    for (const user of users) {
+        if (!user.email) continue;
+        const key = user.email.toLowerCase();
+        byEmail.set(key, [...(byEmail.get(key) || []), user]);
+    }
+
+    console.log('\nAccount check (read-only, never changed by this script):');
+    if (!admins.length) {
+        console.log('  ADMIN_EMAILS is not set here, so admin addresses can\'t be checked. Set it as in Vercel to include them.');
+    }
+    let found = false;
+    for (const [key, group] of byEmail) {
+        if (group.length < 2) continue;
+        found = true;
+        const flag = admins.includes(key) ? ' (ADMIN_EMAILS address: an extra account here gets admin)' : '';
+        console.log(`  ! ${group.length} accounts share ${key}${flag}:`);
+        for (const u of group) {
+            const login = u.hashedPassword ? 'password' : 'Google/GitHub';
+            console.log(`      ${u.id}  "${u.email}"  ${u.name || ''}  created ${u.createdAt.toISOString().slice(0, 10)}  (${login})`);
+        }
+    }
+    if (!found) console.log('  No accounts share an email (ignoring case).');
+    for (const admin of admins) {
+        if (!byEmail.has(admin)) {
+            console.log(`  ! ${admin} is in ADMIN_EMAILS but has no account yet: whoever signs up with it first becomes admin. Sign up with it now.`);
+        }
+    }
+    if (found) {
+        console.log('  Keep the real account (usually the oldest) and delete the others in Atlas (User collection) after checking with their owner.');
+    }
 }
 
 async function main() {
@@ -110,6 +156,8 @@ async function main() {
         console.log(`- "${ARCHIVE_TITLE}" (${edith.id}): ${visibilityOf(edith)} -> archived${upcoming ? ` (note: ${upcoming} upcoming reservation(s) are kept)` : ''}`);
         actions.push({ kind: 'visibility', listing: edith, to: 'archived' });
     }
+
+    await reportAccounts();
 
     if (problems.length) {
         console.log('\nStopped, nothing was changed:');
