@@ -48,10 +48,18 @@ export async function PUT(request: Request) {
         ? body.listingIds.filter((id: unknown): id is string => typeof id === 'string' && /^[a-f0-9]{24}$/i.test(id))
         : [];
 
-    const target = await prisma.user.findFirst({
+    const matches = await prisma.user.findMany({
         where: { email: { equals: email, mode: 'insensitive' } },
         select: { id: true, email: true },
+        take: 2,
     });
+    // Older sign-ups could differ only by capital letters; don't guess which is real
+    if (matches.length > 1) {
+        return NextResponse.json({
+            error: 'More than one account uses that email with different capital letters. Remove the extra account first.'
+        }, { status: 409 });
+    }
+    const target = matches[0];
     if (!target) {
         return NextResponse.json({
             error: 'No account with that email. Ask them to sign up on the website first, then add them here.'
