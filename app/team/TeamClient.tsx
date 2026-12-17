@@ -89,7 +89,7 @@ const TeamClient = () => {
                 <Heading level={1} title="Team" subtitle="Admins manage everything. Cleaners see the cleaning schedule for their properties." />
 
                 <form onSubmit={onAdd} className="mt-6 p-4 border rounded-xl flex flex-col gap-4 max-w-xl">
-                    <h3 className="font-semibold">Add or update someone</h3>
+                    <h2 className="font-semibold">Add or update someone</h2>
                     <p className="text-sm text-neutral-500">They need to sign up on the website first, using this email.</p>
                     <input
                         type="email"

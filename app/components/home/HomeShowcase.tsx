@@ -204,12 +204,13 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
                             <Link
                                 href={`/listings/${heroFeaturedListing.id}`}
                                 className='home-fade-up group relative block h-full min-h-[225px] overflow-hidden rounded-[1.4rem] border border-[#d7c8b2]/90 shadow-[0_20px_60px_-36px_rgba(15,23,42,0.45)] sm:min-h-[260px] md:min-h-[300px] md:rounded-[1.75rem]'
-                                aria-label={`Open ${heroFeaturedListing.title}`}
                             >
                                 <Image
                                     src={heroFeaturedListing.imageSrc}
                                     alt={heroFeaturedListing.title}
                                     fill
+                                    preload
+                                    fetchPriority="high"
                                     className='object-cover transition-transform duration-700 group-hover:scale-105'
                                     sizes='(max-width: 1024px) 100vw, 40vw'
                                 />

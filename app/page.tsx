@@ -1,7 +1,6 @@
 import getCurrentUser from "./actions/getCurrentUser";
 import getListings, { IListingParams } from "./actions/getListings";
 
-import ClientOnly from "./components/ClientOnly";
 import Container from "./components/Container";
 import EmptyState from "./components/EmptyState";
 import HomeShowcase from "./components/home/HomeShowcase";
@@ -40,14 +39,14 @@ const Home = async ({ searchParams: searchParamsPromise }: HomeProps) => {
 
   if (listings.length === 0) {
     return (
-      <ClientOnly>
+      <>
         <EmptyState showReset />
-      </ClientOnly>
+      </>
     )
   }
 
   return (
-    <ClientOnly>
+    <>
       <Container>
         {hasActiveFilters ? (
           <section className="mt-4 surface-card p-6 md:mt-6 md:p-8">
@@ -70,7 +69,7 @@ const Home = async ({ searchParams: searchParamsPromise }: HomeProps) => {
           />
         )}
       </Container>
-    </ClientOnly>
+    </>
   )
 }
 
