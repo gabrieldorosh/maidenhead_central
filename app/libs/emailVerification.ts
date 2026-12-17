@@ -12,10 +12,10 @@ export const VERIFICATION_TOKEN_TTL_HOURS = 24;
 // that knows the password from flooding someone's inbox)
 export const VERIFICATION_RESEND_COOLDOWN_MS = 60 * 1000;
 
-export { EMAIL_NOT_VERIFIED_ERROR } from './emailVerificationMessages';
+export { EMAIL_NOT_VERIFIED_ERROR, VERIFICATION_EMAIL_FAILED_ERROR } from './emailVerificationMessages';
 
 const siteUrl = () => (process.env.NEXTAUTH_URL || 'https://maidenhead-central.vercel.app').replace(/\/$/, '');
-const from = () => `${process.env.EMAIL_FROM_NAME} <${process.env.EMAIL_FROM_ADDRESS}>`;
+const from = () => `${process.env.EMAIL_FROM_NAME || 'Maidenhead Central'} <${process.env.EMAIL_FROM_ADDRESS}>`;
 
 export function hashVerificationToken(token: string): string {
     return createHash('sha256').update(token).digest('hex');
@@ -56,6 +56,12 @@ export async function sendVerificationEmail(
         return { sent: false, reason: 'cooldown' };
     }
 
+    const fromAddress = process.env.EMAIL_FROM_ADDRESS;
+    if (!process.env.RESEND_API_KEY || !fromAddress) {
+        console.error('Verification email error: RESEND_API_KEY or EMAIL_FROM_ADDRESS is not set');
+        return { sent: false, reason: 'email-failed' };
+    }
+
     const token = await createVerificationToken(user.id, now);
 
     try {
@@ -72,7 +78,8 @@ export async function sendVerificationEmail(
         if (error) throw error;
         return { sent: true };
     } catch (error) {
-        console.error('Verification email error:', error);
+        // Shows in Vercel's logs, e.g. an unverified sending domain in Resend
+        console.error('Verification email error:', JSON.stringify(error));
         // Let them ask again straight away
         await prisma.emailVerificationToken.deleteMany({ where: { userId: user.id } });
         return { sent: false, reason: 'email-failed' };

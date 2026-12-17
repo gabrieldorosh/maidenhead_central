@@ -8,6 +8,7 @@ import bcrypt from "bcrypt"
 import prisma from "../../../app/libs/prismadb"
 import {
     EMAIL_NOT_VERIFIED_ERROR,
+    VERIFICATION_EMAIL_FAILED_ERROR,
     isOAuthEmailVerified,
     sendVerificationEmail,
 } from "../../../app/libs/emailVerification"
@@ -67,8 +68,12 @@ export const authOptions: AuthOptions = {
                 // Only reached with the right password, so this can't be used
                 // to spam someone else's inbox.
                 if (!user.emailVerified) {
-                    if (user.email) {
-                        await sendVerificationEmail({ id: user.id, email: user.email, name: user.name })
+                    const result = user.email
+                        ? await sendVerificationEmail({ id: user.id, email: user.email, name: user.name })
+                        : { sent: false as const, reason: 'email-failed' as const }
+                    // "cooldown" means a link went out in the last minute
+                    if (!result.sent && result.reason === 'email-failed') {
+                        throw new Error(VERIFICATION_EMAIL_FAILED_ERROR)
                     }
                     throw new Error(EMAIL_NOT_VERIFIED_ERROR)
                 }

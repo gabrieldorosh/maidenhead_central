@@ -40,6 +40,8 @@ beforeEach(() => {
     db.emailVerificationToken.deleteMany.mockResolvedValue({ count: 0 });
     db.emailVerificationToken.create.mockResolvedValue({});
     vi.stubEnv('NEXTAUTH_URL', 'https://example.test/');
+    vi.stubEnv('RESEND_API_KEY', 're_test');
+    vi.stubEnv('EMAIL_FROM_ADDRESS', 'hello@example.test');
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -86,6 +88,27 @@ describe('sendVerificationEmail', () => {
 
         expect(await sendVerificationEmail(user, now)).toEqual({ sent: false, reason: 'email-failed' });
         expect(db.emailVerificationToken.deleteMany).toHaveBeenLastCalledWith({ where: { userId: 'u1' } });
+    });
+});
+
+describe('sendVerificationEmail without email settings', () => {
+    it.each(['RESEND_API_KEY', 'EMAIL_FROM_ADDRESS'])('fails without %s and creates no link', async (name) => {
+        db.emailVerificationToken.findFirst.mockResolvedValue(null);
+        vi.stubEnv(name, '');
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        expect(await sendVerificationEmail(user, now)).toEqual({ sent: false, reason: 'email-failed' });
+        expect(send).not.toHaveBeenCalled();
+        expect(db.emailVerificationToken.create).not.toHaveBeenCalled();
+    });
+
+    it('falls back to a sender name when EMAIL_FROM_NAME is unset', async () => {
+        db.emailVerificationToken.findFirst.mockResolvedValue(null);
+        vi.stubEnv('EMAIL_FROM_NAME', '');
+        send.mockResolvedValue({ error: null });
+
+        await sendVerificationEmail(user, now);
+        expect(send.mock.calls[0][0].from).toBe('Maidenhead Central <hello@example.test>');
     });
 });
 

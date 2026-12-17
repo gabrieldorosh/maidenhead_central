@@ -14,7 +14,7 @@ import Input from '../inputs/Input';
 import toast from 'react-hot-toast';
 import Button from '../Button';
 import { useRouter } from 'next/navigation';
-import { EMAIL_NOT_VERIFIED_ERROR } from '@/app/libs/emailVerificationMessages';
+import { VERIFICATION_ERRORS } from '@/app/libs/emailVerificationMessages';
 
 const LogInModal = () => {
     const router = useRouter();
@@ -54,7 +54,7 @@ const LogInModal = () => {
             if (callback?.error) {
                 // Give people time to read where the confirmation link went
                 toast.error(callback.error, {
-                    duration: callback.error === EMAIL_NOT_VERIFIED_ERROR ? 10000 : undefined,
+                    duration: VERIFICATION_ERRORS.includes(callback.error) ? 10000 : undefined,
                 });
             }
         })
