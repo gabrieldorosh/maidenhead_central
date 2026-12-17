@@ -6,6 +6,7 @@ import { SafeUser, SafeListing, SafeReservation } from "@/app/types";
 import { PROPERTY_AREA } from "@/app/libs/siteLocation";
 import { useCallback, useMemo } from "react";
 import { format} from "date-fns";
+import { toCalendarDay } from "@/app/libs/stayDates";
 import Image from "next/image";
 import FavouriteButton from "../FavouriteButton";
 import Button from "../Button";
@@ -55,8 +56,8 @@ const ListingCard: React.FC<ListingCardProps> = ({
             return null;
         }
 
-        const start = new Date(reservation.startDate);
-        const end = new Date(reservation.endDate);
+        const start = toCalendarDay(reservation.startDate);
+        const end = toCalendarDay(reservation.endDate);
 
         return `${format(start, 'PP')} - ${format(end, 'PP')}`;
     }, [reservation]);

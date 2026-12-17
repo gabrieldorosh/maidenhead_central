@@ -9,6 +9,7 @@ import ListingHead from "@/app/components/listings/ListingHead";
 import ListingInfo from "@/app/components/listings/ListingInfo";
 import useBookingRequestModal from "@/app/hooks/useBookingRequestModal";
 import { differenceInCalendarDays, eachDayOfInterval } from "date-fns";
+import { toCalendarDay } from "@/app/libs/stayDates";
 import ListingReservation from "@/app/components/listings/ListingReservation";
 import BookingRequestModal from "@/app/components/modals/BookingRequestModal";
 import { Range } from "react-date-range";
@@ -41,8 +42,8 @@ const ListingClient: React.FC<ListingClientProps> = ({
 
         reservations.forEach((reservation: SafeReservation) => {
             const range = eachDayOfInterval({
-                start: new Date(reservation.startDate),
-                end: new Date(reservation.endDate),
+                start: toCalendarDay(reservation.startDate),
+                end: toCalendarDay(reservation.endDate),
             });
 
             // Only disable dates that are truly occupied (between check-in and check-out)

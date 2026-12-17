@@ -19,8 +19,9 @@ export async function DELETE(
 
     const { reservationId } = await params;
 
-    if (!reservationId || typeof reservationId !== "string") {
-        throw new Error("Invalid reservation ID");
+    // Malformed IDs would make the ObjectId queries below throw (a 500)
+    if (!reservationId || !/^[a-f0-9]{24}$/i.test(reservationId)) {
+        return NextResponse.json({ error: 'Reservation not found' }, { status: 404 });
     }
 
     // Website bookings made through a booking request must be cancelled from the
@@ -47,6 +48,11 @@ export async function DELETE(
             ]
         }
     });
+
+    // Nothing deleted: not found, or not this user's booking or listing
+    if (reservation.count === 0) {
+        return NextResponse.json({ error: 'Reservation not found' }, { status: 404 });
+    }
 
     return NextResponse.json(reservation);
 }

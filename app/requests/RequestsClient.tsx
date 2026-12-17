@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-hot-toast';
 import { format } from 'date-fns';
+import { toCalendarDay } from '@/app/libs/stayDates';
 
 import type { SafeBookingRequest } from '../actions/getBookingRequests';
 import Container from '../components/Container';
@@ -51,6 +52,8 @@ const actionCopy: Record<Action, { title: string; label: string; done: string; b
 };
 
 const formatDate = (iso: string) => format(new Date(iso), 'EEE d MMM yyyy');
+// Stay dates: the calendar day, whatever the browser's time zone
+const formatStayDate = (iso: string) => format(toCalendarDay(iso), 'EEE d MMM yyyy');
 
 interface RequestsClientProps {
     requests: SafeBookingRequest[];
@@ -108,7 +111,7 @@ const RequestsClient: React.FC<RequestsClientProps> = ({ requests }) => {
         <div className="flex flex-col gap-4">
             <p className="text-neutral-600">
                 <span className="font-semibold text-neutral-900">{pending.request.guestName}</span>,{' '}
-                {formatDate(pending.request.startDate)} to {formatDate(pending.request.endDate)} at{' '}
+                {formatStayDate(pending.request.startDate)} to {formatStayDate(pending.request.endDate)} at{' '}
                 {pending.request.listing.title}.
             </p>
             <p className="text-sm text-neutral-500">{actionCopy[pending.action].body}</p>
@@ -178,11 +181,11 @@ const RequestsClient: React.FC<RequestsClientProps> = ({ requests }) => {
                                 <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
                                     <div>
                                         <div className="text-neutral-500">Check-in</div>
-                                        <div className="font-medium">{formatDate(request.startDate)}</div>
+                                        <div className="font-medium">{formatStayDate(request.startDate)}</div>
                                     </div>
                                     <div>
                                         <div className="text-neutral-500">Check-out</div>
-                                        <div className="font-medium">{formatDate(request.endDate)}</div>
+                                        <div className="font-medium">{formatStayDate(request.endDate)}</div>
                                     </div>
                                     <div>
                                         <div className="text-neutral-500">Guests / nights</div>
