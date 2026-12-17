@@ -65,6 +65,7 @@ const BookingPaymentPanel: React.FC<BookingPaymentPanelProps> = ({ request }) =>
             setCodeInput('');
             toast.success(`Door code set to ${data.code}. Set the lockbox to match.`);
             if (data.checkInEmailSent) toast.success('Check-in email sent to the guest');
+            if (data.guestHasOldCode) toast.error('The guest was already sent the old code and the new one could not be emailed. Tell them directly.', { duration: 10000 });
         } catch (error) {
             toast.error(errorMessage(error, 'Could not save the door code'));
         }

@@ -51,8 +51,9 @@ const ReservationsClient: React.FC<ReservationsClientProps> = ({
             await axios.delete(`/api/reservations/${reservationToCancel}`);
             toast.success("Reservation cancelled successfully");
             router.refresh();
-        } catch {
-            toast.error("Failed to cancel reservation");
+        } catch (error) {
+            const message = axios.isAxiosError<{ error?: string }>(error) ? error.response?.data?.error : undefined;
+            toast.error(message || "Failed to cancel reservation");
         } finally {
             setDeletingId('');
             setShowConfirmModal(false);

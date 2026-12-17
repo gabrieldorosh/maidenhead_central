@@ -65,8 +65,10 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
         try {
             await axios.post('/api/booking-request', {
                 listingId: listing.id,
-                startDate: dateRange.startDate,
-                endDate: dateRange.endDate,
+                // Send calendar dates, not local-midnight timestamps, so the server
+                // stores the day the guest picked whatever their time zone
+                startDate: format(dateRange.startDate, 'yyyy-MM-dd'),
+                endDate: format(dateRange.endDate, 'yyyy-MM-dd'),
                 totalPrice,
                 guestInfo: {
                     name: data.name,

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import prisma from '@/app/libs/prismadb';
+import { manageableListingWhere } from '@/app/libs/admin';
 import getCurrentUser from '@/app/actions/getCurrentUser';
 
 const FIELDS = {
@@ -21,7 +22,7 @@ async function ownListing(listingId: string | undefined) {
         return { response: NextResponse.json({ error: 'Listing not found' }, { status: 404 }) };
     }
     const listing = await prisma.listing.findFirst({
-        where: { id: listingId, userId: currentUser.id },
+        where: { id: listingId, ...manageableListingWhere(currentUser) },
         select: { id: true },
     });
     if (!listing) return { response: NextResponse.json({ error: 'Listing not found' }, { status: 404 }) };

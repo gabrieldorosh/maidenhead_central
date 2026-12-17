@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { Resend } from 'resend';
-import { BookingRequestStatus } from '@prisma/client';
+import { BookingRequestStatus, Prisma } from '@prisma/client';
 
 import prisma from '@/app/libs/prismadb';
 import getCurrentUser from '@/app/actions/getCurrentUser';
@@ -8,6 +8,7 @@ import { formatUkDate, overlappingReservations } from '@/app/libs/bookingRules';
 import { createBookingDecisionEmail } from '@/app/libs/emailTemplates';
 import { computePaymentDueAt, generatePaymentReference, getBankDetails, getPaymentDeadlineDays, PAYMENT_STATUS } from '@/app/libs/payments';
 import { RESERVATION_SOURCE } from '@/app/libs/reservationSource';
+import { manageableListingWhere } from '@/app/libs/admin';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -64,9 +65,9 @@ export async function PATCH(
 
     try {
         const updated = await prisma.$transaction(async (tx) => {
-            // Only the host of the listing can manage its requests
+            // Admins can manage any listing's requests; other hosts only their own
             const bookingRequest = await tx.bookingRequest.findFirst({
-                where: { id: requestId, listing: { userId: currentUser.id } },
+                where: { id: requestId, listing: manageableListingWhere(currentUser) },
                 include: { listing: true },
             });
             if (!bookingRequest) {
@@ -84,7 +85,14 @@ export async function PATCH(
             let payment: { paymentReference: string; paymentStatus: string; paymentDueAt: Date | null } | null = null;
 
             if (action === 'accept') {
-                // Check again for clashes at the moment of accepting
+                // Touch the listing first so two accepts for the same listing at the
+                // same moment write-conflict (MongoDB doesn't conflict on reads alone),
+                // then check again for clashes at the moment of accepting.
+                await tx.listing.update({
+                    where: { id: bookingRequest.listingId },
+                    data: { bookingLockedAt: new Date() },
+                    select: { id: true },
+                });
                 const clash = await tx.reservation.findFirst({
                     where: overlappingReservations(
                         bookingRequest.listingId,
@@ -187,6 +195,13 @@ export async function PATCH(
     } catch (error) {
         if (error instanceof ActionError) {
             return NextResponse.json({ error: error.message }, { status: error.status });
+        }
+        // Write conflict: another booking on this listing was being accepted at the same time
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') {
+            return NextResponse.json(
+                { error: 'Another booking for this property was just updated. Refresh and try again.' },
+                { status: 409 }
+            );
         }
         console.error('Booking request update error:', error);
         return NextResponse.json({ error: 'Failed to update booking request' }, { status: 500 });

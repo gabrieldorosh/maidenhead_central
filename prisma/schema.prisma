@@ -79,6 +79,9 @@ model Listing {
   icsUrl String?
   lastIcsSyncAt DateTime?
   minStay Int @default(2)
+  // Written when a booking request is accepted, so concurrent accepts on the
+  // same listing conflict instead of double-booking
+  bookingLockedAt DateTime?
   // "published" (default), "hidden" or "archived"; see app/libs/listingVisibility.ts
   visibility String? @default("published")
   // Secret token for this listing's public iCal export URL (#44)
