@@ -16,6 +16,9 @@ interface IParams {
 export async function generateMetadata({ params }: { params: Promise<IParams> }): Promise<Metadata> {
     try {
         const listing = await getListingById(await params);
+        if (!listing) {
+            return {};
+        }
 
         // Don't describe hidden or archived listings (listing visibility, #23)
         const visibility = (listing as { visibility?: string | null }).visibility;
@@ -53,8 +56,7 @@ export async function generateMetadata({ params }: { params: Promise<IParams> })
 const ListingPage = async ({ params }: { params: Promise<IParams> }) => {
     const resolvedParams = await params; // This is a server component so cannot use hooks here
     const listing = await getListingById(resolvedParams);
-    const reservations = await getReservations(resolvedParams);
-    const currentUser = await getCurrentUser(); 
+    const currentUser = await getCurrentUser();
 
     // Hidden and archived listings are only visible to admins
     if (!listing || (!isPubliclyVisible(listing) && !currentUser?.isAdmin)) {
@@ -67,6 +69,8 @@ const ListingPage = async ({ params }: { params: Promise<IParams> }) => {
             </>
         )
     }
+
+    const reservations = await getReservations({ listingId: listing.id });
 
     return (
         <>
