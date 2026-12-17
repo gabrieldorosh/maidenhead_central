@@ -1,0 +1,166 @@
+#!/usr/bin/env node
+// One-off launch clean-up for the production database.
+//
+//   npm run launch-prep                     dry run: shows what would change, changes nothing
+//   npm run launch-prep -- --apply          deletes the test listings and hides High Town Road
+//   npm run launch-prep -- --apply --archive-edith-road
+//                                           also archives Edith Road (only once the sale completes)
+//
+// Uses DATABASE_URL (Prisma also reads it from .env). The target host is printed first:
+// check it before using --apply. See docs/launch-prep.md.
+
+import { PrismaClient } from '@prisma/client';
+
+// Test listings created during development (exact titles)
+const TEST_LISTING_TITLES = ['Luxury Penthouse Prague', 'DADA'];
+const HIDE_TITLE = 'High Town Road';
+const ARCHIVE_TITLE = 'Edith Road';
+
+const args = new Set(process.argv.slice(2));
+const known = new Set(['--apply', '--archive-edith-road', '--force']);
+for (const arg of args) {
+    if (!known.has(arg)) {
+        console.error(`Unknown option ${arg}. Options: --apply, --archive-edith-road, --force`);
+        process.exit(2);
+    }
+}
+const APPLY = args.has('--apply');
+const ARCHIVE_EDITH = args.has('--archive-edith-road');
+const FORCE = args.has('--force');
+
+function describeTarget(url) {
+    if (!url) return '(DATABASE_URL not set in the environment; Prisma will use .env)';
+    try {
+        const u = new URL(url);
+        // Never print the username or password
+        return `${u.protocol}//${u.host}${u.pathname}`;
+    } catch {
+        return '(unparseable DATABASE_URL)';
+    }
+}
+
+const visibilityOf = (listing) =>
+    ['published', 'hidden', 'archived'].includes(listing.visibility) ? listing.visibility : 'published';
+
+const prisma = new PrismaClient();
+const problems = [];
+const actions = [];
+
+async function findOne(title) {
+    const matches = await prisma.listing.findMany({
+        where: { title },
+        select: { id: true, title: true, visibility: true },
+    });
+    if (matches.length > 1) {
+        problems.push(`${matches.length} listings are called "${title}". Not touching any of them; sort it out on the Manage page.`);
+        return null;
+    }
+    return matches[0] ?? null;
+}
+
+async function main() {
+    console.log(`Database: ${describeTarget(process.env.DATABASE_URL)}`);
+    console.log(APPLY ? 'Mode: APPLY (changes will be made)\n' : 'Mode: dry run (nothing will change; add --apply to make changes)\n');
+
+    const now = new Date();
+
+    // 1. Test listings to delete
+    for (const title of TEST_LISTING_TITLES) {
+        const listing = await findOne(title);
+        if (!listing) {
+            if (!problems.some((p) => p.includes(`"${title}"`))) console.log(`- "${title}": not found (already deleted?)`);
+            continue;
+        }
+        const [reservations, upcomingPaid, requests, guestInfo] = await Promise.all([
+            prisma.reservation.count({ where: { listingId: listing.id } }),
+            // Real-looking future bookings: a website booking with a price, not an imported calendar block
+            prisma.reservation.count({ where: { listingId: listing.id, totalPrice: { gt: 0 }, endDate: { gt: now } } }),
+            prisma.bookingRequest.count({ where: { listingId: listing.id } }),
+            prisma.listingGuestInfo.count({ where: { listingId: listing.id } }),
+        ]);
+        console.log(`- "${title}" (${listing.id}): delete, with ${reservations} reservation(s), ${requests} booking request(s), ${guestInfo} guest-info record(s)`);
+        if (upcomingPaid > 0 && !FORCE) {
+            problems.push(`"${title}" has ${upcomingPaid} upcoming paid reservation(s). Check they're test data, then re-run with --force.`);
+            continue;
+        }
+        actions.push({ kind: 'delete', listing });
+    }
+
+    // 2. High Town Road: hidden
+    const hide = await findOne(HIDE_TITLE);
+    if (!hide) {
+        if (!problems.some((p) => p.includes(`"${HIDE_TITLE}"`))) problems.push(`"${HIDE_TITLE}" not found. Check the title on the Manage page.`);
+    } else if (visibilityOf(hide) !== 'published') {
+        console.log(`- "${HIDE_TITLE}": already ${visibilityOf(hide)}, nothing to do`);
+    } else {
+        console.log(`- "${HIDE_TITLE}" (${hide.id}): published -> hidden`);
+        actions.push({ kind: 'visibility', listing: hide, to: 'hidden' });
+    }
+
+    // 3. Edith Road: archived, only when asked (after the sale)
+    const edith = await findOne(ARCHIVE_TITLE);
+    if (!edith) {
+        if (!problems.some((p) => p.includes(`"${ARCHIVE_TITLE}"`))) console.log(`- "${ARCHIVE_TITLE}": not found`);
+    } else if (!ARCHIVE_EDITH) {
+        console.log(`- "${ARCHIVE_TITLE}": currently ${visibilityOf(edith)}. Left alone; add --archive-edith-road once the sale completes`);
+    } else if (visibilityOf(edith) === 'archived') {
+        console.log(`- "${ARCHIVE_TITLE}": already archived, nothing to do`);
+    } else {
+        const upcoming = await prisma.reservation.count({ where: { listingId: edith.id, endDate: { gt: now } } });
+        console.log(`- "${ARCHIVE_TITLE}" (${edith.id}): ${visibilityOf(edith)} -> archived${upcoming ? ` (note: ${upcoming} upcoming reservation(s) are kept)` : ''}`);
+        actions.push({ kind: 'visibility', listing: edith, to: 'archived' });
+    }
+
+    if (problems.length) {
+        console.log('\nStopped, nothing was changed:');
+        for (const p of problems) console.log(`  * ${p}`);
+        process.exitCode = 1;
+        return;
+    }
+    if (!actions.length) {
+        console.log('\nNothing to do.');
+        return;
+    }
+    if (!APPLY) {
+        console.log(`\nDry run: ${actions.length} change(s) listed above. Re-run with --apply to make them.`);
+        return;
+    }
+
+    for (const action of actions) {
+        const { id, title } = action.listing;
+        if (action.kind === 'visibility') {
+            await prisma.listing.update({ where: { id }, data: { visibility: action.to } });
+            console.log(`Set "${title}" to ${action.to}.`);
+            continue;
+        }
+        // Delete the listing and everything that points at it, all or nothing
+        await prisma.$transaction(async (tx) => {
+            await tx.bookingRequest.deleteMany({ where: { listingId: id } });
+            await tx.reservation.deleteMany({ where: { listingId: id } });
+            await tx.listingGuestInfo.deleteMany({ where: { listingId: id } });
+            const users = await tx.user.findMany({
+                where: { OR: [{ favouriteIds: { has: id } }, { cleanerListingIds: { has: id } }] },
+                select: { id: true, favouriteIds: true, cleanerListingIds: true },
+            });
+            for (const user of users) {
+                await tx.user.update({
+                    where: { id: user.id },
+                    data: {
+                        favouriteIds: { set: user.favouriteIds.filter((x) => x !== id) },
+                        cleanerListingIds: { set: user.cleanerListingIds.filter((x) => x !== id) },
+                    },
+                });
+            }
+            await tx.listing.delete({ where: { id } });
+        });
+        console.log(`Deleted "${title}".`);
+    }
+    console.log('\nDone.');
+}
+
+main()
+    .catch((error) => {
+        console.error(error);
+        process.exitCode = 1;
+    })
+    .finally(() => prisma.$disconnect());

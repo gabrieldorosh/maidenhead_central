@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test --trace off",
+    "launch-prep": "node scripts/launch-prep.mjs",
     "e2e:db": "docker run -d --rm --name maidenhead-e2e-mongo -p 27018:27017 mongo:8 --replSet rs0 --bind_ip_all && sleep 5 && docker exec maidenhead-e2e-mongo mongosh --quiet --eval \"rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]})\""
   },
   "dependencies": {
