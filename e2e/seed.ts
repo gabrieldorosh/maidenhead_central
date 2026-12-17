@@ -1,0 +1,75 @@
+import bcrypt from 'bcrypt';
+import { PrismaClient } from '@prisma/client';
+
+import { HOST, STAFF_OUTSIDER } from './env';
+
+// Wipes the e2e database and creates a known starting point.
+export async function resetAndSeed(databaseUrl: string) {
+    const prisma = new PrismaClient({ datasources: { db: { url: databaseUrl } } });
+    try {
+        // Children first
+        await prisma.bookingRequest.deleteMany();
+        await prisma.reservation.deleteMany();
+        await prisma.listingGuestInfo.deleteMany();
+        await prisma.listing.deleteMany();
+        await prisma.account.deleteMany();
+        await prisma.user.deleteMany();
+
+        const host = await prisma.user.create({
+            data: { name: HOST.name, email: HOST.email, hashedPassword: await bcrypt.hash(HOST.password, 4) },
+        });
+        await prisma.user.create({
+            data: {
+                name: STAFF_OUTSIDER.name,
+                email: STAFF_OUTSIDER.email,
+                hashedPassword: await bcrypt.hash(STAFF_OUTSIDER.password, 4),
+            },
+        });
+
+        const base = {
+            imageSrc: 'https://res.cloudinary.com/demo/image/upload/sample.jpg',
+            category: 'Modern',
+            roomCount: 2,
+            bathroomCount: 1,
+            guestCount: 4,
+            locationValue: 'GB',
+            userId: host.id,
+        };
+
+        const stonefield = await prisma.listing.create({
+            data: {
+                ...base,
+                title: 'Stonefield Park',
+                description: 'A bright two-bedroom home near the river.',
+                price: 150,
+                minStay: 2,
+                visibility: 'published',
+                icsUrl: 'https://www.airbnb.co.uk/calendar/ical/123.ics?s=e2e-secret-token',
+            },
+        });
+        await prisma.listing.create({
+            data: {
+                ...base,
+                title: 'High Town Road',
+                description: 'Long-term resident in place.',
+                price: 120,
+                visibility: 'hidden',
+            },
+        });
+
+        await prisma.listingGuestInfo.create({
+            data: {
+                listingId: stonefield.id,
+                address: '1 Test Street, Maidenhead',
+                checkInTime: '15:00',
+                checkOutTime: '10:00',
+                wifiName: 'TestWiFi',
+                wifiPassword: 'test-wifi-pass',
+            },
+        });
+
+        return { stonefieldId: stonefield.id };
+    } finally {
+        await prisma.$disconnect();
+    }
+}

@@ -60,7 +60,12 @@ export async function PUT(
         data: { doorCodeEncrypted, doorCodeSetAt: new Date() },
     });
 
-    const checkIn = await sendCheckInEmailIfDue(request.id);
+    // If the guest already has their check-in email, it holds the old code: send it again
+    const alreadySent = !!request.checkInEmailSentAt;
+    const checkIn = await sendCheckInEmailIfDue(request.id, { resend: alreadySent });
 
-    return NextResponse.json({ code, checkInEmailSent: checkIn.sent }, { headers: noStore });
+    return NextResponse.json(
+        { code, checkInEmailSent: checkIn.sent, guestHasOldCode: alreadySent && !checkIn.sent },
+        { headers: noStore }
+    );
 }

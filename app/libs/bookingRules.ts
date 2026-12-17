@@ -59,6 +59,26 @@ const asTrimmedString = (value: unknown, maxLength: number) =>
     typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
 
 /**
+ * Stay dates are calendar days, stored as UTC midnight (as imported reservations are),
+ * so they read as the same day in UK time whatever the guest's browser time zone.
+ * Accepts "YYYY-MM-DD", or a full timestamp of the guest's local midnight, which is
+ * rounded to the nearest UTC midnight (correct for any offset within ±12 hours).
+ */
+export function toStayDate(value: string): Date | null {
+    const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (dateOnly) {
+        const date = new Date(Date.UTC(+dateOnly[1], +dateOnly[2] - 1, +dateOnly[3]));
+        // Reject dates that roll over, e.g. 2027-02-30
+        return date.toISOString().slice(0, 10) === value ? date : null;
+    }
+    const parsed = new Date(value);
+    if (isNaN(parsed.getTime())) {
+        return null;
+    }
+    return new Date(Math.round(parsed.getTime() / DAY_MS) * DAY_MS);
+}
+
+/**
  * Validates a booking request against the listing and recalculates the price.
  * The client's price is never trusted.
  */
@@ -89,9 +109,9 @@ export function validateBooking(input: BookingInput, listing: ListingRules): Res
     if (typeof input.startDate !== 'string' || typeof input.endDate !== 'string') {
         return { ok: false, error: 'Please select check-in and check-out dates' };
     }
-    const startDate = new Date(input.startDate);
-    const endDate = new Date(input.endDate);
-    if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+    const startDate = toStayDate(input.startDate);
+    const endDate = toStayDate(input.endDate);
+    if (!startDate || !endDate) {
         return { ok: false, error: 'Invalid dates' };
     }
     // One day of tolerance for time zones

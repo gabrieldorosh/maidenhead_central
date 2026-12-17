@@ -8,6 +8,9 @@ import { hasAcceptedTerms, TERMS_VERSION } from '@/app/libs/terms';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
+const MAX_REQUESTS_PER_EMAIL_PER_DAY = 3;
+const MAX_REQUESTS_PER_LISTING_PER_HOUR = 20;
+
 export async function POST(request: NextRequest) {
     try {
         const body = await request.json();
@@ -53,6 +56,27 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: result.error }, { status: 400 });
         }
         const booking = result.booking;
+
+        // Limit abuse: anyone can post here without signing in, and each request
+        // emails the address given. Counted from stored requests, so no IPs are kept.
+        const now = Date.now();
+        const [fromThisEmail, forThisListing] = await Promise.all([
+            prismadb.bookingRequest.count({
+                where: {
+                    guestEmail: { equals: booking.guestEmail, mode: 'insensitive' },
+                    createdAt: { gte: new Date(now - 24 * 60 * 60 * 1000) },
+                },
+            }),
+            prismadb.bookingRequest.count({
+                where: { listingId: listing.id, createdAt: { gte: new Date(now - 60 * 60 * 1000) } },
+            }),
+        ]);
+        if (fromThisEmail >= MAX_REQUESTS_PER_EMAIL_PER_DAY || forThisListing >= MAX_REQUESTS_PER_LISTING_PER_HOUR) {
+            return NextResponse.json(
+                { error: 'Too many booking requests. Please try again later or contact us directly.' },
+                { status: 429 }
+            );
+        }
 
         // Reject dates that are already booked (website, imported or manual reservations)
         const clash = await prismadb.reservation.findFirst({

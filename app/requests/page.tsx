@@ -21,7 +21,7 @@ const RequestsPage = async () => {
         );
     }
 
-    const requests = await getBookingRequests({ hostId: currentUser.id });
+    const requests = await getBookingRequests({ hostId: currentUser.id, isAdmin: currentUser.isAdmin });
 
     if (requests.length === 0) {
         return (

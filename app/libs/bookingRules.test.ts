@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     BookingInput,
     DEFAULT_MIN_STAY,
+    toStayDate,
     escapeHtml,
     formatUkDate,
     overlappingReservations,
@@ -206,5 +207,25 @@ describe('formatUkDate', () => {
 
     it('shows the same day in winter', () => {
         expect(formatUkDate(new Date('2027-12-20T00:00:00Z'))).toMatch(/^Monday,? 20 December 2027$/);
+    });
+});
+
+describe('toStayDate', () => {
+    it('reads a calendar date as UTC midnight', () => {
+        expect(toStayDate('2027-06-11')?.toISOString()).toBe('2027-06-11T00:00:00.000Z');
+    });
+
+    it.each([
+        ['2027-06-10T22:00:00.000Z', 'Paris, summer'],
+        ['2027-06-10T23:00:00.000Z', 'London, summer'],
+        ['2027-06-11T04:00:00.000Z', 'New York, summer'],
+        ['2027-06-10T15:00:00.000Z', 'Tokyo'],
+    ])('rounds local midnight %s (%s) to the day the guest picked', (iso) => {
+        expect(toStayDate(iso)?.toISOString()).toBe('2027-06-11T00:00:00.000Z');
+    });
+
+    it('rejects nonsense', () => {
+        expect(toStayDate('not a date')).toBeNull();
+        expect(toStayDate('2027-13-45')).toBeNull();
     });
 });

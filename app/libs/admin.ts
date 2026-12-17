@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { NextResponse } from 'next/server';
 
 import getCurrentUser from '@/app/actions/getCurrentUser';
@@ -57,4 +58,12 @@ export async function requireStaff(): Promise<
     }
 
     return { user };
+}
+
+/**
+ * Prisma filter for the listings a user may manage: admins manage every
+ * listing (#27), anyone else only listings they own.
+ */
+export function manageableListingWhere(user: { id: string; isAdmin?: boolean }): Prisma.ListingWhereInput {
+    return user.isAdmin ? {} : { userId: user.id };
 }

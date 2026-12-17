@@ -23,6 +23,21 @@ export async function DELETE(
         throw new Error("Invalid reservation ID");
     }
 
+    // Website bookings made through a booking request must be cancelled from the
+    // Booking requests page, so the request, the guest email and the check-in
+    // email all stay in step.
+    const linkedRequest = await prisma.bookingRequest.findFirst({
+        where: { reservationId },
+        select: { id: true },
+    });
+
+    if (linkedRequest) {
+        return NextResponse.json(
+            { error: 'This booking came from a booking request. Cancel it on the Booking requests page so the guest is told.' },
+            { status: 409 }
+        );
+    }
+
     const reservation = await prisma.reservation.deleteMany({
         where: {
             id: reservationId,

@@ -1,14 +1,16 @@
 import prisma from '@/app/libs/prismadb';
 import { checkInEmailBlocker } from '@/app/libs/checkIn';
+import { manageableListingWhere } from '@/app/libs/admin';
 
 interface IParams {
     hostId: string;
+    isAdmin?: boolean;
 }
 
-// All booking requests for listings owned by this host, newest first
-export default async function getBookingRequests({ hostId }: IParams) {
+// Booking requests the user can manage (all of them for admins), newest first
+export default async function getBookingRequests({ hostId, isAdmin }: IParams) {
     const requests = await prisma.bookingRequest.findMany({
-        where: { listing: { userId: hostId } },
+        where: { listing: manageableListingWhere({ id: hostId, isAdmin }) },
         include: {
             listing: { select: { id: true, title: true, imageSrc: true } },
         },
