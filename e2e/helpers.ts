@@ -1,0 +1,44 @@
+import { expect, Page } from '@playwright/test';
+
+import { MOCK_RESEND_PORT } from './env';
+import type { SentEmail } from './mockResend';
+
+const mockUrl = `http://localhost:${MOCK_RESEND_PORT}/__emails`;
+
+export async function sentEmails(): Promise<SentEmail[]> {
+    const res = await fetch(mockUrl);
+    return res.json();
+}
+
+export async function clearEmails() {
+    await fetch(mockUrl, { method: 'DELETE' });
+}
+
+export async function emailTo(address: string, subjectPart: string): Promise<SentEmail> {
+    let found: SentEmail | undefined;
+    await expect
+        .poll(async () => {
+            found = (await sentEmails()).find((e) => e.to.includes(address) && e.subject.includes(subjectPart));
+            return !!found;
+        }, { message: `email to ${address} about "${subjectPart}"` })
+        .toBe(true);
+    return found!;
+}
+
+// Opens the user menu if it isn't already open
+export async function openUserMenu(page: Page) {
+    const open = page.getByText(/^(Log out|Log in)$/);
+    if (await open.first().isVisible()) return;
+    await page.getByAltText('User Avatar').first().click();
+    await expect(open.first()).toBeVisible();
+}
+
+export async function logIn(page: Page, user: { email: string; password: string }) {
+    await page.goto('/');
+    await openUserMenu(page);
+    await page.getByText('Log in', { exact: true }).click();
+    await page.locator('#email').fill(user.email);
+    await page.locator('#password').fill(user.password);
+    await page.getByRole('button', { name: 'Log In', exact: true }).click();
+    await expect(page.getByText('Logged in successfully!')).toBeVisible();
+}
