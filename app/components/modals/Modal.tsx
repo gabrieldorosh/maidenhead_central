@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { IoMdClose } from "react-icons/io";
 import Button from "../Button";
 
@@ -47,6 +47,24 @@ const Modal: React.FC<ModalProps> = ({
             onClose();
         }, 300); // 300ms is the duration of the modal transition
     }, [disabled, onClose])
+
+    // Move keyboard focus into the dialog when it opens (first field, else the
+    // dialog itself) and give it back to whatever opened it when it closes
+    const dialogRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (!isOpen) {
+            return;
+        }
+        const opener = document.activeElement as HTMLElement | null;
+        const dialog = dialogRef.current;
+        const first = dialog?.querySelector<HTMLElement>('input:not([disabled]), textarea:not([disabled]), select:not([disabled])');
+        (first ?? dialog)?.focus();
+        return () => {
+            if (opener && document.contains(opener)) {
+                opener.focus();
+            }
+        };
+    }, [isOpen]);
 
     // Close on Escape
     useEffect(() => {
@@ -107,6 +125,8 @@ const Modal: React.FC<ModalProps> = ({
                 "
             >
                 <div
+                    ref={dialogRef}
+                    tabIndex={-1}
                     role="dialog"
                     aria-modal="true"
                     aria-label={title}
