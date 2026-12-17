@@ -14,8 +14,7 @@ interface IParams {
 
 const ListingPage = async ({ params }: { params: IParams }) => { // This is a server component so cannot use hooks here
     const listing = await getListingById(params);
-    const reservations = await getReservations(params);
-    const currentUser = await getCurrentUser(); 
+    const currentUser = await getCurrentUser();
 
     // Hidden and archived listings are only visible to admins
     if (!listing || (!isPubliclyVisible(listing) && !currentUser?.isAdmin)) {
@@ -28,6 +27,8 @@ const ListingPage = async ({ params }: { params: IParams }) => { // This is a se
             </ClientOnly>
         )
     }
+
+    const reservations = await getReservations({ listingId: listing.id });
 
     return (
         <ClientOnly>
