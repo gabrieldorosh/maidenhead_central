@@ -43,7 +43,8 @@ const RegisterModal = () => {
             })
             .catch((error) => {
                 console.error(error);
-                toast.error("An error occurred. Please try again later.");
+                const message = axios.isAxiosError(error) ? error.response?.data?.error : null;
+                toast.error(message || "An error occurred. Please try again later.");
             })
             .finally(() => {
                 setIsLoading(false);

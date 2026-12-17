@@ -29,11 +29,17 @@ export const authOptions: AuthOptions = {
                     throw new Error("Missing credentials")
                 }
 
-                const user = await prisma.user.findUnique({
-                    where: { 
-                        email: credentials.email 
-                    }
-                })
+                // Exact match first; otherwise ignore case, but only when exactly
+                // one account matches (older accounts may have mixed-case emails)
+                const email = credentials.email.trim()
+                let user = await prisma.user.findUnique({ where: { email } })
+                if (!user) {
+                    const matches = await prisma.user.findMany({
+                        where: { email: { equals: email, mode: 'insensitive' } },
+                        take: 2,
+                    })
+                    user = matches.length === 1 ? matches[0] : null
+                }
 
                 // Check if the user exists
                 if (!user || !user?.hashedPassword) {
