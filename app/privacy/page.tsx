@@ -14,7 +14,7 @@ const PrivacyPage = () => (
     <LegalPage title="Privacy policy" updated="[date]">
         <Section title="Who we are">
             <p>
-                Maidenhead Central is run by [owner&apos;s full name or business name], [postal address]
+                Maidenhead Central (maidenheadcentral.com) is run by [owner&apos;s full name or business name], [postal address]
                 (&quot;we&quot;, &quot;us&quot;). We are the controller of the personal data described here.
                 Contact us about anything in this policy at [contact email].
             </p>
@@ -23,10 +23,11 @@ const PrivacyPage = () => (
         <Section title="What we collect">
             <List
                 items={[
-                    <><strong>Booking requests:</strong> your name, email address, phone number, number of guests, dates and any message you send.</>,
-                    <><strong>Bookings:</strong> payment status and booking reference. We do not collect or store card or bank details; you pay us by bank transfer from your own bank.</>,
+                    <><strong>Booking requests:</strong> your name, email address, phone number, number of guests, dates, any extras you choose and any message you send.</>,
+                    <><strong>Bookings:</strong> booking reference, amounts and payment status. We do not collect or store card or bank details; you pay us by bank transfer from your own bank. [If you pay by card, SumUp collects your card details directly.]</>,
+                    <><strong>Messages:</strong> anything you send us by email or through our contact form.</>,
                     <><strong>Accounts</strong> (hosts, staff and anyone who signs up): name, email address, password (stored only as a one-way hash) or the details your Google or GitHub sign-in shares with us (name, email, profile picture).</>,
-                    <><strong>Technical data:</strong> a sign-in cookie if you log in, and anonymous page-view statistics that do not use cookies or identify you.</>,
+                    <><strong>Technical data:</strong> a sign-in cookie if you log in, and anonymous page-view statistics (Vercel Web Analytics) that do not use cookies or identify you. We do not use advertising or tracking cookies, so we do not show a cookie banner.</>,
                 ]}
             />
         </Section>
@@ -40,6 +41,7 @@ const PrivacyPage = () => (
                 ]}
             />
             <p>We do not sell your data, use it for advertising, or send marketing emails.</p>
+            <p>[Some properties have a video doorbell or outdoor camera covering the entrance. It never records inside the property. Footage is kept for [X] days unless needed for an incident.]</p>
         </Section>
 
         <Section title="Who we share it with">
@@ -50,13 +52,17 @@ const PrivacyPage = () => (
                     'MongoDB Atlas (database)',
                     'Resend (sending emails)',
                     'Cloudinary (property photos)',
-                    '[Cleaning staff: only the dates a property needs cleaning, never your name or contact details]',
+                    'Google and GitHub (only if you choose to sign in with them)',
+                    '[SumUp (card payments, if you pay by card)]',
                 ]}
             />
             <p>
                 Some of these providers are based in, or use servers in, the United States. Where data leaves the UK
                 it is protected by the UK-US data bridge or the UK International Data Transfer Agreement or Addendum.
                 We may also share data if the law requires it.
+            </p>
+            <p>
+                Our cleaners see only which dates a property needs cleaning, never your name or contact details.
             </p>
             <p>
                 We keep our calendar in step with other booking sites (such as Airbnb) by exchanging which dates are
@@ -68,7 +74,7 @@ const PrivacyPage = () => (
             <List
                 items={[
                     'Booking records: 6 years after your stay, for tax purposes.',
-                    'Requests that did not lead to a stay: [12 months].',
+                    'Requests that did not lead to a stay, and enquiries: 12 months.',
                     'Accounts: until you ask us to delete yours.',
                 ]}
             />
