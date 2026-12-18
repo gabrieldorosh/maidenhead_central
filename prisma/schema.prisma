@@ -114,10 +114,29 @@ model Listing {
   reservations Reservation[]
   bookingRequests BookingRequest[]
   guestInfo ListingGuestInfo?
+  calendarFeeds ListingCalendarFeed[]
 }
 
 // Details sent to guests in the check-in email. Kept in its own model so
 // listing queries (which reach public pages) never include them.
+// Extra calendars to import from (#43), e.g. Booking.com or Vrbo, on top of
+// the main one in Listing.icsUrl. Reservations from a feed carry its id.
+model ListingCalendarFeed {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  listingId String @db.ObjectId
+  name String // e.g. "Booking.com"
+  url String // secret: contains the provider's token
+  lastSyncAt DateTime?
+  lastSyncSummary String?
+  lastSyncError String?
+  lastSyncErrorAt DateTime?
+  createdAt DateTime @default(now())
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId])
+}
+
 model ListingGuestInfo {
   id String @id @default(auto()) @map("_id") @db.ObjectId
   listingId String @unique @db.ObjectId
@@ -144,6 +163,8 @@ model Reservation {
   source String?
   // iCal event UID for calendar-synced reservations
   icalUid String?
+  // Synced from an extra feed (ListingCalendarFeed); missing for the main feed
+  feedId String? @db.ObjectId
 
   // Relations
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

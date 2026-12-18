@@ -24,7 +24,7 @@ vi.mock('./prismadb', () => ({
     },
 }));
 
-import calendarSync from './calendarSync';
+import calendarSync, { feedReservationWhere } from './calendarSync';
 
 const URL = 'https://www.airbnb.co.uk/calendar/ical/1.ics?s=abc';
 const LISTING = 'L'.padEnd(24, '0');
@@ -108,5 +108,30 @@ describe('calendarSync', () => {
     it('refuses feed URLs outside the allow-list', async () => {
         await expect(calendarSync({ icsUrl: 'https://evil.example/cal.ics', listingId: LISTING })).rejects.toThrow();
         expect(mocks.get).not.toHaveBeenCalled();
+    });
+
+    it('an extra feed only touches its own reservations and tags new ones', async () => {
+        const FEED = 'f'.repeat(24);
+        mocks.get.mockImplementation(async () => ({ data: feed([{ uid: 'b@booking', start: future(8), end: future(9) }]) }));
+        await calendarSync({ icsUrl: 'https://admin.booking.com/ical.html?t=x', listingId: LISTING, feedId: FEED });
+        expect(mocks.findMany.mock.calls[0][0].where).toMatchObject(feedReservationWhere(LISTING, FEED));
+        expect(mocks.createMany.mock.calls[0][0].data[0]).toMatchObject({ feedId: FEED, icalUid: 'b@booking' });
+    });
+
+    it('the main feed leaves extra feeds alone and adds no feedId', async () => {
+        mocks.get.mockImplementation(async () => ({ data: feed([{ uid: 'a', start: future(3), end: future(5) }]) }));
+        await calendarSync({ icsUrl: URL, listingId: LISTING });
+        expect(mocks.findMany.mock.calls[0][0].where).toMatchObject(feedReservationWhere(LISTING, null));
+        expect(mocks.createMany.mock.calls[0][0].data[0]).not.toHaveProperty('feedId');
+    });
+});
+
+describe('feedReservationWhere', () => {
+    it('scopes the main feed to reservations without a feedId, null or missing', () => {
+        expect(feedReservationWhere('L', null).AND).toContainEqual({ OR: [{ feedId: null }, { feedId: { isSet: false } }] });
+    });
+
+    it('scopes an extra feed to its own id', () => {
+        expect(feedReservationWhere('L', 'F').AND).toContainEqual({ feedId: 'F' });
     });
 });

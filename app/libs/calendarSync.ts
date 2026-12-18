@@ -11,12 +11,30 @@ export interface CalendarSyncOptions {
     icsUrl: string;
     listingId: string;
     forceResync?: boolean; // If true, delete all calendar reservations first
+    // An extra feed (#43). Each feed only adds, changes and removes its own
+    // reservations; without one, this is the listing's main feed.
+    feedId?: string | null;
+}
+
+// Synced reservations that belong to one feed of a listing
+export function feedReservationWhere(listingId: string, feedId?: string | null): Prisma.ReservationWhereInput {
+    return {
+        listingId,
+        AND: [
+            syncedReservationWhere,
+            feedId
+                ? { feedId }
+                // The main feed: no feedId (null, or missing on older reservations)
+                : { OR: [{ feedId: null }, { feedId: { isSet: false } }] },
+        ],
+    };
 }
 
 const PAST_WINDOW_DAYS = 30;
 
 export default async function calendarSync(options: CalendarSyncOptions) {
-    const { icsUrl, listingId, forceResync = false } = options;
+    const { icsUrl, listingId, forceResync = false, feedId = null } = options;
+    const scope = feedReservationWhere(listingId, feedId);
     assertAllowedIcsUrl(icsUrl);
 
     try {
@@ -48,11 +66,7 @@ export default async function calendarSync(options: CalendarSyncOptions) {
         // Synced reservations that overlap the feed's window. Includes stays
         // in progress, so they are matched instead of imported again.
         const existing = forceResync ? [] : await prisma.reservation.findMany({
-            where: {
-                listingId,
-                ...syncedReservationWhere,
-                endDate: { gte: windowStart },
-            },
+            where: { ...scope, endDate: { gte: windowStart } },
             select: { id: true, icalUid: true, startDate: true, endDate: true },
         });
 
@@ -63,9 +77,7 @@ export default async function calendarSync(options: CalendarSyncOptions) {
         const writes: Prisma.PrismaPromise<unknown>[] = [];
 
         if (forceResync) {
-            writes.push(prisma.reservation.deleteMany({
-                where: { listingId, ...syncedReservationWhere },
-            }));
+            writes.push(prisma.reservation.deleteMany({ where: scope }));
         }
 
         if (plan.create.length > 0) {
@@ -78,6 +90,7 @@ export default async function calendarSync(options: CalendarSyncOptions) {
                     totalPrice: 0,
                     source: RESERVATION_SOURCE.ICAL,
                     icalUid: event.uid,
+                    ...(feedId ? { feedId } : {}),
                 })),
             }));
         }

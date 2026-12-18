@@ -37,3 +37,22 @@ export async function recordSyncFailure(listingId: string, error: unknown, now =
     }
 }
 
+
+// The same, for an extra calendar feed (#43)
+export async function recordFeedSyncSuccess(feedId: string, counts: SyncCounts, now = new Date()) {
+    await prisma.listingCalendarFeed.update({
+        where: { id: feedId },
+        data: { lastSyncAt: now, lastSyncSummary: summariseSync(counts), lastSyncError: null, lastSyncErrorAt: null },
+    });
+}
+
+export async function recordFeedSyncFailure(feedId: string, error: unknown, now = new Date()) {
+    try {
+        await prisma.listingCalendarFeed.update({
+            where: { id: feedId },
+            data: { lastSyncError: syncErrorText(error), lastSyncErrorAt: now },
+        });
+    } catch (recordError) {
+        console.error(`Couldn't record sync failure for calendar feed ${feedId}:`, recordError);
+    }
+}
