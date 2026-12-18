@@ -83,6 +83,7 @@ const ListingClient: React.FC<ListingClientProps> = ({
                         title={listing.title}
                         imageSrc={listing.imageSrc}
                         images={listing.images ?? []}
+                        areaName={listing.areaName}
                         id={listing.id}
                         currentUser={currentUser}
                     />
@@ -94,6 +95,9 @@ const ListingClient: React.FC<ListingClientProps> = ({
                             roomCount={listing.roomCount}
                             guestCount={listing.guestCount}
                             bathroomCount={listing.bathroomCount}
+                            areaName={listing.areaName}
+                            areaLat={listing.areaLat}
+                            areaLng={listing.areaLng}
                         />
                         <div className="
                                 order-first

@@ -106,7 +106,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
                 <p className="text-sm text-slate-600">
                     {reservationDate || facts}
                 </p>
-                <p className="text-sm text-slate-600">{PROPERTY_AREA}</p>
+                <p className="text-sm text-slate-600">{data.areaName ?? PROPERTY_AREA}</p>
                 {!(reservation && isSyncedReservation(reservation)) && (
                     <p className="mt-2 text-[0.95rem] text-ink">
                         <span className="text-xl font-extrabold text-primary">£{price}</span>

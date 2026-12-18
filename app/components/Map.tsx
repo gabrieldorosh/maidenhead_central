@@ -1,7 +1,7 @@
 'use client';
 
 import L from 'leaflet';
-import { MapContainer, Marker, TileLayer } from 'react-leaflet';
+import { Circle, MapContainer, Marker, TileLayer } from 'react-leaflet';
 
 // Fix for broken marker icons
 import 'leaflet/dist/leaflet.css';
@@ -20,12 +20,15 @@ interface MapProps {
     center?: number[];
     zoomed?: boolean;
     zoom?: number;
+    // Approximate location: draw a circle of this many metres instead of a pin
+    radius?: number;
 }
 
 const Map: React.FC<MapProps> = ({ 
     center, // No default so that zoom is not set if center is not provided
     zoomed = false,
     zoom,
+    radius,
 }) => {
     return (
         <MapContainer
@@ -38,7 +41,15 @@ const Map: React.FC<MapProps> = ({
                 url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                 attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             />
-            {center && (
+            {center && radius && (
+                <Circle
+                    center={center as L.LatLngExpression}
+                    radius={radius}
+                    interactive={false}
+                    pathOptions={{ color: '#0047ab', weight: 2, fillColor: '#0047ab', fillOpacity: 0.15 }}
+                />
+            )}
+            {center && !radius && (
                 <Marker 
                     position={center as L.LatLngExpression}
                     icon={customIcon}

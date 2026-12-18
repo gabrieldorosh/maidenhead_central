@@ -106,7 +106,7 @@ const SearchModal = () => {
 
     // BODY CONTENT
     let bodyContent = (
-        <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-4">
             <Heading
                 title="Select your dates"
                 subtitle="Pick your check-in and check-out days."
@@ -149,6 +149,7 @@ const SearchModal = () => {
 
     return (
         <Modal
+            narrow
             isOpen={searchModal.isOpen}
             onClose={searchModal.onClose}
             onSubmit={onSubmit}

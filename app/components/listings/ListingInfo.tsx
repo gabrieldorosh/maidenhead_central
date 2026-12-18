@@ -17,12 +17,18 @@ interface ListingInfoProps {
     roomCount: number,
     bathroomCount: number,
     minStay: number,
+    areaName?: string | null,
+    areaLat?: number | null,
+    areaLng?: number | null,
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 const ListingInfo: React.FC<ListingInfoProps> = ({
     user,
+    areaName,
+    areaLat,
+    areaLng,
     description,
     guestCount,
     roomCount,
@@ -64,9 +70,11 @@ const ListingInfo: React.FC<ListingInfoProps> = ({
 
             <section aria-labelledby="where-heading">
                 <h2 id="where-heading" className="text-xl font-bold text-ink">Where you&apos;ll be</h2>
-                <p className="mt-1 text-slate-600">{PROPERTY_AREA}. The exact address comes in your check-in email on the morning you arrive.</p>
+                <p className="mt-1 text-slate-600">{areaName ?? PROPERTY_AREA}. The map shows the area roughly; the exact address comes in your check-in email on the morning you arrive.</p>
                 <div className="mt-3 overflow-hidden rounded-2xl border border-line">
-                    <Map center={PROPERTY_AREA_LATLNG} zoom={13} />
+                    {typeof areaLat === 'number' && typeof areaLng === 'number'
+                        ? <Map center={[areaLat, areaLng]} zoom={14} radius={600} />
+                        : <Map center={PROPERTY_AREA_LATLNG} zoom={13} radius={2500} />}
                 </div>
             </section>
         </div>
