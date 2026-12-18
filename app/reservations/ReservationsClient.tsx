@@ -2,7 +2,7 @@
 
 import { toast } from "react-hot-toast";
 import axios from "axios";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 // Types
@@ -14,15 +14,25 @@ import PageHeader from "../components/account/PageHeader";
 import StayRow, { stayDates } from "../components/account/StayRow";
 import Container from "../components/Container";
 import Modal from "../components/modals/Modal";
+import HostCalendar from "../components/account/HostCalendar";
 
 interface ReservationsClientProps {
     reservations: SafeReservation[];
+    // Homes for the calendar view, so homes with nothing booked still get a row
+    listings?: { id: string; title: string }[];
     currentUser?: SafeUser | null;
 }
 
 const ReservationsClient: React.FC<ReservationsClientProps> = ({
     reservations,
+    listings = [],
 }) => {
+    const [view, setView] = useState<'list' | 'calendar'>('list');
+    const calendarListings = useMemo(() => {
+        const all = new Map(listings.map((l) => [l.id, l]));
+        reservations.forEach((r) => { if (!all.has(r.listingId)) all.set(r.listingId, { id: r.listingId, title: r.listing.title }); });
+        return [...all.values()];
+    }, [listings, reservations]);
     const router = useRouter();
     const [deletingId, setDeletingId] = useState('');
     const [showConfirmModal, setShowConfirmModal] = useState(false);
@@ -114,9 +124,33 @@ const ReservationsClient: React.FC<ReservationsClientProps> = ({
             <PageHeader
                 title="Reservations"
                 subtitle="Every booked stay across your homes, from the website and from Airbnb."
+                actions={
+                    <div role="tablist" aria-label="View" className="flex gap-1 rounded-xl bg-band p-1">
+                        {(['list', 'calendar'] as const).map((value) => (
+                            <button
+                                key={value}
+                                type="button"
+                                role="tab"
+                                aria-selected={view === value}
+                                onClick={() => setView(value)}
+                                className={`min-h-[40px] rounded-lg px-4 text-sm font-semibold transition ${view === value ? 'bg-white text-primary shadow-sm' : 'text-slate-600 hover:text-ink'}`}
+                            >
+                                {value === 'list' ? 'List' : 'Calendar'}
+                            </button>
+                        ))}
+                    </div>
+                }
             />
-            {section('Upcoming', upcoming, true)}
-            {section('Past', past, false)}
+            {view === 'calendar' ? (
+                <HostCalendar listings={calendarListings} reservations={reservations} />
+            ) : reservations.length === 0 ? (
+                <p className="text-slate-600">No reservations yet. Accepted bookings and stays synced from Airbnb will appear here.</p>
+            ) : (
+                <>
+                    {section('Upcoming', upcoming, true)}
+                    {section('Past', past, false)}
+                </>
+            )}
 
             <Modal
                 isOpen={showConfirmModal}

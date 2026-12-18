@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isSyncedReservation, RESERVATION_SOURCE, syncedReservationWhere } from './reservationSource';
+import { isSyncedReservation, notSyncedReservationWhere, RESERVATION_SOURCE, reservationKind, syncedReservationWhere } from './reservationSource';
 
 describe('isSyncedReservation', () => {
     it('uses source when present', () => {
@@ -22,5 +22,31 @@ describe('isSyncedReservation', () => {
                 { source: null, totalPrice: 0 },
             ])
         );
+    });
+});
+
+describe('reservationKind', () => {
+    it('labels each kind of reservation', () => {
+        expect(reservationKind({ source: 'ical', totalPrice: 0 })).toBe('airbnb');
+        expect(reservationKind({ totalPrice: 0 })).toBe('airbnb');
+        expect(reservationKind({ source: 'website', totalPrice: 300 })).toBe('website');
+        expect(reservationKind({ totalPrice: 300 })).toBe('website');
+        expect(reservationKind({ source: 'manual', totalPrice: 0 })).toBe('manual');
+        expect(reservationKind({ source: 'blocked', totalPrice: 0 })).toBe('blocked');
+    });
+
+    it('never treats manual bookings or blocks as synced, even at £0', () => {
+        expect(isSyncedReservation({ source: 'manual', totalPrice: 0 })).toBe(false);
+        expect(isSyncedReservation({ source: 'blocked', totalPrice: 0 })).toBe(false);
+    });
+});
+
+describe('notSyncedReservationWhere', () => {
+    it('exports website, manual and blocked reservations, and old priced ones', () => {
+        expect(notSyncedReservationWhere.OR).toEqual([
+            { source: { in: ['website', 'manual', 'blocked'] } },
+            { source: { isSet: false }, totalPrice: { gt: 0 } },
+            { source: null, totalPrice: { gt: 0 } },
+        ]);
     });
 });

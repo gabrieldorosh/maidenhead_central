@@ -3,6 +3,7 @@ import ClientOnly from '../components/ClientOnly';
 
 import getCurrentUser from '../actions/getCurrentUser';
 import getReservations from '../actions/getReservations';
+import getListings from '../actions/getListings';
 import ReservationsClient from './ReservationsClient';
 
 const ReservationsPage = async () => {
@@ -21,10 +22,18 @@ const ReservationsPage = async () => {
     }
 
     const reservations = await getReservations({
-        authorId: currentUser.id
+        authorId: currentUser.id,
+        isAdmin: currentUser.isAdmin,
     });
 
-    if (reservations.length === 0) {
+    // Every home gets a calendar row, even with nothing booked (archived ones don't)
+    const listings = currentUser.isAdmin
+        ? (await getListings({}, { includeHidden: true }))
+            .filter((listing) => listing.visibility !== 'archived')
+            .map(({ id, title }) => ({ id, title }))
+        : [];
+
+    if (reservations.length === 0 && listings.length === 0) {
         return (
             <ClientOnly>
                 <EmptyState 
@@ -40,6 +49,7 @@ const ReservationsPage = async () => {
         <ClientOnly>
             <ReservationsClient
                 reservations={reservations}
+                listings={listings}
                 currentUser={currentUser}
             />
         </ClientOnly>

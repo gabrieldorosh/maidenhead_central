@@ -32,6 +32,9 @@ export type SafeReservation = Omit<
     listing: SafeListing;
 }
 
+// What a public page may know about a reservation
+export type BookedDates = Pick<SafeReservation, "startDate" | "endDate">;
+
 export type SearchQueryParams = {
     locationValue?: string;
     guestCount?: number;
@@ -45,9 +48,7 @@ export type SearchQueryParams = {
 export type ReservationQuery = {
     listingId?: string;
     userId?: string;
-    listing?: {
-        userId?: string;
-    };
+    listing?: Prisma.ListingWhereInput;
 }
 
 export type RangeFilter = {

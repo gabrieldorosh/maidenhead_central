@@ -91,6 +91,72 @@ test.describe('host management journey', () => {
         await expect(page.getByText('Most popular').first()).toBeVisible();
     });
 
+    test('host blocks dates and adds a direct booking (#46, #49)', async ({ page }) => {
+        // The 20th-23rd and 25th-27th of next month, clear of the guest's 10th-13th
+        const now = new Date();
+        const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+        const day = (d: number) => new Date(Date.UTC(next.getUTCFullYear(), next.getUTCMonth(), d)).toISOString().slice(0, 10);
+
+        await logIn(page, HOST);
+        await page.goto('/listings');
+        await page
+            .getByRole('article')
+            .filter({ hasText: 'Stonefield Park' })
+            .getByRole('button', { name: 'Manage Listing' })
+            .click();
+        await page.getByRole('link', { name: 'Block dates' }).click();
+
+        await page.getByLabel('First night').fill(day(20));
+        await page.getByLabel('Open again on').fill(day(23));
+        await page.getByLabel(/^Note/).fill('Boiler service');
+        await page.getByRole('button', { name: 'Block these dates' }).click();
+        await expect(page.getByText('Dates blocked')).toBeVisible();
+        await expect(page.getByText('Boiler service')).toBeVisible();
+
+        // Overlapping dates are refused
+        await page.getByLabel('First night').fill(day(22));
+        await page.getByLabel('Open again on').fill(day(24));
+        await page.getByRole('button', { name: 'Block these dates' }).click();
+        await expect(page.getByText(/already booked or blocked/)).toBeVisible();
+
+        await page.getByRole('radio', { name: 'Add a booking' }).click();
+        await page.getByLabel('Check-in', { exact: true }).fill(day(25));
+        await page.getByLabel('Check-out', { exact: true }).fill(day(27));
+        await page.getByLabel('Guest name').fill('Phone Guest');
+        await page.getByLabel(/^Total price/).fill('320');
+        await page.getByRole('button', { name: 'Add booking' }).click();
+        await expect(page.getByText('Booking added')).toBeVisible();
+
+        // Both show on Reservations with their labels
+        await page.goto('/reservations');
+        await expect(page.getByText('Blocked', { exact: true })).toBeVisible();
+        await expect(page.getByText('Booked directly')).toBeVisible();
+        await expect(page.getByText(/Phone Guest/)).toBeVisible();
+
+        // Calendar view (#48): next month shows both, on the Stonefield row
+        await page.getByRole('tab', { name: 'Calendar' }).click();
+        await page.getByRole('button', { name: 'Next month' }).click();
+        const stonefieldRow = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: /Stonefield Park/ }) });
+        await expect(stonefieldRow.getByText('Phone Guest', { exact: true }).first()).toBeVisible();
+        await expect(stonefieldRow.getByText('Blocked', { exact: true }).first()).toBeVisible();
+        await expect(stonefieldRow.getByRole('rowheader')).toContainText(/\d+ nights booked/);
+
+        // Guests can't pick those nights, and the public page doesn't leak the name or note
+        await page.goto('/');
+        await listingCards(page).getByRole('link').click();
+        const html = await page.content();
+        expect(html).not.toContain('Phone Guest');
+        expect(html).not.toContain('Boiler service');
+        await page.locator('button.rdrNextButton').click();
+        for (const n of [21, 22, 26]) {
+            const cell = page
+                .locator('button.rdrDay:not(.rdrDayPassive)')
+                .filter({ has: page.locator('span.rdrDayNumber', { hasText: new RegExp(`^${n}$`) }) })
+                .first();
+            await expect(cell).toHaveClass(/rdrDayDisabled/);
+        }
+    });
+
     test('non-admins cannot manage listings', async ({ page, request }) => {
         await logIn(page, STAFF_OUTSIDER);
         await openUserMenu(page);

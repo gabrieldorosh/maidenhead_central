@@ -1,5 +1,6 @@
 import prisma from '@/app/libs/prismadb';
 import { buildIcalFeed, isWellFormedExportToken } from '@/app/libs/icalExport';
+import { notSyncedReservationWhere } from '@/app/libs/reservationSource';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,9 +33,10 @@ export async function GET(
         where: {
             listingId: listing.id,
             endDate: { gte: since },
-            // Reservations imported from Airbnb and other feeds have
-            // totalPrice 0; exporting them back would echo their own dates.
-            totalPrice: { gt: 0 },
+            // Not reservations imported from Airbnb and other feeds:
+            // exporting them back would echo their own dates. Manual
+            // bookings and blocked dates are exported, even at £0.
+            ...notSyncedReservationWhere,
         },
         select: { id: true, startDate: true, endDate: true },
         orderBy: { startDate: 'asc' }
