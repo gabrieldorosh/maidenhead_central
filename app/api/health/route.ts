@@ -26,8 +26,18 @@ export async function GET() {
                 ],
             },
         });
+        // Extra calendars (#43) too
+        const staleFeeds = await prisma.listingCalendarFeed.count({
+            where: {
+                OR: [
+                    { lastSyncAt: null },
+                    { lastSyncAt: { isSet: false } },
+                    { lastSyncAt: { lt: staleBefore } },
+                ],
+            },
+        });
         checks.database = 'ok';
-        checks.calendarSync = stale === 0 ? 'ok' : 'failing';
+        checks.calendarSync = stale + staleFeeds === 0 ? 'ok' : 'failing';
     } catch (error) {
         console.error('Health check database error:', error);
         checks.database = 'failing';

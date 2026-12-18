@@ -16,6 +16,7 @@ import ListingVisibilityControl from "@/app/components/listings/ListingVisibilit
 import GuestInfoManager from "@/app/components/GuestInfoManager";
 import BlockedDatesManager from "@/app/components/BlockedDatesManager";
 import SyncStatusNote from "@/app/components/SyncStatusNote";
+import CalendarFeedsManager from "@/app/components/CalendarFeedsManager";
 import Input from "@/app/components/inputs/Input";
 import PhotoManager from "@/app/components/listings/PhotoManager";
 import { visibilityOf } from "@/app/libs/listingVisibility";
@@ -196,6 +197,9 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                                 currentIcsUrl={currentIcsUrl || ''}
                                 onUpdate={setCurrentIcsUrl}
                             />
+                            <div className="mt-6 border-t border-line pt-5">
+                                <CalendarFeedsManager listingId={listing.id} />
+                            </div>
                         </div>
                         <IcalExportManager
                             listingId={listing.id}
