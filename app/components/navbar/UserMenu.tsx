@@ -58,6 +58,8 @@ const UserMenu: React.FC<UserMenuProps> = ({ currentUser }) => {
                 aria-controls="user-menu"
                 className="
                     oam__trigger
+                    col-start-3
+                    justify-self-end
                     flex
                     min-h-[44px]
                     items-center

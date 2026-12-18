@@ -8,7 +8,9 @@ import { toast } from "react-hot-toast";
 import { CldUploadWidget, CloudinaryUploadWidgetResults } from "next-cloudinary";
 
 // The upload widget throws without a Cloudinary cloud name (e.g. in tests).
-const UPLOADS_CONFIGURED = Boolean(process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME);
+const UPLOADS_CONFIGURED = Boolean(
+    process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME && process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET
+);
 import { TbPhotoPlus } from "react-icons/tb";
 
 interface PhotoManagerProps {

@@ -46,7 +46,7 @@ const LogInModal = () => {
             setIsLoading(false);
 
             if (callback?.ok) {
-                toast.success("Signed in successfully.");
+                toast.success("You're logged in.");
                 router.refresh();
                 logInModal.onClose();
             }
@@ -69,7 +69,7 @@ const LogInModal = () => {
         <div className="flex flex-col gap-4">
             <Heading 
                 title="Welcome back"
-                subtitle="Sign in to manage your stays, bookings, and saved homes."
+                subtitle="Log in to see your trips and saved homes."
             />
             <Input 
                 id="email"
@@ -149,8 +149,8 @@ const LogInModal = () => {
         <Modal
             disabled={isLoading}
             isOpen={logInModal.isOpen}
-            title="Sign In"
-            actionLabel="Sign In"
+            title="Log in"
+            actionLabel="Log in"
             onClose={logInModal.onClose}
             onSubmit={handleSubmit(onSubmit)}
             body={bodyContent}

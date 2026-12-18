@@ -42,12 +42,12 @@ const RegisterModal = () => {
                 registerModal.onClose();
                 if (response.data?.verificationSent) {
                     toast.success(
-                        `Account created. We've emailed a link to ${data.email}; click it to confirm your email, then sign in.`,
+                        `Account created. We've emailed a link to ${data.email}; open it to confirm your email, then log in.`,
                         { duration: 10000 }
                     );
                 } else {
                     toast.error(
-                        "Account created, but we couldn't send the confirmation email. Sign in to get a new link.",
+                        "Account created, but we couldn't send the confirmation email. Log in to get a new link.",
                         { duration: 10000 }
                     );
                     logInModal.onOpen();
@@ -72,7 +72,7 @@ const RegisterModal = () => {
         <div className="flex flex-col gap-4">
             <Heading 
                 title="Welcome to Maidenhead Central"
-                subtitle="Create your account to request bookings and manage your trips."
+                subtitle="Save homes you like and keep track of your trips."
             />
             <Input 
                 id="name"
@@ -163,8 +163,8 @@ const RegisterModal = () => {
         <Modal
             disabled={isLoading}
             isOpen={registerModal.isOpen}
-            title="Create Account"
-            actionLabel="Create Account"
+            title="Create account"
+            actionLabel="Create account"
             onClose={registerModal.onClose}
             onSubmit={handleSubmit(onSubmit)}
             body={bodyContent}

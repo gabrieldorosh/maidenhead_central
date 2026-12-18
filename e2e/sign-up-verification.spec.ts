@@ -12,7 +12,7 @@ async function submitLogIn(page: import('@playwright/test').Page) {
     await page.getByRole('button', { name: 'Log in', exact: true }).click();
     await page.locator('#email').fill(NEW_USER.email);
     await page.locator('#password').fill(NEW_USER.password);
-    await page.getByRole('dialog').getByRole('button', { name: 'Sign In', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Log in', exact: true }).click();
 }
 
 test('a new account must confirm its email before signing in', async ({ page }) => {
@@ -22,7 +22,7 @@ test('a new account must confirm its email before signing in', async ({ page }) 
     await page.locator('#name').fill(NEW_USER.name);
     await page.locator('#email').fill(NEW_USER.email);
     await page.locator('#password').fill(NEW_USER.password);
-    await page.getByRole('dialog').getByRole('button', { name: 'Create Account', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Create account', exact: true }).click();
     await expect(page.getByText(/emailed a link to vera@example.test/)).toBeVisible();
 
     await emailTo(NEW_USER.email, 'Confirm your email');
@@ -30,7 +30,7 @@ test('a new account must confirm its email before signing in', async ({ page }) 
     // Signing in before confirming is refused
     await submitLogIn(page);
     await expect(page.getByText('Please confirm your email first.', { exact: false })).toBeVisible();
-    await expect(page.getByText('Signed in successfully.')).not.toBeVisible();
+    await expect(page.getByText("You're logged in.")).not.toBeVisible();
 
     // Use the newest link (signing in may have sent a fresh one)
     const latest = (await sentEmails())
@@ -46,5 +46,5 @@ test('a new account must confirm its email before signing in', async ({ page }) 
     await expect(page.getByRole('heading', { name: "This link doesn't work" })).toBeVisible();
 
     await submitLogIn(page);
-    await expect(page.getByText('Signed in successfully.')).toBeVisible();
+    await expect(page.getByText("You're logged in.")).toBeVisible();
 });
