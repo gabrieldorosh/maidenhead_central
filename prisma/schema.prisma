@@ -188,6 +188,7 @@ model BookingRequest {
   hostReminderSentAt DateTime?
   // Check-in email (#59)
   checkInEmailSentAt DateTime?
+  receiptSentAt DateTime? // payment receipt emailed to the guest (#60), once
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

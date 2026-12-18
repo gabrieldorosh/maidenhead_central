@@ -32,6 +32,11 @@ test.describe('host management journey', () => {
         await expect(page.getByText('Marked as paid')).toBeVisible();
         await expect(page.getByText(/^Paid/)).toBeVisible();
 
+        // Guest gets a receipt (#60), and the panel says so
+        const receipt = await emailTo(GUEST_EMAIL, 'Payment received');
+        expect(receipt.html).toContain('Keep this email as your receipt');
+        await expect(page.getByText(/^Receipt sent/)).toBeVisible();
+
         await page.getByRole('button', { name: 'Generate' }).click();
         await expect(page.getByText(/Door code set to \d{4}/)).toBeVisible();
 

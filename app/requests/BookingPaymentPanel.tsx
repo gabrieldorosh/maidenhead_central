@@ -51,6 +51,8 @@ const BookingPaymentPanel: React.FC<BookingPaymentPanelProps> = ({ request }) =>
         try {
             const { data } = await axios.patch(`/api/booking-requests/${request.id}/payment`, { paid: !paid });
             toast.success(paid ? 'Marked as not paid' : 'Marked as paid');
+            if (data.receiptSent) toast.success('Receipt emailed to the guest');
+            if (data.receiptFailed) toast.error("Couldn't email the receipt. Mark it unpaid and paid again to retry.");
             if (data.checkInEmailSent) toast.success('Check-in email sent to the guest');
         } catch (error) {
             toast.error(errorMessage(error, 'Could not update payment'));
@@ -107,6 +109,9 @@ const BookingPaymentPanel: React.FC<BookingPaymentPanelProps> = ({ request }) =>
                 )}
                 {request.paymentReference && (
                     <div className="text-slate-600">Ref <span className="font-mono">{request.paymentReference}</span></div>
+                )}
+                {paid && request.receiptSentAt && (
+                    <div className="text-slate-600">Receipt sent {format(new Date(request.receiptSentAt), 'd MMM')}</div>
                 )}
                 <button onClick={togglePaid} disabled={busy} className={`${buttonClass} mt-2`}>
                     {paid ? 'Mark as not paid' : 'Mark as paid'}
