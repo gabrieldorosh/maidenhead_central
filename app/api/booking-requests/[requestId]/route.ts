@@ -169,6 +169,10 @@ export async function PATCH(
                     totalPrice: updated.totalPrice,
                     status: updated.status as 'ACCEPTED' | 'DECLINED' | 'CANCELLED',
                     hostMessage: updated.hostMessage,
+                    // Cancelling a paid booking: tell the guest what they paid (#60)
+                    paidAmount: updated.status === 'CANCELLED' && updated.paymentStatus === PAYMENT_STATUS.PAID
+                        ? updated.totalPrice
+                        : null,
                     payment: updated.status === 'ACCEPTED' && updated.paymentReference
                         ? {
                             reference: updated.paymentReference,

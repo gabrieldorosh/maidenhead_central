@@ -29,6 +29,7 @@ export default async function getBookingRequests({ hostId, isAdmin }: IParams) {
         doorCodeSetAt: request.doorCodeSetAt?.toISOString() || null,
         hostReminderSentAt: request.hostReminderSentAt?.toISOString() || null,
         checkInEmailSentAt: request.checkInEmailSentAt?.toISOString() || null,
+        receiptSentAt: request.receiptSentAt?.toISOString() || null,
         startDate: request.startDate.toISOString(),
         endDate: request.endDate.toISOString(),
         createdAt: request.createdAt.toISOString(),

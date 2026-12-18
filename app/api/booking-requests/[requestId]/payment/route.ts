@@ -4,11 +4,13 @@ import prisma from '@/app/libs/prismadb';
 import { requireHostRequest } from '@/app/libs/hostBookingRequest';
 import { PAYMENT_STATUS } from '@/app/libs/payments';
 import { sendCheckInEmailIfDue } from '@/app/libs/checkInEmail';
+import { sendPaymentReceipt } from '@/app/libs/paymentReceipt';
 
 /**
  * Host marks a bank transfer as received (or undoes it).
  * Body: { paid: boolean }
- * If it's already check-in day, the guest's check-in email goes out now.
+ * Marking it paid emails the guest a receipt (once per booking, #60), and if
+ * it's already check-in day, the guest's check-in email goes out now.
  */
 export async function PATCH(
     httpRequest: Request,
@@ -33,7 +35,13 @@ export async function PATCH(
         select: { paymentStatus: true, paidAt: true },
     });
 
+    const receipt = body.paid ? await sendPaymentReceipt(request.id) : null;
     const checkIn = body.paid ? await sendCheckInEmailIfDue(request.id) : null;
 
-    return NextResponse.json({ ...updated, checkInEmailSent: checkIn?.sent ?? false });
+    return NextResponse.json({
+        ...updated,
+        receiptSent: receipt?.sent ?? false,
+        receiptFailed: receipt?.sent === false && receipt.reason === 'email-failed',
+        checkInEmailSent: checkIn?.sent ?? false,
+    });
 }

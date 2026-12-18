@@ -415,6 +415,9 @@ interface BookingDecisionEmailProps {
   totalPrice: number;
   status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED';
   hostMessage?: string | null;
+  // On a cancellation after the guest paid (#60): what they paid. The refund
+  // itself is arranged by the host until a cancellation policy is set (#57).
+  paidAmount?: number | null;
   // Bank transfer details, included when a request is accepted (#53)
   payment?: {
     reference: string;
@@ -454,6 +457,7 @@ export function createBookingDecisionEmail({
   status,
   hostMessage,
   payment,
+  paidAmount,
 }: BookingDecisionEmailProps): string {
   const copy = decisionCopy[status];
   const row = (label: string, value: string) => `
@@ -491,6 +495,12 @@ export function createBookingDecisionEmail({
                 </td>
             </tr>` : ''}
             ${payment ? paymentBlock(payment, totalPrice) : ''}
+            ${status === 'CANCELLED' && paidAmount ? `
+            <tr>
+                <td style="padding: 0 40px 24px;">
+                    <div style="padding: 16px 20px; border: 1px solid #e3e8f1; border-radius: 12px; font-size: 15px; color: #2b3550;"><strong>About your payment:</strong> you paid £${paidAmount} for this booking. The host will contact you about your refund. Reply to this email if you have any questions.</div>
+                </td>
+            </tr>` : ''}
             <tr>
                 <td style="padding: 0 40px 40px;">
                     <div style="padding: 20px 24px; background: #f3f7fd; border: 1px solid #e3e8f1; border-radius: 14px;">
@@ -714,6 +724,81 @@ export function createVerifyEmailEmail({ name, verifyUrl, expiresInHours }: Veri
                     This link works for ${expiresInHours} hours. If the button doesn't work, copy this link into your browser:<br>
                     <a href="${url}" style="color: #5b6475; word-break: break-all;">${url}</a><br><br>
                     If you didn't create an account, you can ignore this email.
+                </td>
+            </tr>
+        </table>
+    </body>
+    </html>
+  `;
+}
+
+interface PaymentReceiptEmailProps {
+  guestName: string;
+  listingTitle: string;
+  checkInDate: string;
+  checkOutDate: string;
+  nights: number;
+  guestCount: number;
+  amount: number;
+  reference?: string | null;
+  paidOn: string;
+}
+
+// Sent to the guest when the host marks their bank transfer as received (#60).
+export function createPaymentReceiptEmail({
+  guestName,
+  listingTitle,
+  checkInDate,
+  checkOutDate,
+  nights,
+  guestCount,
+  amount,
+  reference,
+  paidOn,
+}: PaymentReceiptEmailProps): string {
+  const rows = [
+    detailRow('Amount received', `£${amount}`),
+    detailRow('Received on', escapeHtml(paidOn)),
+    reference ? detailRow('Booking reference', escapeHtml(reference)) : '',
+    detailRow('Property', escapeHtml(listingTitle)),
+    detailRow('Check-in', escapeHtml(checkInDate)),
+    detailRow('Check-out', escapeHtml(checkOutDate)),
+    detailRow('Nights', String(nights)),
+    detailRow('Guests', String(guestCount)),
+  ].join('');
+
+  return `
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Payment received</title>
+    </head>
+    <body style="margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #0d1b3a;">
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 600px; margin: 0 auto;">
+            <tr>
+                <td style="padding: 40px 40px 24px; text-align: center;">
+                    <img src="https://maidenhead-central.vercel.app/images/logo.png" alt="Maidenhead Central" width="150" style="display: block; border: 0; margin: 0 auto; max-width: 100%; height: auto;">
+                </td>
+            </tr>
+            <tr>
+                <td style="padding: 0 40px 24px;">
+                    <h1 style="margin: 0 0 12px 0; font-size: 26px; font-weight: 800; line-height: 1.25; color: #0d1b3a; letter-spacing: -0.02em;">Payment received: your booking is confirmed</h1>
+                    <p style="margin: 0 0 8px 0; font-size: 16px;">Hi ${escapeHtml(guestName)},</p>
+                    <p style="margin: 0; font-size: 16px; color: #2b3550;">Thank you, we have received your payment. Keep this email as your receipt. On the morning of check-in we will email your door code and arrival details.</p>
+                </td>
+            </tr>
+            <tr>
+                <td style="padding: 0 40px 24px;">
+                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="border-top: 1px solid #e3e8f1;">
+                        ${rows}
+                    </table>
+                </td>
+            </tr>
+            <tr>
+                <td style="padding: 0 40px 40px; font-size: 14px; color: #5b6475;">
+                    Reply to this email if anything about your booking needs to change.
                 </td>
             </tr>
         </table>
