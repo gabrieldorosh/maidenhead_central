@@ -25,7 +25,25 @@ const DiscountsManager: React.FC<DiscountsManagerProps> = ({ listingId, discount
     const router = useRouter();
     const [discounts, setDiscounts] = useState<ListingDiscount[]>(initial);
     const [form, setForm] = useState(emptyForm);
+    const [editingId, setEditingId] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
+
+    const startEdit = (discount: ListingDiscount) => {
+        setEditingId(discount.id);
+        setForm({
+            label: discount.label,
+            kind: discount.percent ? 'percent' : 'amount',
+            value: String(discount.percent ?? discount.amount ?? ''),
+            minNights: discount.minNights ? String(discount.minNights) : '',
+            startDate: discount.startDate ?? '',
+            endDate: discount.endDate ?? '',
+        });
+        document.getElementById(`discount-form-${listingId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+    const cancelEdit = () => {
+        setEditingId(null);
+        setForm(emptyForm);
+    };
 
     const update = (field: keyof typeof emptyForm) =>
         (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
@@ -51,6 +69,7 @@ const DiscountsManager: React.FC<DiscountsManagerProps> = ({ listingId, discount
     const add = async (event: React.FormEvent) => {
         event.preventDefault();
         const discount = {
+            ...(editingId ? { id: editingId } : {}),
             label: form.label,
             percent: form.kind === 'percent' ? form.value : null,
             amount: form.kind === 'amount' ? form.value : null,
@@ -58,7 +77,8 @@ const DiscountsManager: React.FC<DiscountsManagerProps> = ({ listingId, discount
             startDate: form.startDate,
             endDate: form.endDate,
         };
-        if (await save([...discounts, discount], 'Discount added')) setForm(emptyForm);
+        const next = editingId ? discounts.map((d) => (d.id === editingId ? discount : d)) : [...discounts, discount];
+        if (await save(next, editingId ? 'Discount updated' : 'Discount added')) cancelEdit();
     };
 
     return (
@@ -73,21 +93,33 @@ const DiscountsManager: React.FC<DiscountsManagerProps> = ({ listingId, discount
                                 <p className="font-semibold text-ink">{discount.label}</p>
                                 <p className="text-sm text-slate-600">{describeDiscount(discount)}</p>
                             </div>
-                            <button
-                                type="button"
-                                disabled={saving}
-                                onClick={() => save(discounts.filter((d) => d.id !== discount.id), 'Discount removed')}
-                                className="min-h-[44px] rounded-lg px-3 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
-                            >
-                                Remove
-                            </button>
+                            <div className="flex shrink-0 gap-1">
+                                <button
+                                    type="button"
+                                    disabled={saving}
+                                    onClick={() => startEdit(discount)}
+                                    aria-label={`Edit ${discount.label}`}
+                                    className="min-h-[44px] rounded-lg px-3 text-sm font-semibold text-primary hover:bg-band disabled:opacity-50"
+                                >
+                                    Edit
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={saving}
+                                    onClick={() => save(discounts.filter((d) => d.id !== discount.id), 'Discount removed').then((ok) => ok && editingId === discount.id && cancelEdit())}
+                                    aria-label={`Remove ${discount.label}`}
+                                    className="min-h-[44px] rounded-lg px-3 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                                >
+                                    Remove
+                                </button>
+                            </div>
                         </li>
                     ))}
                 </ul>
             )}
 
-            <form onSubmit={add} className="mt-5 flex flex-col gap-4" aria-label="Add a discount">
-                <h3 className="font-bold text-ink">Add a discount</h3>
+            <form id={`discount-form-${listingId}`} onSubmit={add} className="mt-5 flex flex-col gap-4" aria-label={editingId ? 'Edit discount' : 'Add a discount'}>
+                <h3 className="font-bold text-ink">{editingId ? `Edit "${discounts.find((d) => d.id === editingId)?.label ?? ''}"` : 'Add a discount'}</h3>
                 <label className="block text-sm">
                     <span className="mb-1.5 block font-semibold text-ink">Name guests see</span>
                     <input required maxLength={40} value={form.label} onChange={update('label')} placeholder="e.g. Week-long stay" disabled={saving} className={inputClass} />
@@ -119,8 +151,9 @@ const DiscountsManager: React.FC<DiscountsManagerProps> = ({ listingId, discount
                         <input type="date" value={form.endDate} onChange={update('endDate')} disabled={saving} className={inputClass} />
                     </label>
                 </div>
-                <div>
-                    <Button small type="submit" label={saving ? 'Saving...' : 'Add discount'} disabled={saving} />
+                <div className="flex gap-2">
+                    <Button small type="submit" label={saving ? 'Saving...' : editingId ? 'Save discount' : 'Add discount'} disabled={saving} />
+                    {editingId && <Button small outline label="Cancel" onClick={cancelEdit} disabled={saving} />}
                 </div>
             </form>
         </div>

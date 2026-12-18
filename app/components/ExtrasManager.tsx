@@ -22,7 +22,18 @@ const ExtrasManager: React.FC<ExtrasManagerProps> = ({ listingId, extras: initia
     const router = useRouter();
     const [extras, setExtras] = useState<ListingExtra[]>(initial);
     const [form, setForm] = useState(emptyForm);
+    const [editingId, setEditingId] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
+
+    const startEdit = (extra: ListingExtra) => {
+        setEditingId(extra.id);
+        setForm({ name: extra.name, price: String(extra.price), per: extra.per === 'night' ? 'night' : 'stay' });
+        document.getElementById(`extra-form-${listingId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+    const cancelEdit = () => {
+        setEditingId(null);
+        setForm(emptyForm);
+    };
 
     const update = (field: keyof typeof emptyForm) =>
         (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
@@ -47,7 +58,8 @@ const ExtrasManager: React.FC<ExtrasManagerProps> = ({ listingId, extras: initia
 
     const add = async (event: React.FormEvent) => {
         event.preventDefault();
-        if (await save([...extras, form], 'Extra added')) setForm(emptyForm);
+        const next = editingId ? extras.map((e) => (e.id === editingId ? { ...form, id: editingId } : e)) : [...extras, form];
+        if (await save(next, editingId ? 'Extra updated' : 'Extra added')) cancelEdit();
     };
 
     return (
@@ -62,21 +74,33 @@ const ExtrasManager: React.FC<ExtrasManagerProps> = ({ listingId, extras: initia
                                 <p className="font-semibold text-ink">{extra.name}</p>
                                 <p className="text-sm text-slate-600">{extraPriceLabel(extra, formatPounds)}</p>
                             </div>
-                            <button
-                                type="button"
-                                disabled={saving}
-                                onClick={() => save(extras.filter((e) => e.id !== extra.id), 'Extra removed')}
-                                className="min-h-[44px] rounded-lg px-3 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
-                            >
-                                Remove
-                            </button>
+                            <div className="flex shrink-0 gap-1">
+                                <button
+                                    type="button"
+                                    disabled={saving}
+                                    onClick={() => startEdit(extra)}
+                                    aria-label={`Edit ${extra.name}`}
+                                    className="min-h-[44px] rounded-lg px-3 text-sm font-semibold text-primary hover:bg-band disabled:opacity-50"
+                                >
+                                    Edit
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={saving}
+                                    onClick={() => save(extras.filter((e) => e.id !== extra.id), 'Extra removed').then((ok) => ok && editingId === extra.id && cancelEdit())}
+                                    aria-label={`Remove ${extra.name}`}
+                                    className="min-h-[44px] rounded-lg px-3 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                                >
+                                    Remove
+                                </button>
+                            </div>
                         </li>
                     ))}
                 </ul>
             )}
 
-            <form onSubmit={add} className="mt-5 flex flex-col gap-4" aria-label="Add an extra">
-                <h3 className="font-bold text-ink">Add an extra</h3>
+            <form id={`extra-form-${listingId}`} onSubmit={add} className="mt-5 flex flex-col gap-4" aria-label={editingId ? 'Edit extra' : 'Add an extra'}>
+                <h3 className="font-bold text-ink">{editingId ? `Edit "${extras.find((e) => e.id === editingId)?.name ?? ''}"` : 'Add an extra'}</h3>
                 <div className="grid gap-4 sm:grid-cols-3">
                     <label className="block text-sm">
                         <span className="mb-1.5 block font-semibold text-ink">Name</span>
@@ -94,8 +118,9 @@ const ExtrasManager: React.FC<ExtrasManagerProps> = ({ listingId, extras: initia
                         </select>
                     </label>
                 </div>
-                <div>
-                    <Button small type="submit" label={saving ? 'Saving...' : 'Add extra'} disabled={saving} />
+                <div className="flex gap-2">
+                    <Button small type="submit" label={saving ? 'Saving...' : editingId ? 'Save extra' : 'Add extra'} disabled={saving} />
+                    {editingId && <Button small outline label="Cancel" onClick={cancelEdit} disabled={saving} />}
                 </div>
             </form>
         </div>

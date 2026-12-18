@@ -97,18 +97,32 @@ test.describe('host management journey', () => {
         // A host discount: 10% off stays of 2+ nights
         const addDiscount = page.getByRole('form', { name: 'Add a discount' });
         await addDiscount.getByLabel('Name guests see').fill('Test offer');
-        await addDiscount.getByLabel('Percentage', { exact: true }).fill('10');
+        await addDiscount.getByLabel('Percentage', { exact: true }).fill('5');
         await addDiscount.getByLabel(/Minimum nights/).fill('2');
         await addDiscount.getByRole('button', { name: 'Add discount' }).click();
         await expect(page.getByText('Discount added')).toBeVisible();
+        await expect(page.getByRole('list', { name: 'Discounts' })).toContainText('5% off, stays of 2+ nights');
+
+        // Discounts can be edited in place
+        await page.getByRole('button', { name: 'Edit Test offer' }).click();
+        const editDiscount = page.getByRole('form', { name: 'Edit discount' });
+        await expect(editDiscount.getByLabel('Name guests see')).toHaveValue('Test offer');
+        await editDiscount.getByLabel('Percentage', { exact: true }).fill('10');
+        await editDiscount.getByRole('button', { name: 'Save discount' }).click();
+        await expect(page.getByText('Discount updated')).toBeVisible();
         await expect(page.getByRole('list', { name: 'Discounts' })).toContainText('10% off, stays of 2+ nights');
 
         // An extra guests can tick
         const addExtra = page.getByRole('form', { name: 'Add an extra' });
         await addExtra.getByLabel('Name').fill('Cot');
-        await addExtra.getByLabel('Price (£)').fill('15');
+        await addExtra.getByLabel('Price (£)').fill('12');
         await addExtra.getByRole('button', { name: 'Add extra' }).click();
         await expect(page.getByText('Extra added')).toBeVisible();
+        await page.getByRole('button', { name: 'Edit Cot' }).click();
+        const editExtra = page.getByRole('form', { name: 'Edit extra' });
+        await editExtra.getByLabel('Price (£)').fill('15');
+        await editExtra.getByRole('button', { name: 'Save extra' }).click();
+        await expect(page.getByText('Extra updated')).toBeVisible();
         await expect(page.getByRole('list', { name: 'Extras' })).toContainText('£15 per stay');
 
         // Hide it, check it leaves the homepage, then publish again
