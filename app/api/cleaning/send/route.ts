@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
-import { Resend } from 'resend';
+import { createMailer } from '@/app/libs/mailer';
 
 import prisma from '@/app/libs/prismadb';
 import { requireAdmin } from '@/app/libs/admin';
 import { getTurnovers, withAssignments } from '@/app/libs/cleaningSchedule.server';
 import { createCleanerAllocationEmail } from '@/app/libs/cleanerEmails';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const resend = createMailer();
 const OBJECT_ID = /^[a-f0-9]{24}$/i;
 const MAX_DAYS = 120;
 const siteUrl = () => (process.env.NEXTAUTH_URL || 'https://maidenhead-central.vercel.app').replace(/\/$/, '');

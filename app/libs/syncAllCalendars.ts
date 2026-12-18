@@ -1,3 +1,4 @@
+import { DEMO_SYNC_OFF_MESSAGE, isDemoMode } from '@/app/libs/demo';
 import prisma from '@/app/libs/prismadb';
 import calendarSync from '@/app/libs/calendarSync';
 import { describeError, sendAlert } from '@/app/libs/alerts';
@@ -25,6 +26,10 @@ interface SyncResult {
 
 // Syncs every listing's main calendar and every extra feed (#43), one at a time
 export default async function syncAllCalendars() {
+    if (isDemoMode()) {
+        return { message: DEMO_SYNC_OFF_MESSAGE, results: [] as SyncResult[], synced: 0, failed: 0 };
+    }
+
     const [listings, feeds] = await Promise.all([
         prisma.listing.findMany({
             where: { icsUrl: { not: null } },

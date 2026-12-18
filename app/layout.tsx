@@ -13,6 +13,8 @@ import RentModal from "./components/modals/RentModal";
 import SearchModal from "./components/modals/SearchModal";
 import Container from "./components/Container";
 import AccountFrame from "./components/account/AccountFrame";
+import DemoBanner from "./components/demo/DemoBanner";
+import { isDemoMode } from "./libs/demo";
 
 import ToasterProvider from "./providers/ToasterProvider";
 import getCurrentUser from "./actions/getCurrentUser";
@@ -34,6 +36,8 @@ export const metadata: Metadata = {
     template: "%s | Maidenhead Central",
   },
   description: siteDescription,
+  // The demo copy (#88) stays out of search results
+  ...(isDemoMode() ? { robots: { index: false, follow: false } } : {}),
   openGraph: {
     title: "Maidenhead Central",
     description: siteDescription,
@@ -76,6 +80,7 @@ export default async function RootLayout({
         </ClientOnly>
         <Navbar currentUser={currentUser} />
         <main className="site-shell flex flex-1 flex-col pt-[69px]">
+          <DemoBanner isAdmin={Boolean(currentUser?.isAdmin)} signedInEmail={currentUser?.email} />
           <div className="flex-1">
             <AccountFrame currentUser={currentUser}>
               {children}

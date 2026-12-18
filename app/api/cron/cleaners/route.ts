@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { Resend } from 'resend';
+import { createMailer } from '@/app/libs/mailer';
 
 import prisma from '@/app/libs/prismadb';
 import { getTurnovers, withAssignments } from '@/app/libs/cleaningSchedule.server';
@@ -8,7 +8,7 @@ import { createCleanerScheduleEmail } from '@/app/libs/cleanerEmails';
 
 export const dynamic = 'force-dynamic';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const resend = createMailer();
 
 // Vercel Cron calls this daily (see vercel.json). Each cleaner gets an email
 // when cleans allocated to them are added, cancelled or the next arrival

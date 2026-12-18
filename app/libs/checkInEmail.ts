@@ -1,5 +1,5 @@
 import { getNotificationEmails } from './notificationEmails.server';
-import { Resend } from 'resend';
+import { createMailer } from '@/app/libs/mailer';
 
 import prisma from './prismadb';
 import { formatUkDate } from './bookingRules';
@@ -8,7 +8,7 @@ import { decryptDoorCode } from './doorCode';
 import { createCheckInEmail, createHostLockboxReminderEmail } from './emailTemplates';
 import { isPaid } from './payments';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const resend = createMailer();
 
 const from = () => `${process.env.EMAIL_FROM_NAME} <${process.env.EMAIL_FROM_ADDRESS}>`;
 const siteUrl = () => (process.env.NEXTAUTH_URL || 'https://maidenhead-central.vercel.app').replace(/\/$/, '');

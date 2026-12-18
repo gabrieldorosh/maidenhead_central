@@ -1,13 +1,13 @@
 import { getNotificationEmails } from '@/app/libs/notificationEmails.server';
 import { NextRequest, NextResponse } from 'next/server';
-import { Resend } from 'resend';
+import { createMailer } from '@/app/libs/mailer';
 import prismadb from '@/app/libs/prismadb';
 import { createBookingDecisionEmail, createBookingRequestEmail } from '@/app/libs/emailTemplates';
 import { formatUkDate, overlappingReservations, validateBooking } from '@/app/libs/bookingRules';
 import { isPubliclyVisible } from '@/app/libs/listingVisibility';
 import { hasAcceptedTerms, TERMS_VERSION } from '@/app/libs/terms';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const resend = createMailer();
 
 const MAX_REQUESTS_PER_EMAIL_PER_DAY = 3;
 const MAX_REQUESTS_PER_LISTING_PER_HOUR = 20;

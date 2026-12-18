@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import prisma from './prismadb';
 import * as ical from 'node-ical';
 import { assertAllowedIcsUrl } from './icsUrl';
+import { DEMO_SYNC_OFF_MESSAGE, isDemoMode } from './demo';
 
 import { extractFeedEvents, planSync } from './calendarSyncPlan';
 import { RESERVATION_SOURCE, syncedReservationWhere } from './reservationSource';
@@ -33,6 +34,9 @@ export function feedReservationWhere(listingId: string, feedId?: string | null):
 const PAST_WINDOW_DAYS = 30;
 
 export default async function calendarSync(options: CalendarSyncOptions) {
+    // The demo never fetches real Airbnb calendars (#88)
+    if (isDemoMode()) throw new Error(DEMO_SYNC_OFF_MESSAGE);
+
     const { icsUrl, listingId, forceResync = false, feedId = null } = options;
     const scope = feedReservationWhere(listingId, feedId);
     assertAllowedIcsUrl(icsUrl);

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { Resend } from 'resend';
+import { createMailer } from '@/app/libs/mailer';
 import { BookingRequestStatus, Prisma } from '@prisma/client';
 
 import prisma from '@/app/libs/prismadb';
@@ -10,7 +10,7 @@ import { computePaymentDueAt, generatePaymentReference, referencePropertyCode, g
 import { RESERVATION_SOURCE } from '@/app/libs/reservationSource';
 import { manageableListingWhere } from '@/app/libs/admin';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const resend = createMailer();
 
 interface IParams {
     requestId?: string;

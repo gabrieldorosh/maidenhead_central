@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { Resend } from 'resend';
+import { createMailer } from '@/app/libs/mailer';
 
 import prisma from './prismadb';
 import { createVerifyEmailEmail } from './emailTemplates';
@@ -65,7 +65,7 @@ export async function sendVerificationEmail(
     const token = await createVerificationToken(user.id, now);
 
     try {
-        const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({
+        const { error } = await createMailer().emails.send({
             from: from(),
             to: [user.email],
             subject: 'Confirm your email - Maidenhead Central',

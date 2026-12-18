@@ -11,6 +11,10 @@
     {
       "path": "/api/cron/cleaners",
       "schedule": "0 17 * * *"
+    },
+    {
+      "path": "/api/demo/reset",
+      "schedule": "0 3 * * *"
     }
   ]
 }

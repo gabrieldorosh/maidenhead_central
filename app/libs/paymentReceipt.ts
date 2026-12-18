@@ -1,11 +1,11 @@
-import { Resend } from 'resend';
+import { createMailer } from '@/app/libs/mailer';
 
 import prisma from './prismadb';
 import { formatUkDate } from './bookingRules';
 import { createPaymentReceiptEmail } from './emailTemplates';
 import { isPaid } from './payments';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const resend = createMailer();
 
 export type ReceiptResult =
     | { sent: true }

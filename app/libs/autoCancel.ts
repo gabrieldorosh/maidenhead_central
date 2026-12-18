@@ -1,13 +1,13 @@
 import { getNotificationEmails } from './notificationEmails.server';
 import { formatPounds } from './money';
-import { Resend } from 'resend';
+import { createMailer } from '@/app/libs/mailer';
 
 import prisma from './prismadb';
 import { escapeHtml, formatUkDate } from './bookingRules';
 import { createBookingDecisionEmail } from './emailTemplates';
 import { isPaymentOverdue, PAYMENT_STATUS } from './payments';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const resend = createMailer();
 const from = () => `${process.env.EMAIL_FROM_NAME} <${process.env.EMAIL_FROM_ADDRESS}>`;
 
 /**

@@ -1,4 +1,4 @@
-import { Resend } from 'resend';
+import { createMailer } from '@/app/libs/mailer';
 
 // Error alerts by email (#69). Sent to ALERT_EMAILS (comma-separated), or
 // ADMIN_EMAILS if that isn't set. Never throws: a failed alert must not
@@ -44,7 +44,7 @@ export async function sendAlert(subject: string, details: string[] = []): Promis
     if (to.length === 0 || !process.env.RESEND_API_KEY) return false;
 
     try {
-        const resend = new Resend(process.env.RESEND_API_KEY);
+        const resend = createMailer();
         const { error } = await resend.emails.send({
             from: `${process.env.EMAIL_FROM_NAME || 'Maidenhead Central'} <${process.env.EMAIL_FROM_ADDRESS}>`,
             to,

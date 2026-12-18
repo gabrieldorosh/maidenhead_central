@@ -1,4 +1,5 @@
 import prisma from '@/app/libs/prismadb';
+import { isDemoMode } from '@/app/libs/demo';
 import { buildIcalFeed, isWellFormedExportToken } from '@/app/libs/icalExport';
 import { notSyncedReservationWhere } from '@/app/libs/reservationSource';
 
@@ -12,6 +13,11 @@ export async function GET(
     _request: Request,
     { params }: { params: Promise<{ file?: string }> }
 ) {
+    // The demo never feeds its sample bookings to Airbnb (#88)
+    if (isDemoMode()) {
+        return new Response('Not found', { status: 404 });
+    }
+
     const token = ((await params).file || '').replace(/\.ics$/, '');
 
     if (!isWellFormedExportToken(token)) {

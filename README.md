@@ -26,6 +26,10 @@ Currently in active development.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for branches, pull requests, checks and releases.
 
+## Demo site
+
+A separate demo copy with sample data that never sends emails: see [docs/demo.md](docs/demo.md).
+
 ## Tech Stack
 
 - **Frontend:** Next.js 13, React 18, TypeScript, TailwindCSS

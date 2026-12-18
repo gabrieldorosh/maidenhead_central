@@ -293,3 +293,20 @@ model BookingRequest {
 
   @@index([listingId, status])
 }
+
+// Demo site only (DEMO_MODE=true): emails the site would have sent, shown at
+// /demo/emails instead of being delivered. Empty on the live site.
+model DemoEmail {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  from String
+  to String[]
+  cc String[]
+  bcc String[]
+  replyTo String[]
+  subject String
+  html String?
+  text String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
