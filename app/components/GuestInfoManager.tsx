@@ -14,6 +14,8 @@ type Info = {
     houseRules: string;
     wifiName: string;
     wifiPassword: string;
+    checkoutNotes: string;
+    thankYouNote: string;
 };
 
 const empty: Info = {
@@ -24,6 +26,8 @@ const empty: Info = {
     houseRules: '',
     wifiName: '',
     wifiPassword: '',
+    checkoutNotes: '',
+    thankYouNote: '',
 };
 
 const inputClass = 'w-full min-h-[48px] rounded-xl border border-line bg-white px-4 py-3 text-base outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-70';
@@ -76,8 +80,10 @@ const GuestInfoManager: React.FC<GuestInfoManagerProps> = ({ listingId }) => {
             <div>
                 <h2 className="mb-1 text-xl font-bold text-ink">Check-in details</h2>
                 <p className="text-sm text-slate-600">
-                    The address, times, directions and house rules go to guests with their payment receipt. The Wi-Fi
-                    details go with the door code 30 minutes before check-in. The address is never shown on the website.
+                    The address, times, directions and house rules go to guests with their payment receipt, and again
+                    8 days before check-in. The Wi-Fi details go with the door code 30 minutes before check-in. Guests
+                    also get a check-out reminder the evening before and a thank-you afterwards. The address is never
+                    shown on the website.
                 </p>
             </div>
 
@@ -128,6 +134,31 @@ const GuestInfoManager: React.FC<GuestInfoManagerProps> = ({ listingId }) => {
                     value={info.houseRules}
                     onChange={update('houseRules')}
                     placeholder={'No pets\nNo smoking, including vaping\nQuiet hours 23:00 to 07:00'}
+                    disabled={disabled}
+                    className={inputClass}
+                />
+            </label>
+
+            <label className="block text-sm">
+                <span className="mb-1.5 block font-semibold text-ink">Before you leave</span>
+                <span className="mb-1.5 block text-slate-600">Emailed the evening before check-out, with the check-out time.</span>
+                <textarea
+                    rows={4}
+                    value={info.checkoutNotes}
+                    onChange={update('checkoutNotes')}
+                    placeholder={'Please leave the house tidy, the fridge empty and the ovens cleaned.\nLate check-out may be possible at £20 an hour: just ask.'}
+                    disabled={disabled}
+                    className={inputClass}
+                />
+            </label>
+
+            <label className="block text-sm">
+                <span className="mb-1.5 block font-semibold text-ink">Thank-you note</span>
+                <span className="mb-1.5 block text-slate-600">Added to the thank-you email after check-out (optional).</span>
+                <textarea
+                    rows={3}
+                    value={info.thankYouNote}
+                    onChange={update('thankYouNote')}
                     disabled={disabled}
                     className={inputClass}
                 />

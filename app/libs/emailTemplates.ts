@@ -919,3 +919,126 @@ export function createPaymentReceiptEmail({
     </html>
   `;
 }
+
+// ---- Emails around a stay: 8 days before, evening before check-out, after check-out ----
+
+function textSection(title: string, text: string | null | undefined): string {
+  if (!text) return '';
+  return `
+            <tr>
+                <td style="padding: 0 40px 24px;">
+                    <h2 style="margin: 0 0 8px 0; font-size: 18px;">${escapeHtml(title)}</h2>
+                    <div style="font-size: 15px; color: #2b3550; white-space: pre-line;">${escapeHtml(text)}</div>
+                </td>
+            </tr>`;
+}
+
+function guestEmailShell(title: string, heading: string, intro: string, body: string, footer: string): string {
+  return `
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>${escapeHtml(title)}</title>
+    </head>
+    <body style="margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #0d1b3a;">
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 600px; margin: 0 auto;">
+            <tr>
+                <td style="padding: 40px 40px 24px; text-align: center;">
+                    <img src="${emailLogoUrl()}" alt="Maidenhead Central" width="150" style="display: block; border: 0; margin: 0 auto; max-width: 100%; height: auto;">
+                </td>
+            </tr>
+            <tr>
+                <td style="padding: 0 40px 24px;">
+                    <h1 style="margin: 0 0 12px 0; font-size: 26px; font-weight: 800; line-height: 1.25; color: #0d1b3a; letter-spacing: -0.02em;">${escapeHtml(heading)}</h1>
+                    <p style="margin: 0; font-size: 16px; color: #2b3550;">${intro}</p>
+                </td>
+            </tr>
+            ${body}
+            <tr>
+                <td style="padding: 0 40px 40px; font-size: 14px; color: #5b6475;">${footer}</td>
+            </tr>
+        </table>
+    </body>
+    </html>
+  `;
+}
+
+function bookDirectBlock(siteUrl: string, discountPercent: number): string {
+  const url = escapeHtml(siteUrl);
+  return `
+            <tr>
+                <td style="padding: 0 40px 24px;">
+                    <div style="padding: 20px; background: #f3f7fd; border-radius: 12px;">
+                        <div style="font-size: 17px; font-weight: 700; margin-bottom: 4px;">Stay with us again</div>
+                        <div style="font-size: 15px; color: #2b3550;">Book direct on our website for ${discountPercent}% off every stay. We have homes of different sizes around Maidenhead, and friends and family are very welcome.</div>
+                        <a href="${url}" style="display: inline-block; margin-top: 12px; padding: 12px 22px; background: #0047AB; color: #ffffff; text-decoration: none; border-radius: 10px; font-size: 15px; font-weight: 600;">See our homes</a>
+                    </div>
+                </td>
+            </tr>`;
+}
+
+interface StayEmailBase {
+  guestName: string;
+  listingTitle: string;
+  checkInDate: string;
+  checkOutDate: string;
+  reference?: string | null;
+}
+
+export function createPreArrivalEmail({
+  guestName, listingTitle, checkInDate, checkOutDate, reference, info,
+}: StayEmailBase & {
+  info: { address?: string | null; checkInTime?: string | null; checkOutTime?: string | null; arrivalInstructions?: string | null; houseRules?: string | null } | null;
+}): string {
+  const rows = [
+    info?.address ? detailRow('Address', escapeHtml(info.address).replace(/\n/g, '<br>')) : '',
+    detailRow('Check-in', `${escapeHtml(checkInDate)}${info?.checkInTime ? ` from ${escapeHtml(info.checkInTime)}` : ''}`),
+    detailRow('Check-out', `${escapeHtml(checkOutDate)}${info?.checkOutTime ? ` by ${escapeHtml(info.checkOutTime)}` : ''}`),
+    reference ? detailRow('Booking reference', escapeHtml(reference)) : '',
+  ].join('');
+  const body = `
+            <tr>
+                <td style="padding: 0 40px 24px;">
+                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="border-top: 1px solid #e3e8f1;">${rows}</table>
+                </td>
+            </tr>
+            ${textSection('Getting there and arriving', info?.arrivalInstructions)}
+            ${textSection('House rules', info?.houseRules)}`;
+  return guestEmailShell(
+    'Your stay is almost here',
+    "It's almost time!",
+    `Hi ${escapeHtml(guestName)}, your stay at ${escapeHtml(listingTitle)} is coming up. Here is everything you need to plan your arrival. We'll email your door code and the Wi-Fi details 30 minutes before check-in.`,
+    body,
+    'Reply to this email if you have any questions before you arrive.'
+  );
+}
+
+export function createCheckoutReminderEmail({
+  guestName, listingTitle, checkOutDate, checkOutTime, checkoutNotes, siteUrl, discountPercent,
+}: Omit<StayEmailBase, 'checkInDate' | 'reference'> & {
+  checkOutTime?: string | null; checkoutNotes?: string | null; siteUrl: string; discountPercent: number;
+}): string {
+  return guestEmailShell(
+    'Check-out tomorrow',
+    'Check-out is tomorrow',
+    `Hi ${escapeHtml(guestName)}, we hope you're enjoying ${escapeHtml(listingTitle)}. Check-out is tomorrow, ${escapeHtml(checkOutDate)}, by <strong>${escapeHtml(checkOutTime || DEFAULT_CHECK_OUT)}</strong>. If you're leaving earlier, it helps us to know.`,
+    `${textSection('Before you leave', checkoutNotes)}${bookDirectBlock(siteUrl, discountPercent)}`,
+    'Reply to this email if you need anything before you go.'
+  );
+}
+
+export function createThankYouEmail({
+  guestName, listingTitle, thankYouNote, siteUrl, discountPercent,
+}: Pick<StayEmailBase, 'guestName' | 'listingTitle'> & { thankYouNote?: string | null; siteUrl: string; discountPercent: number }): string {
+  return guestEmailShell(
+    'Thank you for staying',
+    'Thank you for staying with us',
+    `Hi ${escapeHtml(guestName)}, thank you for choosing ${escapeHtml(listingTitle)}. We're a small family business and we hope you had a wonderful stay.`,
+    `${thankYouNote ? textSection('A note from us', thankYouNote) : ''}${bookDirectBlock(siteUrl, discountPercent)}`,
+    "If anything wasn't right, reply to this email and tell us. We fix things as soon as we know about them."
+  );
+}
+
+const DEFAULT_CHECK_OUT = '10:00';

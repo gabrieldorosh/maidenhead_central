@@ -13,6 +13,8 @@ const FIELDS = {
     houseRules: 5000,
     wifiName: 100,
     wifiPassword: 100,
+    checkoutNotes: 3000,
+    thankYouNote: 3000,
 } as const;
 
 type Field = keyof typeof FIELDS;

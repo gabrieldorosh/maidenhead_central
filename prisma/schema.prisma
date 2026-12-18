@@ -238,6 +238,8 @@ model ListingGuestInfo {
   houseRules String? // shown on the listing page and in the check-in email
   wifiName String?
   wifiPassword String?
+  checkoutNotes String? // in the reminder the evening before check-out
+  thankYouNote String? // in the thank-you email after check-out
   updatedAt DateTime @updatedAt
 
   listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
@@ -314,6 +316,9 @@ model BookingRequest {
   hostReminderSentAt DateTime?
   // Check-in email (#59)
   checkInEmailSentAt DateTime?
+  preArrivalSentAt DateTime? // "almost time" email, 8 days before check-in
+  checkoutReminderSentAt DateTime? // evening before check-out
+  thankYouSentAt DateTime? // after check-out
   receiptSentAt DateTime? // payment receipt emailed to the guest (#60), once
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
