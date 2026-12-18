@@ -70,7 +70,10 @@ const ListingPage = async ({ params }: { params: Promise<IParams> }) => {
         )
     }
 
-    const reservations = await getReservations({ listingId: listing.id });
+    // Only the dates go to the browser: this page is public, and reservations
+    // hold prices, and for manual bookings a guest name and note.
+    const reservations = (await getReservations({ listingId: listing.id }))
+        .map(({ startDate, endDate }) => ({ startDate, endDate }));
 
     return (
         <>

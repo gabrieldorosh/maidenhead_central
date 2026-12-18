@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { PublicUser, SafeListing, SafeReservation, SafeUser } from "@/app/types";
+import { PublicUser, SafeListing, BookedDates, SafeUser } from "@/app/types";
 import Container from "@/app/components/Container";
 import ListingHead from "@/app/components/listings/ListingHead";
 import ListingInfo from "@/app/components/listings/ListingInfo";
@@ -20,7 +20,8 @@ const initialDateRange = {
 }
 
 interface ListingClientProps {
-    reservations?: SafeReservation[];
+    // Only the dates: this page is public, so no prices, guests or notes
+    reservations?: BookedDates[];
     listing: SafeListing & {
         user: PublicUser;
     };
@@ -39,7 +40,7 @@ const ListingClient: React.FC<ListingClientProps> = ({
     const disabledDates = useMemo(() => {
         let dates: Date[] = [];
 
-        reservations.forEach((reservation: SafeReservation) => {
+        reservations.forEach((reservation) => {
             const range = eachDayOfInterval({
                 start: toCalendarDay(reservation.startDate),
                 end: toCalendarDay(reservation.endDate),
