@@ -3,57 +3,51 @@
 @tailwind utilities;
 
 :root {
-    --mc-ink: #1f2d36;
-    --mc-ink-soft: #4e616d;
-    --mc-bg: #f5f1e8;
-    --mc-bg-muted: #ece4d6;
+    /* Direction D: royal blue from the logo on white, pale-blue bands */
+    --mc-ink: #0d1b3a;
+    --mc-ink-soft: #55607a;
+    --mc-bg: #ffffff;
+    --mc-band: #f3f7fd;
     --mc-card: #ffffff;
-    --mc-line: #d8d1c2;
-    --mc-primary: #1f5a66;
-    --mc-primary-deep: #174750;
-    --mc-accent: #9d6a3c;
-    --mc-moss: #5f7158;
+    --mc-line: #e3e8f1;
+    --mc-primary: #0047ab;
+    --mc-primary-deep: #00367f;
+    --mc-gold: #f2b33d;
 }
 
 html,
 body,
 :root {
     height: 100%;
-    background-color: #f2ebdc;
+    background-color: #ffffff;
 }
 
 body {
     position: relative;
-    font-family: var(--font-body), "Manrope", sans-serif;
+    font-family: var(--font-body), "Plus Jakarta Sans", system-ui, sans-serif;
     color: var(--mc-ink);
-    background-color: #f2ebdc;
-    background-image:
-        radial-gradient(1400px 520px at 12% -16%, rgba(157, 106, 60, 0.14), transparent 70%),
-        radial-gradient(1300px 540px at 90% -18%, rgba(31, 90, 102, 0.16), transparent 72%),
-        linear-gradient(180deg, #f8f5ee 0%, #f2ebdc 100%);
-    background-repeat: no-repeat;
-    background-size: 100% auto;
-    background-position: center top;
-    background-attachment: scroll;
+    background-color: #ffffff;
 }
 
-.font-body {
-    font-family: var(--font-body), "Manrope", sans-serif;
+.font-body,
+.font-display {
+    font-family: var(--font-body), "Plus Jakarta Sans", system-ui, sans-serif;
 }
 
 .font-display {
-    font-family: var(--font-display), "Cormorant Garamond", serif;
+    font-weight: 800;
+    letter-spacing: -0.025em;
 }
 
 ::-webkit-scrollbar {
-    width: 14px;
-    background-color: #f3ecdf;
+    width: 12px;
+    background-color: #f3f7fd;
 }
 
 ::-webkit-scrollbar-thumb {
-    background-color: #c4baa7;
+    background-color: #c5d0e3;
     border-radius: 9999px;
-    border: 3px solid #f3ecdf;
+    border: 3px solid #f3f7fd;
 }
 
 ::-webkit-scrollbar-button {
@@ -65,38 +59,41 @@ body {
 }
 
 .surface-card {
-    border: 1px solid rgba(216, 209, 194, 0.8);
-    background: rgba(255, 255, 255, 0.9);
-    border-radius: 1.5rem;
-    box-shadow: 0 20px 40px -32px rgba(26, 45, 55, 0.6);
-    backdrop-filter: blur(6px);
+    border: 1px solid var(--mc-line);
+    background: #ffffff;
+    border-radius: 1.25rem;
+    box-shadow: 0 18px 40px -34px rgba(0, 40, 110, 0.45);
 }
 
 .surface-soft {
-    border: 1px solid rgba(232, 224, 208, 0.9);
-    background: rgba(255, 255, 255, 0.7);
-    border-radius: 1.25rem;
+    border: 1px solid var(--mc-line);
+    background: #ffffff;
+    border-radius: 1rem;
 }
 
 .section-title {
-    font-family: var(--font-display), "Cormorant Garamond", serif;
-    letter-spacing: 0.01em;
+    font-family: var(--font-body), "Plus Jakarta Sans", system-ui, sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.025em;
     color: var(--mc-ink);
 }
 
 .property-title {
-    font-family: var(--font-body), "Manrope", sans-serif;
+    font-family: var(--font-body), "Plus Jakarta Sans", system-ui, sans-serif;
     font-variant-numeric: lining-nums;
-    font-feature-settings: "lnum" 1;
     letter-spacing: -0.01em;
 }
 
+/* Small label above a value (sentence case, not spaced capitals) */
 .eyebrow {
-    font-size: 0.72rem;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    font-weight: 700;
-    color: #5b6b75;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--mc-ink-soft);
+}
+
+:focus-visible {
+    outline: 3px solid #7fb2ff;
+    outline-offset: 2px;
 }
 
 .leaflet-bottom,
@@ -116,7 +113,7 @@ body {
 }
 
 .rdrDateDisplayWrapper {
-    background: #f5eee1 !important;
+    background: #f3f7fd !important;
 }
 
 .rdrDayToday .rdrDayNumber span:after {
@@ -124,37 +121,37 @@ body {
 }
 
 .rdrWeekDay {
-    color: #5f6b70 !important;
+    color: #55607a !important;
 }
 
 .rdrDayPassive .rdrDayNumber span {
-    color: #9f9a8f !important;
+    color: #9aa5bb !important;
 }
 
 .rdrDayNumber span {
-    color: #2f3f49 !important;
+    color: #0d1b3a !important;
 }
 
 /* Past and booked days: must override the dark day colour above */
 .rdrDayDisabled {
-    background: #f1ede6 !important;
+    background: #f1f3f7 !important;
     cursor: not-allowed !important;
 }
 
-/* #6f695e keeps 4.5:1 contrast on the disabled background; the strike-through marks it as unavailable */
+/* #5b6475 keeps 4.5:1 contrast on the disabled background; the strike-through marks it as unavailable */
 .rdrDayDisabled .rdrDayNumber span {
-    color: #6f695e !important;
+    color: #5b6475 !important;
     text-decoration: line-through;
 }
 
 .rdrSelected,
 .rdrStartEdge,
 .rdrEndEdge {
-    background: #3f6e79 !important;
+    background: #0047ab !important;
 }
 
 .rdrInRange {
-    background: #8fb3bc !important;
+    background: #dbe7fa !important;
 }
 
 .rdrDay:not(.rdrDayPassive) .rdrStartEdge ~ .rdrDayNumber span,
@@ -164,25 +161,26 @@ body {
 }
 
 .rdrDay:not(.rdrDayPassive) .rdrInRange ~ .rdrDayNumber span {
-    color: #213f48 !important;
-}
-
-.home-hero-shell {
-    background:
-        radial-gradient(circle at 18% 22%, rgba(31, 90, 102, 0.2), transparent 45%),
-        radial-gradient(circle at 90% 78%, rgba(157, 106, 60, 0.16), transparent 42%),
-        linear-gradient(128deg, rgba(255, 252, 246, 0.92), rgba(255, 255, 255, 0.98));
+    color: #0d1b3a !important;
 }
 
 .home-fade-up {
     opacity: 0;
-    transform: translateY(14px);
-    animation: homeFadeUp 680ms cubic-bezier(0.2, 0.65, 0.2, 1) forwards;
+    transform: translateY(10px);
+    animation: homeFadeUp 520ms cubic-bezier(0.2, 0.65, 0.2, 1) forwards;
 }
 
 @keyframes homeFadeUp {
     to {
         opacity: 1;
         transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home-fade-up {
+        animation: none;
+        opacity: 1;
+        transform: none;
     }
 }

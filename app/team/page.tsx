@@ -12,7 +12,7 @@ const TeamPage = async () => {
     if (!currentUser?.isAdmin) {
         return (
             <ClientOnly>
-                <EmptyState title="Unauthorized" subtitle="Only admins can manage the team." />
+                <EmptyState title="You don't have access to this page" subtitle="Only admins can manage the team." />
             </ClientOnly>
         );
     }

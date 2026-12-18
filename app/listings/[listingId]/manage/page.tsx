@@ -16,8 +16,9 @@ const ListingManagePage = async ({ params }: { params: Promise<IParams> }) => {
         return (
             <ClientOnly>
                 <EmptyState 
-                    title="Unauthorized"
-                    subtitle="You need to be logged in to manage listings."
+                    title="Log in to see this page"
+                    subtitle="This page is part of your account."
+                    showLogin
                 />
             </ClientOnly>
         );
@@ -28,7 +29,7 @@ const ListingManagePage = async ({ params }: { params: Promise<IParams> }) => {
             <ClientOnly>
                 <EmptyState 
                     title="Listing not found"
-                    subtitle="The listing you are looking for does not exist."
+                    subtitle="This home may have been removed, or the link is wrong."
                 />
             </ClientOnly>
         );
@@ -38,7 +39,7 @@ const ListingManagePage = async ({ params }: { params: Promise<IParams> }) => {
         return (
             <ClientOnly>
                 <EmptyState 
-                    title="Unauthorized"
+                    title="You don't have access to this page"
                     subtitle="Only admins can manage listings."
                 />
             </ClientOnly>

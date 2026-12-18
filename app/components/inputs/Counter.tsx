@@ -85,14 +85,14 @@ const Counter: React.FC<CounterProps> = ({
                         h-10
                         rounded-full
                         border
-                        border-[#cabfab]
+                        border-[#e3e8f1]
                         flex
                         items-center
                         justify-center
                         text-slate-600
                         transition
                         select-none
-                        ${value === 1 ? '' : 'cursor-pointer hover:bg-[#f6eee0]'}
+                        ${value === 1 ? '' : 'cursor-pointer hover:bg-[#f3f7fd]'}
                     `}
                     style={{ opacity: value === 1 ? 0.5 : 1 }}
                 >
@@ -127,14 +127,14 @@ const Counter: React.FC<CounterProps> = ({
                         h-10
                         rounded-full
                         border
-                        border-[#cabfab]
+                        border-[#e3e8f1]
                         flex
                         items-center
                         justify-center
                         text-slate-600
                         transition
                         select-none
-                        ${value >= max ? '' : 'cursor-pointer hover:bg-[#f6eee0]'}
+                        ${value >= max ? '' : 'cursor-pointer hover:bg-[#f3f7fd]'}
                     `}
                     style={{ opacity: value >= max ? 0.5 : 1 }}
                 >

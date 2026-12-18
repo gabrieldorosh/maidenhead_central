@@ -1,7 +1,6 @@
 'use client';
 
-import { FieldErrors, FieldValues, UseFormRegister } from "react-hook-form";
-import { BiPound } from "react-icons/bi";
+import { FieldErrors, FieldValues, RegisterOptions, UseFormRegister } from "react-hook-form";
 
 interface InputProps {
     id: string;
@@ -10,10 +9,17 @@ interface InputProps {
     disabled?: boolean;
     formatPrice?: boolean;
     required?: boolean;
+    // Extra checks (pattern, minLength...) with messages that say how to fix the problem
+    rules?: RegisterOptions;
+    // Shown under the label before anything goes wrong, e.g. "At least 8 characters"
+    hint?: string;
+    autoComplete?: string;
     register: UseFormRegister<FieldValues>;
     errors: FieldErrors;
 }
 
+// Label above the field, hint under the label, and an error under the field
+// that says what to fix (ui-patterns: labels-above-inputs, errors-explain-fix).
 const Input: React.FC<InputProps> = ({
     id,
     label,
@@ -21,72 +27,65 @@ const Input: React.FC<InputProps> = ({
     disabled,
     formatPrice,
     required,
+    rules,
+    hint,
+    autoComplete,
     register,
     errors
 }) => {
+    const error = errors[id];
+    const message = typeof error?.message === 'string' && error.message
+        ? error.message
+        : error ? `Enter your ${label.toLowerCase()}` : null;
+    const describedBy = [hint && `${id}-hint`, message && `${id}-error`].filter(Boolean).join(' ') || undefined;
+
     return (
-        <div className="w-full relative">
-            {formatPrice && (
-                <BiPound 
-                    size={24}
-                    className="
-                        text-neutral-700
-                        absolute
-                        top-5
-                        left-2
-                    "
-                />
-            )}
-            <input 
-                id = {id}
-                disabled = {disabled}
-                {...register(id, { required })}
-                placeholder=" "
-                type={type}
-                aria-invalid={errors[id] ? true : undefined}
-                className={`
-                    peer
-                    w-full
-                    p-4
-                    pt-6
-                    font-medium
-                    text-slate-800
-                    bg-white/90
-                    border
-                    rounded-xl
-                    outline-none
-                    transition
-                    disabled:opacity-70
-                    disabled:cursor-not-allowed
-                    ${formatPrice ? 'pl-9' : 'pl-4'}    
-                    ${errors[id] ? 'border-rose-500' : 'border-[#d4c7b5]'}
-                    ${errors[id] ? 'focus:border-rose-500' : 'focus:border-primary'}
-                    focus:ring-2
-                    ${errors[id] ? 'focus:ring-rose-100' : 'focus:ring-primary/15'}
-                `}
-            />
-            <label
-                htmlFor={id}
-                className={`
-                    absolute
-                    text-md
-                    duration-150
-                    transform
-                    -translate-y-3
-                    top-5
-                    z-10
-                    origin-[0]
-                    ${formatPrice ? 'left-9' : 'left-4'}
-                    peer-placeholder-shown:scale-100
-                    peer-placeholder-shown:translate-y-0
-                    peer-focus:scale-75
-                    peer-focus:-translate-y-4
-                    ${errors[id] ? 'text-rose-500' : 'text-slate-500'}
-                `}
-            >
+        <div className="w-full">
+            <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-ink">
                 {label}
-                {required && <span className="text-rose-500">*</span>}
+                {!required && <span className="font-normal text-slate-500"> (optional)</span>}
             </label>
+            {hint && <p id={`${id}-hint`} className="mb-1.5 text-sm text-slate-600">{hint}</p>}
+            <div className="relative">
+                {formatPrice && (
+                    <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-semibold text-slate-600">£</span>
+                )}
+                <input
+                    id={id}
+                    disabled={disabled}
+                    {...register(id, {
+                        required: required ? `Enter your ${label.toLowerCase()}` : false,
+                        ...rules,
+                    })}
+                    type={type}
+                    autoComplete={autoComplete}
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={describedBy}
+                    className={`
+                        w-full
+                        min-h-[48px]
+                        rounded-xl
+                        border
+                        bg-white
+                        px-4
+                        py-3
+                        text-base
+                        text-ink
+                        outline-none
+                        transition
+                        disabled:cursor-not-allowed
+                        disabled:opacity-70
+                        focus:ring-4
+                        ${formatPrice ? 'pl-9' : ''}
+                        ${error ? 'border-rose-600 focus:border-rose-600 focus:ring-rose-100' : 'border-line focus:border-primary focus:ring-primary/15'}
+                    `}
+                />
+            </div>
+            {message && (
+                <p id={`${id}-error`} className="mt-1.5 text-sm font-medium text-rose-700">
+                    {message}
+                </p>
+            )}
         </div>
     )
 }

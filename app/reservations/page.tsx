@@ -12,8 +12,9 @@ const ReservationsPage = async () => {
         return (
             <ClientOnly>
                 <EmptyState
-                    title="Unauthorised"
-                    subtitle="You need to be logged in to view this page"
+                    title="Log in to see this page"
+                    subtitle="This page is part of your account."
+                    showLogin
                 />
             </ClientOnly>
         );
@@ -27,8 +28,9 @@ const ReservationsPage = async () => {
         return (
             <ClientOnly>
                 <EmptyState 
-                    title='No reservations found'
-                    subtitle="Looks like you haven't received any reservations yet"
+                    title='No reservations yet'
+                    subtitle="Accepted bookings and stays synced from Airbnb will appear here."
+                    compact
                 />
             </ClientOnly>
         )

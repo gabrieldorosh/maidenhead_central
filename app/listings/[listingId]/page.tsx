@@ -64,7 +64,7 @@ const ListingPage = async ({ params }: { params: Promise<IParams> }) => {
             <>
                 <EmptyState 
                     title="Listing not found"
-                    subtitle="The listing you are looking for does not exist."
+                    subtitle="This home may have been removed, or the link is wrong."
                 />
             </>
         )

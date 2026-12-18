@@ -17,7 +17,7 @@ const CleaningPage = async () => {
     if (!currentUser || (!currentUser.isAdmin && !currentUser.isCleaner)) {
         return (
             <ClientOnly>
-                <EmptyState title="Unauthorized" subtitle="Only cleaners and admins can see the cleaning schedule." />
+                <EmptyState title="You don't have access to this page" subtitle="Only cleaners and admins can see the cleaning schedule." />
             </ClientOnly>
         );
     }
@@ -35,7 +35,7 @@ const CleaningPage = async () => {
     if (!currentUser.isAdmin && listings.length === 0) {
         return (
             <ClientOnly>
-                <EmptyState title="No properties yet" subtitle="An admin needs to assign you to a property." />
+                <EmptyState title="No properties yet" subtitle="An admin needs to assign you to a property before your schedule appears here." compact />
             </ClientOnly>
         );
     }

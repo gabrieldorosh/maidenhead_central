@@ -41,10 +41,10 @@ const CountrySelect: React.FC<CountrySelectProps> = ({
                     </div>
                 )}
                 classNames={{
-                    control: () => 'rounded-xl border-[#d2c7b6] bg-white/90 px-1 py-1.5 shadow-none',
+                    control: () => 'rounded-xl border-[#e3e8f1] bg-white/90 px-1 py-1.5 shadow-none',
                     input: () => 'text-base text-slate-800',
                     option: () => 'text-base text-slate-700',
-                    menu: () => 'rounded-xl border border-[#d7cbba] overflow-hidden',
+                    menu: () => 'rounded-xl border border-[#e3e8f1] overflow-hidden',
                     singleValue: () => 'text-slate-800',
                 }}
                 theme={(theme) => ({
@@ -52,8 +52,8 @@ const CountrySelect: React.FC<CountrySelectProps> = ({
                     borderRadius: 12,
                     colors: {
                         ...theme.colors,
-                        primary: '#1f5a66',
-                        primary25: '#ecdfcb',
+                        primary: '#0047ab',
+                        primary25: '#e3e8f1',
                     },
                 })}
             />

@@ -119,8 +119,8 @@ const Modal: React.FC<ModalProps> = ({
                     z-50
                     outline-none
                     focus:outline-none
-                    bg-[#1f3540]/58
-                    backdrop-blur-[3px]
+                    bg-[#0d1b3a]/50
+                    backdrop-blur-[2px]
                     min-h-screen
                 "
             >
@@ -161,15 +161,15 @@ const Modal: React.FC<ModalProps> = ({
                                 md:max-h-[90vh]
                                 border-0
                                 rounded-none
-                                md:rounded-[1.6rem]
+                                md:rounded-[1.25rem]
                                 relative
                                 flex
                                 flex-col
                                 w-full
-                                bg-[#fffdf9]
+                                bg-[#ffffff]
                                 border
-                                border-[#dfd3c1]
-                                shadow-[0_24px_44px_-30px_rgba(17,36,46,0.9)]
+                                border-line
+                                shadow-[0_40px_80px_-40px_rgba(0,30,80,0.55)]
                                 outline-none
                                 focus:outline-none
                                 overflow-hidden
@@ -180,13 +180,14 @@ const Modal: React.FC<ModalProps> = ({
                                 className="
                                     flex
                                     items-center
-                                    p-6
+                                    px-6
+                                    py-4
                                     rounded-t
                                     justify-center
                                     relative
                                     border-b
-                                    border-[#ece1cf]
-                                    bg-[#faf4e9]
+                                    border-line
+                                    bg-white
                                 "
                             >
                                 <button
@@ -194,19 +195,21 @@ const Modal: React.FC<ModalProps> = ({
                                     aria-label="Close"
                                     onClick={handleClose}
                                     className="
-                                        p-2
+                                        grid
+                                        h-11
+                                        w-11
+                                        place-items-center
                                         rounded-full
-                                        border
-                                        border-[#dacdb9]
-                                        hover:bg-white
+                                        text-ink
+                                        hover:bg-band
                                         transition
                                         absolute
-                                        left-6
+                                        right-3
                                     "
                                 >
                                     <IoMdClose size={18} />
                                 </button>
-                                <div className="section-title text-2xl font-semibold md:text-3xl">
+                                <div className="text-lg font-bold text-ink">
                                     {title}
                                 </div>
                             </header>
@@ -215,7 +218,7 @@ const Modal: React.FC<ModalProps> = ({
                                 {body}
                             </div>
                             {/* Footer */}
-                            <footer className="flex flex-col gap-2 border-t border-[#ece1cf] p-6 pt-5">
+                            <footer className="flex flex-col gap-2 border-t border-line p-6 pt-5">
                                 <div
                                     className="
                                         flex

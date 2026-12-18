@@ -15,9 +15,9 @@ const ErrorState: React.FC<ErrorStateProps> = ({
     }, [error]);
 
     return (
-        <EmptyState 
-            title="Uh oh!"
-            subtitle="Something went wrong. Please try again later."
+        <EmptyState
+            title="Something went wrong"
+            subtitle="Sorry, this page didn't load. Try again in a moment, or go back to the homepage. Nothing you sent has been lost."
         />
     )
 };

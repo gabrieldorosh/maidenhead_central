@@ -50,94 +50,36 @@ const Search = () => {
             type="button"
             onClick={searchModal.onOpen}
             className="
-                block
-                text-left
+                flex
+                min-h-[44px]
+                items-center
+                gap-3
+                rounded-xl
                 border
-                border-[#dbcdb8]
-                w-full
-                md:w-auto
+                border-line
+                bg-white
                 py-1.5
-                px-2
-                rounded-full
-                bg-white/90
-                shadow-[0_10px_22px_-16px_rgba(17,36,46,0.65)]
-                hover:shadow-[0_14px_28px_-18px_rgba(17,36,46,0.75)]
-                transition-all
-                cursor-pointer
+                pl-4
+                pr-1.5
+                text-left
+                text-sm
+                transition
+                hover:border-primary/40
             "
         >
-            <div
-                className="
-                    flex
-                    flex-row
-                    items-center
-                    justify-between
-                "
-            >
-                <div
-                    className="
-                        text-sm
-                        font-semibold
-                        px-4
-                        text-slate-700
-                    "
-                >
-                    {locationLabel}
-                </div>
-                <div
-                    className="
-                        hidden
-                        sm:block
-                        text-sm
-                        font-medium
-                        px-4
-                        border-x
-                        border-[#e5d8c6]
-                        flex-1
-                        text-center
-                        text-slate-600
-                    "
-                >
-                    {durationLabel}
-                </div>
-                <div
-                    className="
-                        text-sm
-                        pl-4
-                        pr-2
-                        text-slate-600
-                        flex
-                        flex-row
-                        items-center
-                        gap-3
-                    "
-                >
-                    <div
-                        className="
-                            hidden
-                            sm:block
-                        "
-                    >
-                        {guestLabel}
-                    </div>
-                    <div
-                        className="
-                            p-2
-                            bg-primary
-                            rounded-full
-                            text-white
-                            shadow-sm
-                        "
-                    >
-                        <BiSearch size={18} aria-hidden="true"/>
-                        {/* Dates and guests are hidden on small screens; keep them in the button's name */}
-                        <span className="sr-only sm:hidden">{durationLabel}, {guestLabel}, </span>
-                        <span className="sr-only">search</span>
-                    </div>
-                </div>
-            </div>
+            <span className="font-semibold text-ink">{locationLabel}</span>
+            <span aria-hidden="true" className="hidden h-4 w-px bg-line sm:block" />
+            <span className="hidden text-slate-600 sm:block">{durationLabel}</span>
+            <span aria-hidden="true" className="hidden h-4 w-px bg-line sm:block" />
+            <span className="hidden text-slate-600 sm:block">{guestLabel}</span>
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 font-semibold text-white">
+                <BiSearch size={16} aria-hidden="true" />
+                {/* Dates and guests are hidden on small screens; keep them in the button's name */}
+                <span className="sr-only sm:hidden">{durationLabel}, {guestLabel}, </span>
+                Search
+            </span>
         </button>
     )
 }
 
-export default Search
+export default Search;

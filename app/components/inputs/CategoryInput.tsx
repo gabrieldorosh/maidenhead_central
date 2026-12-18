@@ -29,7 +29,7 @@ const CategoryInput: React.FC<CategoryInputProps> = ({
                 hover:border-primary
                 transition-colors
                 cursor-pointer
-                ${selected ? 'border-primary shadow-[0_12px_24px_-18px_rgba(17,36,46,0.75)]' : 'border-[#d8ccba]'}
+                ${selected ? 'border-primary shadow-[0_12px_24px_-18px_rgba(17,36,46,0.75)]' : 'border-[#e3e8f1]'}
             `}
         >
             <Icon size={28} className="text-primary" />

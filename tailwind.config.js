@@ -8,8 +8,13 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        'primary': '#1f5a66',
-        'primary-25': '#1f5a6640',
+        'primary': '#0047ab',
+        'primary-deep': '#00367f',
+        'primary-25': '#0047ab40',
+        'ink': '#0d1b3a',
+        'band': '#f3f7fd',
+        'line': '#e3e8f1',
+        'gold': '#f2b33d',
         'secondary': {
           100: '#e8decf',
           200: '#7f776a',

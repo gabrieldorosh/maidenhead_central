@@ -14,8 +14,9 @@ const RequestsPage = async () => {
         return (
             <ClientOnly>
                 <EmptyState
-                    title="Unauthorised"
-                    subtitle="You need to be logged in to view this page"
+                    title="Log in to see this page"
+                    subtitle="This page is part of your account."
+                    showLogin
                 />
             </ClientOnly>
         );
@@ -28,7 +29,8 @@ const RequestsPage = async () => {
             <ClientOnly>
                 <EmptyState
                     title="No booking requests yet"
-                    subtitle="Requests from guests will appear here"
+                    subtitle="When a guest sends a request from a listing page, it will appear here for you to accept or decline."
+                    compact
                 />
             </ClientOnly>
         );

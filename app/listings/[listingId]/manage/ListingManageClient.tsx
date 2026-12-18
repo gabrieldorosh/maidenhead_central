@@ -109,7 +109,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                                     gap-1
                                     rounded-full
                                     border
-                                    border-[#d8cdbb]
+                                    border-[#e3e8f1]
                                     bg-white/80
                                     px-3
                                     py-1.5
@@ -140,7 +140,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                                     text-white
                                     shadow-[0_10px_22px_-16px_rgba(17,36,46,0.65)]
                                     transition-colors
-                                    hover:bg-[#174750]
+                                    hover:bg-[#00367f]
                                 "
                             >
                                 <IoEyeOutline size={16} />
@@ -282,7 +282,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                             </form>
 
                             {/* Uneditable Fields */}
-                            <div className="mt-6 border-t border-[#ddd1be] pt-4">
+                            <div className="mt-6 border-t border-[#e3e8f1] pt-4">
                                 <div className="space-y-2 text-sm text-slate-600">
                                     <p><span className="font-medium">Created:</span> {new Date(listing.createdAt).toLocaleDateString()}</p>
                                     {listing.lastIcsSyncAt && (

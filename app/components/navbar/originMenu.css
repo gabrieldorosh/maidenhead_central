@@ -1,0 +1,85 @@
+/* Origin aware menus: the menu scales out from the trigger that opened it. */
+.oam__menu {
+  --oam-open: 420ms;
+  --oam-close: 140ms;
+  /* Spring with a small overshoot (stiffness 300, damping 26). */
+  --oam-spring: linear(0, 0.067, 0.201, 0.392, 0.545, 0.679, 0.787, 0.871, 0.931, 0.978, 1.002, 1.015, 1.021, 1.022, 1.02, 1.017, 1.013, 1.01, 1.007, 1.004, 1.003, 1.001, 1, 1, 1);
+  --oam-start-scale: 0.6;
+  --oam-stagger: 28ms;
+
+  position: fixed;
+  z-index: 50;
+  top: 0;
+  left: 0;
+  min-width: 11rem;
+  max-width: calc(100vw - 16px);
+  margin: 0;
+  padding: 0.375rem;
+  border: 1px solid #e3e8f1;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.25);
+  opacity: 0;
+  filter: blur(6px);
+  transform: scale(var(--oam-start-scale));
+  /* transform-origin (and --oam-ox/--oam-oy) are set from JS to point at the trigger */
+  transition:
+    opacity 180ms ease-out,
+    filter 240ms ease-out,
+    transform var(--oam-open) var(--oam-spring),
+    clip-path var(--oam-open) var(--oam-spring);
+}
+.oam__menu[hidden] { display: none; }
+.oam__menu[data-state="open"] {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+.oam__menu[data-state="closing"] {
+  transition-duration: var(--oam-close);
+  transition-timing-function: ease-in;
+}
+
+/* Items cascade in from the trigger side. */
+.oam__menu li {
+  opacity: 0;
+  translate: 0 calc(var(--oam-dir, 1) * -6px);
+  transition: opacity 200ms ease-out, translate 360ms var(--oam-spring);
+  transition-delay: calc(var(--i, 0) * var(--oam-stagger) + 40ms);
+}
+.oam__menu[data-state="open"] li { opacity: 1; translate: 0 0; }
+.oam__menu[data-state="closing"] li { transition-delay: 0s; transition-duration: var(--oam-close); }
+
+/* Variant: circular reveal growing from the trigger instead of a scale. */
+.oam__menu[data-variant="reveal"] {
+  transform: none;
+  filter: none;
+  clip-path: circle(0 at var(--oam-ox, 50%) var(--oam-oy, 0));
+}
+.oam__menu[data-variant="reveal"][data-state="open"] {
+  clip-path: circle(150% at var(--oam-ox, 50%) var(--oam-oy, 0));
+}
+
+.oam__menu ul { list-style: none; margin: 0; padding: 0; }
+.oam__item {
+  display: block;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.oam__item:hover,
+.oam__item:focus-visible { background: #f3f7fd; }
+
+@media (prefers-reduced-motion: reduce) {
+  /* Fade only. */
+  .oam__menu,
+  .oam__menu[data-variant="reveal"] { transform: none; filter: none; clip-path: none; }
+  .oam__menu li { translate: none; transition-delay: 0s; }
+}

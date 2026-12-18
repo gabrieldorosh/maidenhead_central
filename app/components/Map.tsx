@@ -10,7 +10,7 @@ import { renderToString } from 'react-dom/server';
 
 // Built once at module load rather than on every render (renderToString is costly).
 const customIcon = L.divIcon({
-    html: renderToString(<PiMapPinFill color="#1f5a66" size={40} />),
+    html: renderToString(<PiMapPinFill color="#0047ab" size={40} />),
     className: '',
     iconSize: [24, 24],
     iconAnchor: [12, 24],

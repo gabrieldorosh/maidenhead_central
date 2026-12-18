@@ -28,7 +28,7 @@ const ListingHead: React.FC<ListingHeadProps> = ({
                     {PROPERTY_AREA}
                 </p>
             </div>
-            <div className="relative mt-4 h-[56vh] w-full overflow-hidden rounded-[1.75rem] border border-[#ddd2bf] shadow-[0_20px_40px_-30px_rgba(17,36,46,0.75)]">
+            <div className="relative mt-4 h-[56vh] w-full overflow-hidden rounded-[1.75rem] border border-[#e3e8f1] shadow-[0_20px_40px_-30px_rgba(17,36,46,0.75)]">
                 <Image
                     alt={title}
                     src={imageSrc}

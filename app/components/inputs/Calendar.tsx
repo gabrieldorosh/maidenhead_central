@@ -19,7 +19,7 @@ const Calendar: React.FC<CalendarProps> = ({
 }) => {
     return (
         <DateRange 
-            rangeColors={["#89b2bb"]}
+            rangeColors={["#7fa8e6"]}
             ranges={[value]}
             date={new Date()}
             onChange={onChange}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Manrope } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
+import Link from "next/link";
 import { Analytics } from "@vercel/analytics/next"
 
 import "./globals.css";
@@ -47,16 +48,11 @@ export const metadata: Metadata = {
   },
 };
 
-const bodyFont = Manrope({
+// One family for headings and text (direction D of the UI review)
+const bodyFont = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700", "800"],
   variable: "--font-body",
-});
-
-const displayFont = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-display",
 });
 
 export default async function RootLayout({
@@ -69,7 +65,7 @@ export default async function RootLayout({
 
   return (
     <html lang="en">
-      <body className={`${bodyFont.variable} ${displayFont.variable} font-body min-h-screen antialiased flex flex-col`}>
+      <body className={`${bodyFont.variable} font-body min-h-screen antialiased flex flex-col`}>
         <ClientOnly>
           <ToasterProvider />
           <SearchModal />
@@ -78,23 +74,40 @@ export default async function RootLayout({
           <RegisterModal />
         </ClientOnly>
         <Navbar currentUser={currentUser} />
-        <main className="site-shell flex flex-1 flex-col pt-16 md:pt-20">
+        <main className="site-shell flex flex-1 flex-col pt-[69px]">
           <div className="flex-1">
             {children}
           </div>
 
-          <footer className="mt-16 border-t border-[#dfd4c1]/80 bg-[#f7f2e8]/70 py-8">
+          <footer className="mt-20 border-t border-line bg-band py-10">
             <Container>
-              <div className="flex flex-col gap-2 text-sm text-slate-600 md:flex-row md:items-end md:justify-between">
+              <div className="grid gap-8 text-sm text-slate-600 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
-                  <p className="font-display text-2xl leading-none text-slate-800">
-                    Maidenhead Central
-                  </p>
-                  <p className="mt-1">Curated short-stay homes in Maidenhead, Berkshire.</p>
+                  <p className="text-base font-bold text-ink">Maidenhead Central</p>
+                  <p className="mt-1 max-w-xs">Family-run short stays in Maidenhead, Berkshire. Book direct with us.</p>
                 </div>
-                <p className="text-xs uppercase tracking-[0.14em] text-slate-600">
-                  © {currentYear} Maidenhead Central
-                </p>
+                <div>
+                  <p className="font-bold text-ink">Guests</p>
+                  <ul className="mt-2 space-y-1.5">
+                    <li><Link className="hover:text-primary" href="/#how-booking-works">How booking works</Link></li>
+                    <li><Link className="hover:text-primary" href="/terms">Booking terms and house rules</Link></li>
+                  </ul>
+                </div>
+                <div>
+                  <p className="font-bold text-ink">Your account</p>
+                  <ul className="mt-2 space-y-1.5">
+                    <li><Link className="hover:text-primary" href="/trips">My trips</Link></li>
+                    <li><Link className="hover:text-primary" href="/favourites">Saved homes</Link></li>
+                  </ul>
+                </div>
+                <div>
+                  <p className="font-bold text-ink">Legal</p>
+                  <ul className="mt-2 space-y-1.5">
+                    <li><Link className="hover:text-primary" href="/privacy">Privacy policy</Link></li>
+                    <li><Link className="hover:text-primary" href="/terms">Terms</Link></li>
+                  </ul>
+                  <p className="mt-4 text-xs text-slate-500">© {currentYear} Maidenhead Central</p>
+                </div>
               </div>
             </Container>
           </footer>

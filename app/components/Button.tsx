@@ -41,10 +41,9 @@ const Button: React.FC<ButtonProps> = ({
                 w-full
                 border
                 ${danger
-                    ? (outline ? 'bg-white/85 text-red-700 border-red-300 hover:bg-red-50' : 'bg-red-700 text-white border-red-700 hover:bg-red-800')
-                    : (outline ? 'bg-white/85 text-slate-700 border-[#cfc2af] hover:bg-[#f3ede2] hover:border-primary/60 hover:text-slate-900' : 'bg-primary text-white border-primary hover:bg-[#174750]')}
-                ${small ? 'py-2 text-sm font-semibold' : 'py-3 text-[0.95rem] font-semibold'}
-                shadow-[0_8px_24px_-16px_rgba(24,44,54,0.6)]
+                    ? (outline ? 'bg-white text-red-700 border-red-300 hover:bg-red-50' : 'bg-red-700 text-white border-red-700 hover:bg-red-800')
+                    : (outline ? 'bg-white text-ink border-line hover:bg-band hover:border-primary/40' : 'bg-primary text-white border-primary hover:bg-primary-deep')}
+                ${small ? 'min-h-[40px] py-2 text-sm font-semibold' : 'min-h-[48px] py-3 text-[0.95rem] font-bold'}
             `}
         >
             {Icon && (

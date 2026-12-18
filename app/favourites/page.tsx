@@ -13,8 +13,9 @@ const ListingPage = async () => {
         return (
             <ClientOnly>
                 <EmptyState 
-                    title="No favourites found"
-                    subtitle="Looks like you haven't favourited any listings yet."
+                    title="No saved homes yet"
+                    subtitle="Tap the heart on any home to save it here for later."
+                    actionLabel="Browse homes"
                 />
             </ClientOnly>
         )

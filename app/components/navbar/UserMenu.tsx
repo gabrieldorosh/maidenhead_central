@@ -1,217 +1,114 @@
 'use client';
 
-import { AiOutlineMenu } from "react-icons/ai";
-import Avatar from "../Avatar";
 import { signOut } from "next-auth/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { AiOutlineMenu } from "react-icons/ai";
 
-import MenuItem from "./MenuItem";
-
+import Avatar from "../Avatar";
 import useRegisterModal from "@/app/hooks/useRegisterModal";
 import useLogInModal from "@/app/hooks/useLogInModal";
 import useRentModal from "@/app/hooks/useRentModal";
+import { accountNavFor } from "@/app/libs/accountNav";
+import { initOriginMenu } from "@/app/libs/originMenu";
 import { SafeUser } from "@/app/types";
-import { usePathname, useRouter } from "next/navigation";
+
+import "./originMenu.css";
 
 interface UserMenuProps {
     currentUser?: SafeUser | null;
 }
 
-const UserMenu: React.FC<UserMenuProps> = ({
-    currentUser,
-}) => {
+const itemClass = "oam__item min-h-[44px] px-3 py-2.5 text-[0.95rem] font-medium text-ink";
+
+// Account menu that springs open from its button (ui-patterns C04).
+const UserMenu: React.FC<UserMenuProps> = ({ currentUser }) => {
     const router = useRouter();
     const pathname = usePathname();
     const registerModal = useRegisterModal();
     const logInModal = useLogInModal();
     const rentModal = useRentModal();
 
-    const [isOpen, setIsOpen] = useState(false);
-    const menuRef = useRef<HTMLDivElement>(null);
-
-    const toggleOpen = useCallback(() => {
-        setIsOpen((value) => !value);
-    }, []);
-
-    const handleRouteNavigation = useCallback((path: string) => {
-        setIsOpen(false);
-        router.push(path);
-    }, [router]);
-
-    const handleOpenRent = useCallback(() => {
-        setIsOpen(false);
-        rentModal.onOpen();
-    }, [rentModal]);
-
-    const handleOpenLogin = useCallback(() => {
-        setIsOpen(false);
-        logInModal.onOpen();
-    }, [logInModal]);
-
-    const handleOpenRegister = useCallback(() => {
-        setIsOpen(false);
-        registerModal.onOpen();
-    }, [registerModal]);
-
-    const handleSignOut = useCallback(() => {
-        setIsOpen(false);
-        signOut();
-    }, []);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const menuApi = useRef<{ close: () => void; destroy: () => void } | null>(null);
+    const signedIn = !!currentUser;
 
     useEffect(() => {
-        setIsOpen(false);
+        if (!triggerRef.current) return;
+        menuApi.current = initOriginMenu(triggerRef.current);
+        return () => menuApi.current?.destroy();
+    }, [signedIn]);
+
+    useEffect(() => {
+        menuApi.current?.close();
     }, [pathname]);
 
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (!menuRef.current?.contains(event.target as Node)) {
-                setIsOpen(false);
-            }
-        };
-
-        // Escape closes the menu (keyboard users, #33)
-        const handleKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
-                setIsOpen(false);
-            }
-        };
-
-        document.addEventListener('mousedown', handleClickOutside);
-        document.addEventListener('keydown', handleKeyDown);
-        return () => {
-            document.removeEventListener('mousedown', handleClickOutside);
-            document.removeEventListener('keydown', handleKeyDown);
-        };
-    }, []);
+    const go = useCallback((path: string) => router.push(path), [router]);
+    const nav = accountNavFor(currentUser);
+    const stays = nav.filter((item) => item.group === 'stays');
+    const hosting = nav.filter((item) => item.group === 'hosting');
+    const firstName = currentUser?.name?.split(' ')[0];
 
     return (
-        <div ref={menuRef} className="relative">
-            <div
+        <>
+            <button
+                ref={triggerRef}
+                type="button"
+                aria-label="Open menu"
+                aria-controls="user-menu"
                 className="
+                    oam__trigger
                     flex
-                    flex-row
+                    min-h-[44px]
                     items-center
-                "
-            >
-                <button
-                    type="button"
-                    onClick={toggleOpen}
-                    aria-label="Open menu"
-                    aria-expanded={isOpen}
-                    className="
-                        p-3
-                        md:py-2
-                        md:px-3
-                        border
-                        border-[#d9cdb9]
-                        bg-white/90
-                        flex
-                        flex-row
-                        items-center
-                        gap-3
-                        rounded-full
-                        cursor-pointer
-                        hover:shadow-[0_12px_26px_-18px_rgba(19,38,48,0.75)]
-                        transition-all
-                    "                       
-                >
-                    <AiOutlineMenu className="text-slate-700" />
-                    <div className="hidden md:block">
-                        <Avatar src={currentUser?.image} />
-                    </div>
-                </button>
-            </div>
-        
-        {isOpen && (
-            <div
-                className="
-                    absolute
-                    rounded-2xl
-                    shadow-[0_22px_40px_-30px_rgba(17,36,46,0.85)]
-                    w-[72vw]
-                    md:w-64
+                    gap-2.5
+                    rounded-xl
                     border
-                    border-[#ded2bf]
-                    bg-[#fffdf9]
-                    overflow-hidden
-                    right-0
-                    top-12
+                    border-line
+                    bg-white
+                    py-1.5
+                    pl-3
+                    pr-1.5
                     text-sm
+                    font-semibold
+                    text-ink
+                    transition
+                    hover:border-primary/40
+                    aria-expanded:border-primary/50
+                    aria-expanded:bg-band
                 "
             >
-                {/* User menu */}
-                <div className="flex flex-col cursor-pointer">
-                    {currentUser ? (
-                    <>
-                        {/* Shows which account is signed in (admin access is matched by email) */}
-                        <div className="px-4 py-3 text-xs text-slate-500 cursor-default">
-                            Signed in as
-                            <span className="block truncate text-sm font-medium text-slate-800">
-                                {currentUser.email}
-                            </span>
-                        </div>
-                        <hr />
-                        <MenuItem 
-                            onClick={() => handleRouteNavigation("/trips")}
-                            label="My trips"
-                        />
-                        <MenuItem 
-                            onClick={() => handleRouteNavigation("/favourites")}
-                            label="My favourites"
-                        />
-                        <hr />
-                        <MenuItem 
-                            onClick={() => handleRouteNavigation("/requests")}
-                            label="Booking requests"
-                        />
-                        <MenuItem 
-                            onClick={() => handleRouteNavigation("/reservations")}
-                            label="My reservations"
-                        />
-                        {(currentUser.isAdmin || currentUser.isCleaner) && (
-                            <MenuItem 
-                                onClick={() => handleRouteNavigation("/cleaning")}
-                                label="Cleaning schedule"
-                            />
-                        )}
-                        {currentUser.isAdmin && (
+                <AiOutlineMenu aria-hidden="true" />
+                <span className="hidden sm:inline">{firstName || 'Menu'}</span>
+                <Avatar src={currentUser?.image} name={currentUser?.name} />
+            </button>
+
+            <div className="oam__menu min-w-[230px] text-sm" id="user-menu" hidden>
+                <ul>
+                    {signedIn ? (
                         <>
-                            <MenuItem 
-                                onClick={() => handleRouteNavigation("/listings")}
-                                label="Manage listings"
-                            />
-                            <MenuItem 
-                                onClick={() => handleRouteNavigation("/team")}
-                                label="Team"
-                            />
-                            <MenuItem 
-                                onClick={handleOpenRent}
-                                label="Add a property"
-                            />
+                            {stays.map((item) => (
+                                <li key={item.href}><button type="button" className={itemClass} onClick={() => go(item.href)}>{item.label}</button></li>
+                            ))}
+                            {hosting.length > 0 && <li role="separator" className="my-1 h-px bg-line" />}
+                            {hosting.map((item) => (
+                                <li key={item.href}><button type="button" className={itemClass} onClick={() => go(item.href)}>{item.label}</button></li>
+                            ))}
+                            {currentUser?.isAdmin && (
+                                <li><button type="button" className={`${itemClass} text-primary`} onClick={rentModal.onOpen}>Add a property</button></li>
+                            )}
+                            <li role="separator" className="my-1 h-px bg-line" />
+                            <li><button type="button" className={itemClass} onClick={() => signOut()}>Log out</button></li>
                         </>
-                        )}
-                        <hr />
-                        <MenuItem 
-                            onClick={handleSignOut}
-                            label="Log out"
-                        />
-                    </>
-                        ) : (
-                    <>
-                        <MenuItem 
-                            onClick={handleOpenLogin}
-                            label="Log in"
-                        />
-                        <MenuItem 
-                            onClick={handleOpenRegister}
-                            label="Sign up"
-                        />
-                    </>
+                    ) : (
+                        <>
+                            <li><button type="button" className={itemClass} onClick={logInModal.onOpen}>Log in</button></li>
+                            <li><button type="button" className={itemClass} onClick={registerModal.onOpen}>Sign up</button></li>
+                        </>
                     )}
-                </div>
+                </ul>
             </div>
-            )}
-        </div>
+        </>
     );
 }
 

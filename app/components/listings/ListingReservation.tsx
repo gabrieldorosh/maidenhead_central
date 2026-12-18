@@ -43,13 +43,13 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
                     / night
                 </div>
             </div>
-            <hr className="border-[#e9decc]" />
+            <hr className="border-[#e3e8f1]" />
             <Calendar
                 value={dateRange}
                 disabledDates={disabledDates}
                 onChange={(value) => onChangeDate(value.selection)}
             />
-            <hr className="border-[#e9decc]" />
+            <hr className="border-[#e3e8f1]" />
 
             <div className="flex min-h-[74px] items-center justify-center py-2">
                 {/* Date selection validation */}
@@ -76,7 +76,7 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
                 {/* Total price */}
                 {hasSelectedDates && hasValidSelection && (
                     <div className='w-full px-4'>
-                        <div className='flex w-full flex-row items-center justify-between rounded-xl bg-[#f8f2e6] px-4 py-3 text-lg font-semibold text-slate-800'>
+                        <div className='flex w-full flex-row items-center justify-between rounded-xl bg-[#f3f7fd] px-4 py-3 text-lg font-semibold text-slate-800'>
                             <div className="section-title text-2xl font-semibold">
                                 Total
                             </div>

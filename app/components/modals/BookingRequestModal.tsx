@@ -8,6 +8,7 @@ import { format } from 'date-fns';
 
 import Modal from './Modal';
 import Heading from '../Heading';
+import { emailRules, phoneRules } from '@/app/libs/formRules';
 import Input from '../inputs/Input';
 import Counter from '../inputs/Counter';
 import { Range } from 'react-date-range';
@@ -172,7 +173,8 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
                 <div className="space-y-4">
                     <Input
                         id="name"
-                        label="Full Name"
+                        label="Full name"
+                        autoComplete="name"
                         disabled={isLoading}
                         register={register}
                         errors={errors}
@@ -181,7 +183,9 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
                     
                     <Input
                         id="email"
-                        label="Email Address"
+                        label="Email address"
+                        autoComplete="email"
+                        rules={emailRules}
                         type="email"
                         disabled={isLoading}
                         register={register}
@@ -191,7 +195,9 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
                     
                     <Input
                         id="phone"
-                        label="Phone Number"
+                        label="Phone number"
+                        autoComplete="tel"
+                        rules={phoneRules}
                         type="tel"
                         disabled={isLoading}
                         register={register}

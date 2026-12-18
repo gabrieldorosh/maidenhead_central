@@ -13,8 +13,9 @@ const TripsPage = async () => {
         return (
             <ClientOnly>
                 <EmptyState 
-                    title="Unauthorized"
-                    subtitle="You must be logged in to view this page."
+                    title="Log in to see this page"
+                    subtitle="This page is part of your account."
+                    showLogin
                 />
             </ClientOnly>
         )
@@ -29,8 +30,10 @@ const TripsPage = async () => {
         return (
             <ClientOnly>
                 <EmptyState 
-                    title="No Trips Found"
-                    subtitle="You haven't booked any trips yet."
+                    title="No trips yet"
+                    subtitle="When you book a stay, the dates and details will appear here."
+                    actionLabel="Browse homes"
+                    compact
                 />
             </ClientOnly>
         )

@@ -13,8 +13,9 @@ const ListingsPage = async () => {
         return (
             <ClientOnly>
                 <EmptyState 
-                    title="Unauthorized"
-                    subtitle="You must be logged in to view this page."
+                    title="Log in to see this page"
+                    subtitle="This page is part of your account."
+                    showLogin
                 />
             </ClientOnly>
         )
@@ -24,7 +25,7 @@ const ListingsPage = async () => {
         return (
             <ClientOnly>
                 <EmptyState 
-                    title="Unauthorized"
+                    title="You don't have access to this page"
                     subtitle="Only admins can manage listings."
                 />
             </ClientOnly>
@@ -39,8 +40,9 @@ const ListingsPage = async () => {
         return (
             <ClientOnly>
                 <EmptyState 
-                    title="No Listings Found"
-                    subtitle="There are no properties yet."
+                    title="No listings yet"
+                    subtitle="Add your first property from the menu with Add a property."
+                    compact
                 />
             </ClientOnly>
         )

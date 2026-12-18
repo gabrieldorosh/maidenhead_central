@@ -62,87 +62,62 @@ const ListingCard: React.FC<ListingCardProps> = ({
         return `${format(start, 'PP')} - ${format(end, 'PP')}`;
     }, [reservation]);
 
+    const facts = [
+        `${data.roomCount} bedroom${data.roomCount === 1 ? '' : 's'}`,
+        `${data.guestCount} guests`,
+        !reservation && data.minStay ? `${data.minStay} night minimum` : null,
+    ].filter(Boolean).join(' · ');
+
     return (
-        <article className="col-span-1 group">
-            <div className="surface-card relative flex h-full cursor-pointer flex-col overflow-hidden transition-all duration-500 group-hover:-translate-y-1 group-hover:shadow-[0_24px_42px_-30px_rgba(17,36,46,0.8)]">
-                <Link
-                    href={`/listings/${data.id}`}
-                    className="absolute inset-0 z-10 rounded-3xl"
-                    aria-label={`Open ${data.title}`}
+        <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white transition hover:-translate-y-0.5 hover:shadow-[0_24px_48px_-32px_rgba(0,40,110,0.45)]">
+            <Link
+                href={`/listings/${data.id}`}
+                className="absolute inset-0 z-10 rounded-2xl"
+                aria-label={`Open ${data.title}`}
+            />
+            <div className="relative aspect-[4/3] w-full overflow-hidden bg-band">
+                <Image
+                    fill
+                    alt=""
+                    src={data.imageSrc}
+                    sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                    className="object-cover transition duration-700 group-hover:scale-[1.03]"
                 />
-
-                <div
-                    className="
-                        aspect-[4/3]
-                        w-full
-                        relative
-                        overflow-hidden
-                    "
-                >
-                    <Image
-                        fill
-                        alt="listing"
-                        src={data.imageSrc}
-                        className="
-                            object-cover
-                            h-full
-                            w-full
-                            group-hover:scale-105
-                            transition duration-700
-                        "
+                <div className="absolute right-3 top-3 z-20">
+                    <FavouriteButton
+                        listingId={data.id}
+                        currentUser={currentUser}
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-black/5 to-transparent" />
-                    <div className="absolute top-3 right-3 z-20">
-                        <FavouriteButton
-                            listingId={data.id}
-                            currentUser={currentUser}
-                        />
-                    </div>
                 </div>
-
-                <div className="flex flex-1 flex-col gap-2 p-4 md:p-5">
-                    <p className="eyebrow">{data.category || 'Property'}</p>
-                    <h2 className="property-title text-2xl font-semibold leading-tight md:text-[1.75rem]">
-                        {data.title}
-                    </h2>
-                    <div className="text-sm text-slate-600">
-                        {PROPERTY_AREA}
-                    </div>
-                    <div className="text-sm text-slate-500">
-                        {reservationDate || 'Available for direct booking'}
-                    </div>
-
-                    <div className="mt-1 flex flex-row items-end gap-1 text-slate-800">
-                        {!(reservation && isSyncedReservation(reservation)) && (
-                            <>
-                                <div className="text-xl font-semibold">
-                                    £{price}
-                                </div>
-                                {!reservation && (
-                                    <div className="pb-[2px] text-sm text-slate-600">
-                                        / night
-                                    </div>
-                                )}
-                            </>
-                        )}
-                    </div>
-                </div>
-
-                {onAction && actionLabel && (
-                    <div className="relative z-20 px-4 pb-4 pt-1 md:px-5 md:pb-5">
-                        <Button
-                            disabled={disabled}
-                            small
-                            outline={actionDanger}
-                            danger={actionDanger}
-                            label={actionLabel}
-                            onClick={handleCancel}
-                        />
-                    </div>
+            </div>
+            <div className="flex flex-1 flex-col gap-1 p-5">
+                <h2 className="property-title text-xl font-bold leading-tight text-ink">
+                    {data.title}
+                </h2>
+                <p className="text-sm text-slate-600">
+                    {reservationDate || facts}
+                </p>
+                <p className="text-sm text-slate-600">{PROPERTY_AREA}</p>
+                {!(reservation && isSyncedReservation(reservation)) && (
+                    <p className="mt-2 text-[0.95rem] text-ink">
+                        <span className="text-xl font-extrabold text-primary">£{price}</span>
+                        {reservation ? ' total' : ' a night'}
+                    </p>
                 )}
             </div>
+            {onAction && actionLabel && (
+                <div className="relative z-20 px-5 pb-5">
+                    <Button
+                        disabled={disabled}
+                        small
+                        outline={actionDanger}
+                        danger={actionDanger}
+                        label={actionLabel}
+                        onClick={handleCancel}
+                    />
+                </div>
+            )}
         </article>
-
     )
 }
 

@@ -74,6 +74,8 @@ const LogInModal = () => {
             <Input 
                 id="email"
                 label="Email"
+                type="email"
+                autoComplete="email"
                 disabled={isLoading}
                 register={register}
                 errors={errors}
@@ -83,6 +85,7 @@ const LogInModal = () => {
                 id="password"
                 type="password"
                 label="Password"
+                autoComplete="current-password"
                 disabled={isLoading}
                 register={register}
                 errors={errors}

@@ -14,6 +14,7 @@ import Heading from '../Heading';
 import Input from '../inputs/Input';
 import toast from 'react-hot-toast';
 import Button from '../Button';
+import { emailRules, newPasswordRules } from '@/app/libs/formRules';
 import { signIn } from 'next-auth/react';
 
 const RegisterModal = () => {
@@ -76,6 +77,7 @@ const RegisterModal = () => {
             <Input 
                 id="name"
                 label="Name"
+                autoComplete="name"
                 disabled={isLoading}
                 register={register}
                 errors={errors}
@@ -84,6 +86,9 @@ const RegisterModal = () => {
             <Input 
                 id="email"
                 label="Email"
+                type="email"
+                autoComplete="email"
+                rules={emailRules}
                 disabled={isLoading}
                 register={register}
                 errors={errors}
@@ -93,6 +98,9 @@ const RegisterModal = () => {
                 id="password"
                 type="password"
                 label="Password"
+                hint="At least 8 characters"
+                autoComplete="new-password"
+                rules={newPasswordRules}
                 disabled={isLoading}
                 register={register}
                 errors={errors}

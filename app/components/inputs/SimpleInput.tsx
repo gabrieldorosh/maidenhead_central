@@ -147,7 +147,7 @@ const SimpleInput: React.FC<SimpleInputProps> = ({
                         disabled:cursor-not-allowed
                         disabled:bg-gray-50
                         bg-white/90
-                        ${errors[id] ? 'border-rose-500' : 'border-[#d3c8b7]'}
+                        ${errors[id] ? 'border-rose-500' : 'border-[#e3e8f1]'}
                         ${isOpen ? 'border-primary' : ''}
                     `}
                 >
@@ -176,7 +176,7 @@ const SimpleInput: React.FC<SimpleInputProps> = ({
                 {isOpen && (
                     <div 
                         ref={optionsRef}
-                        className="absolute top-full left-0 right-0 z-50 mt-1 max-h-60 overflow-auto rounded-xl border border-[#d7cbba] bg-[#fffdf9] shadow-[0_18px_30px_-24px_rgba(17,36,46,0.9)]"
+                        className="absolute top-full left-0 right-0 z-50 mt-1 max-h-60 overflow-auto rounded-xl border border-[#e3e8f1] bg-[#ffffff] shadow-[0_18px_30px_-24px_rgba(17,36,46,0.9)]"
                     >
                         {filteredOptions.length > 0 ? (
                             filteredOptions.map((option, index) => (
@@ -192,7 +192,7 @@ const SimpleInput: React.FC<SimpleInputProps> = ({
                                     className={`px-3 py-2 text-sm cursor-pointer ${
                                         index === highlightedIndex 
                                             ? 'bg-primary/15 text-slate-800'
-                                            : 'text-slate-700 hover:bg-[#f3ecdf]'
+                                            : 'text-slate-700 hover:bg-[#f3f7fd]'
                                     }`}
                                 >
                                     {option.label}
@@ -255,7 +255,7 @@ const SimpleInput: React.FC<SimpleInputProps> = ({
                     bg-white/90
                     text-slate-800
                     ${formatPrice ? 'pl-8' : 'px-3'}    
-                    ${errors[id] ? 'border-rose-500' : 'border-[#d3c8b7]'}
+                    ${errors[id] ? 'border-rose-500' : 'border-[#e3e8f1]'}
                     ${errors[id] ? 'focus:border-rose-500' : 'focus:border-primary'}
                 `}
             />

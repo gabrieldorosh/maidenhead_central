@@ -129,7 +129,7 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
                         transition
                         disabled:opacity-70
                         disabled:cursor-not-allowed
-                        border-[#d3c8b7]
+                        border-[#e3e8f1]
                         bg-white/90
                         focus:border-primary
                     "
@@ -173,7 +173,7 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
                 </div>
                 <button
                     onClick={() => setShowAdvancedOptions(!showAdvancedOptions)}
-                    className="ml-4 flex items-center gap-1 text-xs font-medium text-primary hover:text-[#174750]"
+                    className="ml-4 flex items-center gap-1 text-xs font-medium text-primary hover:text-[#00367f]"
                 >
                     {showAdvancedOptions ? (
                         <>

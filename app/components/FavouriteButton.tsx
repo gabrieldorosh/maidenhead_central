@@ -22,30 +22,23 @@ const FavouriteButton: React.FC<FavouriteButtonProps> = ({
         <button
             type="button"
             onClick={toggleFavourite}
-            aria-label={hasFavourited ? 'Remove from favourites' : 'Save to favourites'}
+            aria-label={hasFavourited ? 'Remove from saved homes' : 'Save this home'}
             aria-pressed={hasFavourited}
             className="
-                relative
-                hover:opacity-80
+                grid
+                h-11
+                w-11
+                place-items-center
+                rounded-full
+                bg-white/95
+                shadow-[0_6px_16px_-8px_rgba(0,30,80,0.5)]
                 transition
-                cursor-pointer
+                hover:scale-105
             "
         >
-            <AiOutlineHeart 
-                size={28}
-                className="
-                    fill-white
-                    absolute
-                    -top-[2px]
-                    -right-[2px]
-                "
-            />
-            <AiFillHeart
-                size={24}
-                className={
-                    hasFavourited ? 'fill-rose-500' : 'fill-neutral-500/70'
-                }
-            />
+            {hasFavourited
+                ? <AiFillHeart size={22} className="fill-rose-500" aria-hidden="true" />
+                : <AiOutlineHeart size={22} className="fill-ink" aria-hidden="true" />}
         </button>
     )
 }

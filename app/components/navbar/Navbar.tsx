@@ -23,11 +23,10 @@ const Navbar: React.FC<NavbarProps> = ({
     const showSearchPill = isListingsIndex || isListingDetail;
 
     return (
-        <nav className="fixed inset-x-0 top-0 z-30 border-b border-[#e2d9cb]/90 bg-[#f8f4ea]/85 backdrop-blur-xl">
+        <nav className="fixed inset-x-0 top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
             <div
                 className="
                     py-3
-                    md:py-4
                 "
             >
                 <Container>

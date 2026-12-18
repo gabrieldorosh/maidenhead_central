@@ -15,7 +15,7 @@ const Logo = () => {
         >
             <Image
                 alt="Maidenhead Central Logo"
-                className="h-9 w-auto object-contain sm:h-10 md:h-12"
+                className="h-9 w-auto object-contain md:h-10"
                 height="200"
                 width="640"
                 src="/images/logo.png"
