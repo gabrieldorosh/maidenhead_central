@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import Image from 'next/image';
 import { BiSearch } from 'react-icons/bi';
 
@@ -14,10 +16,11 @@ interface HomeShowcaseProps {
     currentUser?: SafeUser | null;
 }
 
-const STEPS = [
-    { title: 'Send a request', text: 'Pick your dates and tell us who is coming. Nothing is charged yet.' },
-    { title: 'We confirm', text: 'We reply by email. If we accept, you get our bank details and a payment reference.' },
-    { title: 'Arrive', text: 'Once you have paid, your door code and check-in details arrive on the morning of your stay.' },
+const BOOKING_STEPS = [
+    { title: 'Send a request', text: "Pick your dates and tell us who's coming. You don't pay anything yet." },
+    { title: 'We reply by email', text: 'If we accept, you get our bank details and a booking reference.' },
+    { title: 'Pay by bank transfer', text: 'Your booking is confirmed as soon as the payment reaches us.' },
+    { title: 'Arrive', text: 'Your door code and check-in details arrive on the morning of your stay.' },
 ];
 
 // Star from the logo, used as the one small ornament
@@ -34,6 +37,8 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
 }) => {
     const searchModal = useSearchModal();
     const featured = coreListings[0] || additionalListings[0];
+    // The first card already shows the cover, so the hero uses the next photo when there is one
+    const heroPhoto = featured?.images?.find((src) => src && src !== featured.imageSrc) || featured?.imageSrc;
 
     return (
         <>
@@ -70,7 +75,7 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
                         {featured && (
                             <div className="home-fade-up relative aspect-[5/4] overflow-hidden rounded-3xl bg-band">
                                 <Image
-                                    src={featured.imageSrc}
+                                    src={heroPhoto}
                                     alt={featured.title}
                                     fill
                                     preload
@@ -114,18 +119,35 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
                 </Container>
             </section>
 
+            {/* How booking works: a numbered timeline rather than cards */}
             <section id="how-booking-works" className="scroll-mt-24 py-12 md:py-16" aria-labelledby="how-heading">
                 <Container>
-                    <h2 id="how-heading" className="section-title text-3xl md:text-4xl">How booking works</h2>
-                    <ol className="mt-7 grid gap-5 md:grid-cols-3">
-                        {STEPS.map((step) => (
-                            <li key={step.title} className="rounded-2xl border border-line p-6">
-                                <Sparkle className="h-5 w-5 text-primary" />
-                                <h3 className="mt-3 text-lg font-bold text-ink">{step.title}</h3>
-                                <p className="mt-1 text-slate-600">{step.text}</p>
-                            </li>
-                        ))}
-                    </ol>
+                    <div className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,2fr)] lg:gap-14">
+                        <div>
+                            <h2 id="how-heading" className="section-title text-3xl md:text-4xl">How booking works</h2>
+                            <p className="mt-2 text-slate-600">
+                                Book direct with us, no booking platform in the middle.{' '}
+                                <Link href="/faq" className="font-semibold text-primary underline-offset-4 hover:underline">Read the FAQs</Link>
+                            </p>
+                        </div>
+                        <ol className="relative grid gap-7 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+                            {BOOKING_STEPS.map((step, i) => (
+                                <li key={step.title} className="relative flex gap-4 lg:flex-col lg:gap-3">
+                                    {/* Line to the next step on wide screens */}
+                                    {i < BOOKING_STEPS.length - 1 && (
+                                        <span aria-hidden="true" className="absolute -right-3 left-14 top-5 hidden h-px bg-line lg:block" />
+                                    )}
+                                    <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary text-base font-extrabold text-white ">
+                                        {i + 1}
+                                    </span>
+                                    <div>
+                                        <h3 className="font-bold text-ink">{step.title}</h3>
+                                        <p className="mt-1 text-sm leading-relaxed text-slate-600">{step.text}</p>
+                                    </div>
+                                </li>
+                            ))}
+                        </ol>
+                    </div>
                 </Container>
             </section>
         </>

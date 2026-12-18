@@ -44,7 +44,8 @@ export async function logIn(page: Page, user: { email: string; password: string 
     await page.getByRole('button', { name: 'Log in', exact: true }).click();
     await page.locator('#email').fill(user.email);
     await page.locator('#password').fill(user.password);
-    await page.getByRole('dialog').getByRole('button', { name: 'Log in', exact: true }).click();
+    // Pressing Enter in the password field logs in, like a normal form
+    await page.locator('#password').press('Enter');
     await expect(page.getByText("You're logged in.")).toBeVisible();
     // The page refreshes after logging in and the user menu is set up again
     // for the signed-in user. Wait for that, or a click on the menu can land

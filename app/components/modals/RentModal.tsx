@@ -146,6 +146,7 @@ const RentModal = () => {
                 <div>{stepLabel}<Heading title="Describe the home" subtitle="What guests should know: layout, parking, how far the station and the river are." /></div>
                 <div>
                     <label htmlFor="description" className="mb-1.5 block text-sm font-semibold text-ink">Description</label>
+                    <p className="mb-1.5 text-sm text-slate-600">You can use Markdown: **bold**, *italic*, lists starting with -, and ## headings.</p>
                     <textarea
                         id="description"
                         rows={6}

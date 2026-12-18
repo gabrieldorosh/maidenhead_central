@@ -2,6 +2,7 @@
 
 import { extraGuestNote, quoteStay } from '@/app/libs/pricing';
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { emptyRange, isRealDate } from "@/app/libs/dateRange";
 
 import { PublicUser, SafeListing, BookedDates, SafeUser } from "@/app/types";
 import Container from "@/app/components/Container";
@@ -14,11 +15,6 @@ import ListingReservation from "@/app/components/listings/ListingReservation";
 import BookingRequestModal from "@/app/components/modals/BookingRequestModal";
 import { Range } from "react-date-range";
 
-const initialDateRange = {
-    startDate: new Date(),
-    endDate: new Date(),
-    key: 'selection',
-}
 
 interface ListingClientProps {
     // Only the dates: this page is public, so no prices, guests or notes
@@ -61,7 +57,7 @@ const ListingClient: React.FC<ListingClientProps> = ({
 
     // States
     const [ totalPrice, setTotalPrice ] = useState(listing.price);
-    const [ dateRange, setDateRange ] = useState<Range>(initialDateRange);
+    const [ dateRange, setDateRange ] = useState<Range>(emptyRange);
 
     // Open booking request modal
     const onCreateReservation = useCallback(() => {
@@ -70,7 +66,7 @@ const ListingClient: React.FC<ListingClientProps> = ({
 
     // Calculate total price
     useEffect(() => {
-        if (dateRange.startDate && dateRange.endDate) {
+        if (isRealDate(dateRange.startDate) && isRealDate(dateRange.endDate)) {
             const dayCount = differenceInCalendarDays(dateRange.endDate, dateRange.startDate);
             if (dayCount && listing.price) {
                 setTotalPrice(quoteStay(dayCount, listing.price).total);
@@ -89,6 +85,7 @@ const ListingClient: React.FC<ListingClientProps> = ({
                         title={listing.title}
                         imageSrc={listing.imageSrc}
                         images={listing.images ?? []}
+                        areaName={listing.areaName}
                         id={listing.id}
                         currentUser={currentUser}
                     />
@@ -100,6 +97,9 @@ const ListingClient: React.FC<ListingClientProps> = ({
                             roomCount={listing.roomCount}
                             guestCount={listing.guestCount}
                             bathroomCount={listing.bathroomCount}
+                            areaName={listing.areaName}
+                            areaLat={listing.areaLat}
+                            areaLng={listing.areaLng}
                             stayRules={stayRules}
                         />
                         <div className="

@@ -16,6 +16,8 @@ interface ModalProps {
     secondaryAction?: () => void;
     secondaryActionLabel?: string;
     danger?: boolean;
+    // Narrow dialogs (e.g. search) hug their content on desktop
+    narrow?: boolean;
 }
 
 const Modal: React.FC<ModalProps> = ({
@@ -30,6 +32,7 @@ const Modal: React.FC<ModalProps> = ({
     secondaryAction,
     secondaryActionLabel: secondaryActionLabel,
     danger,
+    narrow,
 }) => {
     const [showModal, setShowModal] = useState(isOpen);
 
@@ -45,7 +48,7 @@ const Modal: React.FC<ModalProps> = ({
         setShowModal(false);
         setTimeout(() => { 
             onClose();
-        }, 300); // 300ms is the duration of the modal transition
+        }, 200); // matches the modal transition
     }, [disabled, onClose])
 
     // Move keyboard focus into the dialog when it opens (first field, else the
@@ -58,7 +61,8 @@ const Modal: React.FC<ModalProps> = ({
         const opener = document.activeElement as HTMLElement | null;
         const dialog = dialogRef.current;
         const first = dialog?.querySelector<HTMLElement>('input:not([disabled]), textarea:not([disabled]), select:not([disabled])');
-        (first ?? dialog)?.focus();
+        // preventScroll: focusing mid-animation made the page jump
+        (first ?? dialog)?.focus({ preventScroll: true });
         return () => {
             if (opener && document.contains(opener)) {
                 opener.focus();
@@ -110,7 +114,7 @@ const Modal: React.FC<ModalProps> = ({
                     flex
                     flex-col
                     justify-start
-                    md:justify-center
+                    md:pt-[8vh]
                     items-center
                     overflow-x-hidden
                     overflow-y-auto
@@ -131,34 +135,56 @@ const Modal: React.FC<ModalProps> = ({
                     aria-modal="true"
                     aria-label={title}
                     onClick={(e) => e.stopPropagation()}
-                    className="
+                    // Enter in a field does the main action (log in, next, send), like a normal form
+                    onKeyDown={(e) => {
+                        const target = e.target as HTMLElement;
+                        if (
+                            e.key === 'Enter' &&
+                            !e.nativeEvent.isComposing &&
+                            target.tagName === 'INPUT' &&
+                            !['checkbox', 'radio', 'button', 'submit', 'file'].includes((target as HTMLInputElement).type) &&
+                            target.dataset.enterSubmit !== 'false'
+                        ) {
+                            e.preventDefault();
+                            handleSubmit();
+                        }
+                    }}
+                    className={`
                         relative
                         w-full
                         md:w-[92vw]
-                        md:max-w-2xl
+                        ${narrow ? 'md:max-w-[460px]' : 'md:max-w-2xl'}
                         m-0
-                        md:m-6
+                        md:mx-6
+                        md:mb-6
                         h-full
                         md:h-auto
-                        md:max-h-[90vh]
+                        md:max-h-[84vh]
                         md:min-h-0
-                    "
+                    `}
                 >
                     {/* Content */}
                     <div
                         className={`
-                            translate
-                            duration-300
-                            ${showModal ? 'translate-y-0' : 'translate-y-full'}
-                            ${showModal ? 'opacity-100' : 'opacity-0'}
+                            transition-[opacity,transform]
+                            flex
+                            h-full
+                            flex-col
+                            md:h-auto
+                            md:max-h-[84vh]
+                            duration-200
+                            ease-out
+                            motion-reduce:transition-none
+                            ${showModal ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-2 scale-[0.98] opacity-0'}
                         `}
                     >
                         <div
                             className="
-                                translate
-                                h-full
+                                relative
+                                min-h-0
+                                flex-1
                                 md:h-auto
-                                md:max-h-[90vh]
+                                md:max-h-[84vh]
                                 border-0
                                 rounded-none
                                 md:rounded-[1.25rem]
@@ -214,7 +240,7 @@ const Modal: React.FC<ModalProps> = ({
                                 </div>
                             </header>
                             {/* Body */}
-                            <div className="relative flex-1 overflow-y-auto p-6 md:p-7">
+                            <div className="relative min-h-0 flex-1 overflow-y-auto p-6 md:p-7">
                                 {body}
                             </div>
                             {/* Footer */}

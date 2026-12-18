@@ -22,7 +22,7 @@ test('a new account must confirm its email before signing in', async ({ page }) 
     await page.locator('#name').fill(NEW_USER.name);
     await page.locator('#email').fill(NEW_USER.email);
     await page.locator('#password').fill(NEW_USER.password);
-    await page.getByRole('dialog').getByRole('button', { name: 'Create account', exact: true }).click();
+    await page.locator('#password').press('Enter'); // Enter submits the form
     await expect(page.getByText(/emailed a link to vera@example.test/)).toBeVisible();
 
     await emailTo(NEW_USER.email, 'Confirm your email');

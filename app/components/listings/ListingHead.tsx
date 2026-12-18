@@ -10,6 +10,7 @@ interface ListingHeadProps {
     imageSrc: string,
     images?: string[],
     id: string,
+    areaName?: string | null,
     currentUser?: SafeUser | null;
 }
 
@@ -17,6 +18,7 @@ const ListingHead: React.FC<ListingHeadProps> = ({
     title,
     imageSrc,
     images = [],
+    areaName,
     id,
     currentUser,
 }) => {
@@ -29,7 +31,7 @@ const ListingHead: React.FC<ListingHeadProps> = ({
                     <h1 className="section-title text-3xl leading-[1.08] md:text-[2.6rem]">
                         {title}
                     </h1>
-                    <p className="mt-1 text-slate-600">{PROPERTY_AREA}</p>
+                    <p className="mt-1 text-slate-600">{areaName ?? PROPERTY_AREA}</p>
                 </div>
                 <FavouriteButton listingId={id} currentUser={currentUser} />
             </div>

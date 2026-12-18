@@ -1,0 +1,58 @@
+import Link from 'next/link';
+
+import InfoPage, { InfoSection } from '../components/InfoPage';
+
+export const metadata = { title: 'FAQs | Maidenhead Central' };
+
+const FaqPage = () => (
+    <InfoPage title="FAQs" intro="Quick answers about booking direct with us.">
+        <section id="how-booking-works" className="mt-8 scroll-mt-24">
+            <h2 className="mb-3 text-xl font-extrabold tracking-tight text-ink">How booking works</h2>
+            <ol className="flex flex-col gap-3 text-neutral-700">
+                {[
+                    ['Send a request', "Choose your dates on a home's page and tell us who's coming. You don't pay anything yet."],
+                    ['We reply by email', 'If we accept, we send our bank details and a booking reference. Your dates are held once we accept.'],
+                    ['Pay by bank transfer', 'Use the reference so we can match your payment. Your booking is confirmed when it arrives.'],
+                    ['Arrive', 'On the morning of your stay we email the address, check-in time and your door code.'],
+                ].map(([title, text], i) => (
+                    <li key={title} className="flex gap-4">
+                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-band font-bold text-primary">{i + 1}</span>
+                        <div>
+                            <p className="font-bold text-ink">{title}</p>
+                            <p className="leading-relaxed">{text}</p>
+                        </div>
+                    </li>
+                ))}
+            </ol>
+        </section>
+        <InfoSection title="Do I need an account?">
+            <p>No. You can send a request with just your name, email and phone number. An account lets you save homes.</p>
+        </InfoSection>
+        <InfoSection title="How do I pay?">
+            <p>
+                When we accept, we email you our bank details and a booking reference. Pay by bank transfer using that
+                reference. Your booking is confirmed once the payment reaches us.
+            </p>
+        </InfoSection>
+        <InfoSection title="Is there a minimum stay?">
+            <p>Yes. Each home shows its minimum number of nights next to the price.</p>
+        </InfoSection>
+        <InfoSection title="How do I get in?">
+            <p>
+                On the morning you arrive, we email the address, directions, check-in time and door code. See{' '}
+                <Link href="/check-in" className="font-semibold text-primary underline">check-in help</Link>.
+            </p>
+        </InfoSection>
+        <InfoSection title="Can I cancel?">
+            <p>
+                Our <Link href="/terms" className="font-semibold text-primary underline">booking terms</Link> explain
+                cancellations and changes.
+            </p>
+        </InfoSection>
+        <InfoSection title="Something else?">
+            <p><Link href="/contact" className="font-semibold text-primary underline">Get in touch</Link> and we&apos;ll help.</p>
+        </InfoSection>
+    </InfoPage>
+);
+
+export default FaqPage;

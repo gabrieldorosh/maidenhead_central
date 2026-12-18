@@ -144,16 +144,9 @@ const RegisterModal = () => {
                     <div>
                         Already have an account?
                     </div>
-                    <div 
-                        onClick={toggle}
-                        className="
-                            text-neutral-800 
-                            cursor-pointer 
-                            hover:underline
-                        "
-                    >
-                        Log In
-                    </div>
+                    <button type="button" onClick={toggle} className="font-semibold text-primary hover:underline">
+                        Log in
+                    </button>
                 </div>
             </div>
         </div>

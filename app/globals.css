@@ -22,6 +22,11 @@ body,
     background-color: #ffffff;
 }
 
+/* Reserve the scrollbar's space so pages don't shift width between short and long ones */
+html {
+    scrollbar-gutter: stable;
+}
+
 body {
     position: relative;
     font-family: var(--font-body), "Plus Jakarta Sans", system-ui, sans-serif;
@@ -110,7 +115,6 @@ body {
 .rdrCalendarWrapper {
     font-size: 16px !important;
     width: 100% !important;
-    max-width: 440px;
     margin: 0 auto;
     font-family: inherit !important;
 }
@@ -149,14 +153,22 @@ body {
     color: #0d1b3a !important;
 }
 
-/* Past and booked days: must override the dark day colour above */
+/* Past days: faded, so they don't look booked */
 .rdrDayDisabled {
-    background: #f1f3f7 !important;
+    background: transparent !important;
     cursor: not-allowed !important;
 }
 
-/* #5b6475 keeps 4.5:1 contrast on the disabled background; the strike-through marks it as unavailable */
 .rdrDayDisabled .rdrDayNumber span {
+    color: #a3acbd !important;
+}
+
+/* Booked days (marked by Calendar's day renderer): grey with a strike-through */
+.rdrDayDisabled:has(.mc-booked) {
+    background: #f1f3f7 !important;
+}
+
+.rdrDayDisabled .rdrDayNumber span.mc-booked {
     color: #5b6475 !important;
     text-decoration: line-through;
 }

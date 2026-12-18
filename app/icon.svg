@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- The sparkle from the logo, fuller than in the logo so it stays clear at 16px -->
+  <path d="M32 1 Q39 25 63 32 Q39 39 32 63 Q25 39 1 32 Q25 25 32 1 Z" fill="#0047ab"/>
+</svg>

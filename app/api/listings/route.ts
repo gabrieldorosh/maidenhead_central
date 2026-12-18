@@ -3,6 +3,7 @@ import { parseMoney } from "@/app/libs/money";
 
 import prisma from "../../libs/prismadb";
 import { requireAdmin } from "@/app/libs/admin";
+import { lookupArea } from "@/app/libs/approxArea";
 
 const UK_POSTCODE = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i;
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
@@ -44,8 +45,13 @@ export async function POST(
         return NextResponse.json({ error: "Price, rooms, guests and minimum stay must be 1 or more" }, { status: 400 });
     }
 
+    const address = [addressLine1, addressLine2, town, postcode].filter(Boolean).join("\n");
+    // Approximate area for the public map; the listing is still created if the lookup fails
+    const area = await lookupArea(address);
+
     const listing = await prisma.listing.create({
         data: {
+            ...(area ?? {}),
             title,
             description,
             imageSrc,
@@ -57,7 +63,7 @@ export async function POST(
             userId: currentUser.id,
             guestInfo: {
                 create: {
-                    address: [addressLine1, addressLine2, town, postcode].filter(Boolean).join("\n"),
+                    address,
                 },
             },
         }

@@ -87,6 +87,10 @@ model Listing {
   images String[] @default([])
   // Optional short label set by the host, e.g. "Most popular"
   badge String?
+  // Approximate area for the public map, from the postcode (never the exact address)
+  areaName String?
+  areaLat Float?
+  areaLng Float?
   createdAt DateTime @default(now())
   category String
   roomCount Int

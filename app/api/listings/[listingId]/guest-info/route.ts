@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/app/libs/prismadb';
 import { manageableListingWhere } from '@/app/libs/admin';
 import getCurrentUser from '@/app/actions/getCurrentUser';
+import { lookupArea } from '@/app/libs/approxArea';
 
 const FIELDS = {
     address: 500,
@@ -59,6 +60,12 @@ export async function PUT(request: Request, { params }: { params: Promise<{ list
         create: { listingId: listing.id, ...data },
         update: data,
     });
+
+    // Keep the public map's approximate area in step with the address
+    if (data.address) {
+        const area = await lookupArea(data.address);
+        if (area) await prisma.listing.update({ where: { id: listing.id }, data: area });
+    }
 
     return NextResponse.json(info);
 }

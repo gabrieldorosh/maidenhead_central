@@ -2,6 +2,7 @@
 
 import { formatPounds } from '@/app/libs/money';
 import { Range } from 'react-date-range';
+import { isRealDate, minStayLabel } from "@/app/libs/dateRange";
 import Calendar from '../inputs/Calendar';
 import Button from '../Button';
 import { differenceInCalendarDays } from 'date-fns';
@@ -30,12 +31,12 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
     minStay = 2, // default minimum stay
     extraGuestNote,
 }) => {
-    const selectedNights = dateRange.startDate && dateRange.endDate 
+    const selectedNights = isRealDate(dateRange.startDate) && isRealDate(dateRange.endDate) 
         ? differenceInCalendarDays(dateRange.endDate, dateRange.startDate)
         : 0;
 
     const meetsMinStay = selectedNights >= minStay;
-    const hasSelectedDates = dateRange.startDate && dateRange.endDate && selectedNights > 0;
+    const hasSelectedDates = selectedNights > 0;
     const hasValidSelection = hasSelectedDates && meetsMinStay;
     const quote = quoteStay(selectedNights, price);
     return (
@@ -43,7 +44,7 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
             <div className="flex items-baseline gap-1.5 px-5 pb-3 pt-5">
                 <span className="text-3xl font-extrabold text-ink">{formatPounds(price)}</span>
                 <span className="text-slate-600">a night</span>
-                <span className="ml-auto text-sm text-slate-600">{minStay} night minimum</span>
+                <span className="ml-auto text-sm text-slate-600">{minStayLabel(minStay)}</span>
             </div>
             {extraGuestNote && <p className="-mt-1 px-5 pb-3 text-sm text-slate-600">{extraGuestNote}</p>}
             <div className="border-y border-line">
@@ -57,7 +58,7 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
             <div className="flex min-h-[74px] items-center px-5 py-3" aria-live="polite">
                 {!hasSelectedDates && (
                     <p className="w-full text-center text-sm text-slate-600">
-                        {dateRange.startDate && dateRange.endDate && selectedNights === 0
+                        {isRealDate(dateRange.startDate) && selectedNights === 0
                             ? 'Now choose your check-out date'
                             : 'Choose your check-in date to see the price'}
                     </p>
@@ -66,7 +67,7 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
                 {hasSelectedDates && !meetsMinStay && (
                     <div className="w-full text-center">
                         <p className="text-sm font-semibold text-ink">
-                            This home has a {minStay} night minimum
+                            This home has a {minStayLabel(minStay)}
                         </p>
                         <p className="text-sm text-slate-600">
                             Choose a later check-out date to continue.

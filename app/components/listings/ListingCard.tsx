@@ -2,6 +2,7 @@
 
 import { formatPounds } from '@/app/libs/money';
 import Link from "next/link";
+import { minStayLabel } from "@/app/libs/dateRange";
 
 import { SafeUser, SafeListing, SafeReservation } from "@/app/types";
 import { PROPERTY_AREA } from "@/app/libs/siteLocation";
@@ -66,7 +67,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
     const facts = [
         `${data.roomCount} bedroom${data.roomCount === 1 ? '' : 's'}`,
         `${data.guestCount} guests`,
-        !reservation && data.minStay ? `${data.minStay} night minimum` : null,
+        !reservation && data.minStay ? minStayLabel(data.minStay) : null,
     ].filter(Boolean).join(' · ');
 
     return (
@@ -85,14 +86,18 @@ const ListingCard: React.FC<ListingCardProps> = ({
                     className="object-cover transition duration-700 group-hover:scale-[1.03]"
                 />
                 {data.badge && (
-                    <span className="absolute left-3 top-3 max-w-[calc(100%-5rem)] truncate rounded-lg bg-white px-2.5 py-1 text-sm font-semibold text-ink">
-                        {data.badge}
+                    <span className="absolute left-3 top-3 inline-flex h-9 max-w-[calc(100%-5rem)] items-center gap-1.5 overflow-hidden rounded-lg bg-white/95 px-3 text-sm shadow-[0_6px_16px_-8px_rgba(0,30,80,0.5)] font-semibold text-ink">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-primary">
+                            <path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z" fill="currentColor" />
+                        </svg>
+                        <span className="truncate">{data.badge}</span>
                     </span>
                 )}
                 <div className="absolute right-3 top-3 z-20">
                     <FavouriteButton
                         listingId={data.id}
                         currentUser={currentUser}
+                        small
                     />
                 </div>
             </div>
@@ -103,7 +108,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
                 <p className="text-sm text-slate-600">
                     {reservationDate || facts}
                 </p>
-                <p className="text-sm text-slate-600">{PROPERTY_AREA}</p>
+                <p className="text-sm text-slate-600">{data.areaName ?? PROPERTY_AREA}</p>
                 {!(reservation && isSyncedReservation(reservation)) && (
                     <p className="mt-2 text-[0.95rem] text-ink">
                         <span className="text-xl font-extrabold text-primary">{formatPounds(price)}</span>

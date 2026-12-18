@@ -47,7 +47,6 @@ const UserMenu: React.FC<UserMenuProps> = ({ currentUser }) => {
     const nav = accountNavFor(currentUser);
     const stays = nav.filter((item) => item.group === 'stays');
     const hosting = nav.filter((item) => item.group === 'hosting');
-    const firstName = currentUser?.name?.split(' ')[0];
 
     return (
         <>
@@ -55,6 +54,7 @@ const UserMenu: React.FC<UserMenuProps> = ({ currentUser }) => {
                 ref={triggerRef}
                 type="button"
                 aria-label="Open menu"
+                title={currentUser?.name ? `Menu for ${currentUser.name}` : "Menu"}
                 aria-controls="user-menu"
                 className="
                     oam__trigger
@@ -81,7 +81,6 @@ const UserMenu: React.FC<UserMenuProps> = ({ currentUser }) => {
                 "
             >
                 <AiOutlineMenu aria-hidden="true" />
-                <span className="hidden sm:inline">{firstName || 'Menu'}</span>
                 <Avatar src={currentUser?.image} name={currentUser?.name} />
             </button>
 
