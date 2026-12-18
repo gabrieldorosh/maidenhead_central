@@ -15,7 +15,7 @@ import FavouriteButton from "../FavouriteButton";
 import { FAVOURITES_ENABLED } from "@/app/libs/features";
 import Button from "../Button";
 import { isSyncedReservation } from "@/app/libs/reservationSource";
-import { currentOffers, discountConditions, discountHeadline, featuredOffer } from "@/app/libs/discounts";
+import { currentOffers, discountConditions, discountHeadline, featuredOffer, offerNightlyPrice } from "@/app/libs/discounts";
 
 interface ListingCardProps {
     data: SafeListing;
@@ -55,6 +55,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
     const offers = useMemo(() => currentOffers(data.discounts), [data.discounts]);
     const offer = reservation ? null : featuredOffer(offers);
     const offerConditions = offer ? discountConditions(offer) : null;
+    const offerPrice = offer ? offerNightlyPrice(nightly.amount, offer, data.minStay) : null;
 
     const reservationDate = useMemo(() => {
         if (!reservation) {
@@ -122,9 +123,21 @@ const ListingCard: React.FC<ListingCardProps> = ({
                 {!(reservation && isSyncedReservation(reservation)) && (
                     <p className="mt-2 text-[0.95rem] text-ink">
                         {!reservation && nightly.from && 'from '}
-                        <span className="text-xl font-extrabold text-primary">{formatPounds(price)}</span>
+                        {offerPrice ? (
+                            <>
+                                <span className="sr-only">Was </span>
+                                <s className="mr-1.5 text-slate-500">{formatPounds(price)}</s>
+                                <span className="sr-only">, now </span>
+                                <span className="text-xl font-extrabold text-primary">{formatPounds(offerPrice.amount)}</span>
+                            </>
+                        ) : (
+                            <span className="text-xl font-extrabold text-primary">{formatPounds(price)}</span>
+                        )}
                         {reservation ? ' total' : ' / night'}
                         {!reservation && nightly.forGuests && ` for ${nightly.forGuests} guest${nightly.forGuests === 1 ? '' : 's'}`}
+                        {offerPrice?.nights && offerPrice.nights > 1 && (
+                            <span className="block text-sm text-slate-600">on a {offerPrice.nights}-night stay with the offer</span>
+                        )}
                     </p>
                 )}
                 {offer && (

@@ -255,9 +255,10 @@ test.describe('host management journey', () => {
 
         // Searching for 4 guests shows the 4-guest price (2 extra × £20)
         await page.goto('/?guestCount=4');
-        await expect(listingCards(page).first()).toContainText('£215.50 / night for 4 guests');
-        // The host's offer shows on the card
         const card = listingCards(page).first();
+        // The full price is struck through and the price after the 10% offer shown
+        await expect(card).toContainText('Was £215.50, now £193.95 / night for 4 guests');
+        // The host's offer shows on the card
         await expect(card).toContainText('10% off');
         await expect(card).toContainText('Test offer');
         await expect(card).toContainText('2+ nights');
