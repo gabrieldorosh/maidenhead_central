@@ -14,6 +14,7 @@ import IcsUrlManager from "@/app/components/IcsUrlManager";
 import IcalExportManager from "@/app/components/IcalExportManager";
 import ListingVisibilityControl from "@/app/components/listings/ListingVisibilityControl";
 import GuestInfoManager from "@/app/components/GuestInfoManager";
+import SyncStatusNote from "@/app/components/SyncStatusNote";
 import Input from "@/app/components/inputs/Input";
 import PhotoManager from "@/app/components/listings/PhotoManager";
 import { visibilityOf } from "@/app/libs/listingVisibility";
@@ -182,8 +183,10 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                     <h2 id="calendar-heading" className="text-xl font-bold text-ink">Calendars</h2>
                     <p className="mt-1 text-sm text-slate-600">
                         Keep Airbnb and this website in step so the same night can&apos;t be booked twice.
-                        {listing.lastIcsSyncAt && <> Last synced {new Date(listing.lastIcsSyncAt).toLocaleString('en-GB')}.</>}
                     </p>
+                    <div className="mt-4">
+                        <SyncStatusNote listing={{ ...listing, icsUrl: currentIcsUrl }} />
+                    </div>
                     <div className="mt-5 grid gap-6 lg:grid-cols-2">
                         <div className="rounded-2xl bg-band p-5">
                             <IcsUrlManager

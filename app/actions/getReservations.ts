@@ -52,6 +52,9 @@ export default async function getReservations(
                     icalExportToken: null, // secret
                     createdAt: reservation.listing.createdAt.toISOString(),
                     lastIcsSyncAt: reservation.listing.lastIcsSyncAt?.toISOString() || null,
+                    lastIcsSyncSummary: null,
+                    lastIcsSyncError: null,
+                    lastIcsSyncErrorAt: null,
                 }
             })
         );

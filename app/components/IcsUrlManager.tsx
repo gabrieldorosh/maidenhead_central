@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { toast } from 'react-hot-toast';
 import axios from 'axios';
+import { useRouter } from 'next/navigation';
 import Button from './Button';
 
 interface IcsUrlManagerProps {
@@ -16,6 +17,7 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
     currentIcsUrl = '',
     onUpdate
 }) => {
+    const router = useRouter();
     const [icsUrl, setIcsUrl] = useState(currentIcsUrl);
     const [isLoading, setIsLoading] = useState(false);
     const [isSyncing, setIsSyncing] = useState(false);
@@ -75,11 +77,13 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
             if (forceResync) {
                 toast.success(`Force resync completed: ${result.deleted} cleared, ${result.created} imported`);
             } else {
-                toast.success('Calendar synced successfully');
+                toast.success(`Calendar synced: ${result.created} new, ${result.updated} changed, ${result.deleted} removed`);
             }
         } catch (error: unknown) {
             toast.error(getApiErrorMessage(error, 'Failed to sync calendar'));
         } finally {
+            // Show the new sync status on the page
+            router.refresh();
             if (forceResync) {
                 setIsForceResyncing(false);
             } else {

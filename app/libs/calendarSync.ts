@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { Prisma } from '@prisma/client';
 import prisma from './prismadb';
 import * as ical from 'node-ical';
 import { assertAllowedIcsUrl } from './icsUrl';
@@ -44,14 +45,6 @@ export default async function calendarSync(options: CalendarSyncOptions) {
 
         const events = extractFeedEvents(ical.sync.parseICS(icsData), windowStart);
 
-        let forceDeleted = 0;
-        if (forceResync) {
-            const { count } = await prisma.reservation.deleteMany({
-                where: { listingId, ...syncedReservationWhere },
-            });
-            forceDeleted = count;
-        }
-
         // Synced reservations that overlap the feed's window. Includes stays
         // in progress, so they are matched instead of imported again.
         const existing = forceResync ? [] : await prisma.reservation.findMany({
@@ -65,8 +58,18 @@ export default async function calendarSync(options: CalendarSyncOptions) {
 
         const plan = planSync(events, existing, now);
 
+        // All writes in one transaction (#22), so a failure part-way leaves
+        // the calendar as it was instead of half synced.
+        const writes: Prisma.PrismaPromise<unknown>[] = [];
+
+        if (forceResync) {
+            writes.push(prisma.reservation.deleteMany({
+                where: { listingId, ...syncedReservationWhere },
+            }));
+        }
+
         if (plan.create.length > 0) {
-            await prisma.reservation.createMany({
+            writes.push(prisma.reservation.createMany({
                 data: plan.create.map(event => ({
                     listingId,
                     userId: listing.userId,
@@ -76,10 +79,10 @@ export default async function calendarSync(options: CalendarSyncOptions) {
                     source: RESERVATION_SOURCE.ICAL,
                     icalUid: event.uid,
                 })),
-            });
+            }));
         }
 
-        await Promise.all(plan.update.map(({ id, event }) =>
+        writes.push(...plan.update.map(({ id, event }) =>
             prisma.reservation.update({
                 where: { id },
                 data: {
@@ -92,10 +95,13 @@ export default async function calendarSync(options: CalendarSyncOptions) {
         ));
 
         if (plan.delete.length > 0) {
-            await prisma.reservation.deleteMany({
+            writes.push(prisma.reservation.deleteMany({
                 where: { id: { in: plan.delete } },
-            });
+            }));
         }
+
+        const results = writes.length > 0 ? await prisma.$transaction(writes) : [];
+        const forceDeleted = forceResync ? (results[0] as { count: number }).count : 0;
 
         const created = plan.create.length;
         const updated = plan.update.length;
@@ -110,8 +116,8 @@ export default async function calendarSync(options: CalendarSyncOptions) {
                 `Force resync completed: ${deleted} cleared, ${created} new reservations imported` :
                 `Synced ${created} new, ${updated} updated, and ${deleted} deleted reservations`
         };
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error(`Calendar sync failed for listing ${listingId}:`, error);
-        throw new Error(`Calendar sync failed: ${error.message}`);
+        throw new Error(`Calendar sync failed: ${error instanceof Error ? error.message : String(error)}`);
     }
 }

@@ -96,7 +96,10 @@ model Listing {
   userId String @db.ObjectId
   price Int
   icsUrl String?
-  lastIcsSyncAt DateTime?
+  lastIcsSyncAt DateTime? // last successful sync
+  lastIcsSyncSummary String? // e.g. "2 new, 1 changed, 0 removed" (#51)
+  lastIcsSyncError String? // set when the latest attempt failed, cleared on success
+  lastIcsSyncErrorAt DateTime?
   minStay Int @default(2)
   // Written when a booking request is accepted, so concurrent accepts on the
   // same listing conflict instead of double-booking

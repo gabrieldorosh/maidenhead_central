@@ -1,11 +1,9 @@
 import { NextResponse } from 'next/server';
 
 import prisma from '@/app/libs/prismadb';
+import { SYNC_STALE_HOURS } from '@/app/libs/calendarSyncStatus';
 
 export const dynamic = 'force-dynamic';
-
-// Calendar sync runs daily; allow a missed run before calling it stale
-const SYNC_STALE_HOURS = 36;
 
 /**
  * Health check for outside monitoring (#69): 200 when the database is

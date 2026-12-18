@@ -25,6 +25,9 @@ export default async function getFavouriteListings() {
             icalExportToken: null, // secret
             createdAt: favourite.createdAt.toISOString(),
             lastIcsSyncAt: favourite.lastIcsSyncAt?.toISOString() || null,
+            lastIcsSyncSummary: null,
+            lastIcsSyncError: null,
+            lastIcsSyncErrorAt: null,
         }));
 
         return SafeFavourites;

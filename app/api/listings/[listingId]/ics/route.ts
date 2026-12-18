@@ -39,7 +39,12 @@ export async function PATCH(
                 id: listingId
             },
             data: {
-                icsUrl: icsUrl ? icsUrl.trim() : null
+                icsUrl: icsUrl ? icsUrl.trim() : null,
+                // A new feed starts with a clean status (#51)
+                lastIcsSyncAt: null,
+                lastIcsSyncSummary: null,
+                lastIcsSyncError: null,
+                lastIcsSyncErrorAt: null,
             }
         });
 
