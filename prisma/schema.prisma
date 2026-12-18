@@ -137,10 +137,15 @@ model Reservation {
   endDate DateTime
   totalPrice Int
   createdAt DateTime @default(now())
-  // "website" or "ical". Missing on reservations made before this field existed.
+  // "website", "ical", "manual" (booked directly, entered by an admin) or
+  // "blocked" (dates closed by an admin). Missing on reservations made before
+  // this field existed. See app/libs/reservationSource.ts.
   source String?
   // iCal event UID for calendar-synced reservations
   icalUid String?
+  // Manual bookings and blocks only; shown to admins, never to guests
+  guestName String?
+  note String?
 
   // Relations
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

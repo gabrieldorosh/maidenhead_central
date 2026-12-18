@@ -14,6 +14,7 @@ import IcsUrlManager from "@/app/components/IcsUrlManager";
 import IcalExportManager from "@/app/components/IcalExportManager";
 import ListingVisibilityControl from "@/app/components/listings/ListingVisibilityControl";
 import GuestInfoManager from "@/app/components/GuestInfoManager";
+import BlockedDatesManager from "@/app/components/BlockedDatesManager";
 import Input from "@/app/components/inputs/Input";
 import PhotoManager from "@/app/components/listings/PhotoManager";
 import { visibilityOf } from "@/app/libs/listingVisibility";
@@ -29,6 +30,7 @@ const SECTIONS = [
     { id: 'basics', label: 'Details and price' },
     { id: 'visibility', label: 'Visibility' },
     { id: 'calendar', label: 'Calendars' },
+    { id: 'blocked-dates', label: 'Block dates' },
     { id: 'check-in', label: 'Check-in details' },
 ];
 
@@ -197,6 +199,10 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                             currentToken={listing.icalExportToken}
                         />
                     </div>
+                </section>
+
+                <section id="blocked-dates" className="scroll-mt-40">
+                    <BlockedDatesManager listingId={listing.id} />
                 </section>
 
                 <section id="check-in" className="scroll-mt-40">

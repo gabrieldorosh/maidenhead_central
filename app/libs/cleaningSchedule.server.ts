@@ -1,4 +1,5 @@
 import prisma from './prismadb';
+import { RESERVATION_SOURCE } from './reservationSource';
 import { addDaysToKey, buildTurnovers, Turnover, ukDateKey } from './cleaningSchedule';
 
 /**
@@ -20,6 +21,13 @@ export async function getTurnovers(listingIds: string[] | null, days: number, no
             // Check-outs in the window, plus later check-ins to find each "next guests"
             endDate: { gte: from },
             startDate: { lte: new Date(to.getTime() + 60 * 24 * 60 * 60 * 1000) },
+            // Blocked dates (maintenance, owner use) have no guests to clean up after
+            // (spelled out: a plain "not blocked" filter can skip documents with no source)
+            OR: [
+                { source: { not: RESERVATION_SOURCE.BLOCKED } },
+                { source: { isSet: false } },
+                { source: null },
+            ],
         },
         select: { listingId: true, startDate: true, endDate: true },
     });
