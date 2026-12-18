@@ -80,6 +80,19 @@ export function featuredOffer(discounts: ListingDiscount[]): ListingDiscount | n
     return [...discounts].sort((a, b) => (b.amount ?? 0) - (a.amount ?? 0))[0];
 }
 
+// The nightly price once an offer is taken off, for listing cards. A percentage
+// comes straight off the night; a fixed amount is spread over the shortest stay
+// it can be used on (so `nights` says which stay length the price is for).
+export function offerNightlyPrice(nightly: number, discount: ListingDiscount, minStay?: number | null): { amount: number; nights: number | null } {
+    if (discount.percent) {
+        return { amount: roundMoney(nightly * (1 - Math.min(discount.percent, MAX_OFFER_SHARE * 100) / 100)), nights: null };
+    }
+    const nights = Math.max(discount.minNights ?? 1, minStay ?? 1, 1);
+    const stay = nightly * nights;
+    const off = Math.min(discount.amount ?? 0, stay * MAX_OFFER_SHARE);
+    return { amount: roundMoney((stay - off) / nights), nights };
+}
+
 // How a discount reads to guests and hosts, e.g. "10% off stays of 5+ nights"
 export function describeDiscount(discount: ListingDiscount): string {
     const off = discount.percent ? `${discount.percent}% off` : `£${discount.amount} off`;
