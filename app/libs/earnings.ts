@@ -1,0 +1,163 @@
+// Earnings overview (#79), revenue side only. The platform fee (#56) and
+// cleaner pay are placeholders until decided; expenses (#81) aren't tracked
+// yet. Pure, so it can be tested without a database.
+import { monthDays, stayDayKey } from './reservationCalendar';
+import { ReservationKind, reservationKind } from './reservationSource';
+
+// Placeholder until #56 is decided: a share of website bookings only
+export const PLACEHOLDER_SERVICE_FEE_RATE = 0.1;
+
+export interface EarningsReservation {
+    id: string;
+    listingId: string;
+    startDate: string | Date;
+    endDate: string | Date;
+    totalPrice: number;
+    source?: string | null;
+}
+
+export interface EarningsRequest {
+    reservationId: string | null;
+    paymentStatus: string | null;
+}
+
+export interface MonthEarnings {
+    month: number; // 0-11
+    revenue: { website: number; manual: number; total: number };
+    // Website bookings by payment state (by check-in month)
+    paid: number;
+    awaiting: number;
+    bookings: number; // stays checking in this month, not counting blocks
+    nights: Record<Exclude<ReservationKind, 'blocked'>, number>;
+    blockedNights: number;
+    availableNights: number; // homes × days, minus blocked nights
+    occupancy: number; // 0-1, booked nights / available nights
+    cleans: number; // check-outs this month, not counting blocks
+    cleaningCost: number;
+    serviceFee: number; // placeholder
+}
+
+export interface YearEarnings {
+    year: number;
+    months: MonthEarnings[];
+    totals: Omit<MonthEarnings, 'month'>;
+}
+
+const emptyMonth = (month: number): MonthEarnings => ({
+    month,
+    revenue: { website: 0, manual: 0, total: 0 },
+    paid: 0,
+    awaiting: 0,
+    bookings: 0,
+    nights: { website: 0, airbnb: 0, manual: 0 },
+    blockedNights: 0,
+    availableNights: 0,
+    occupancy: 0,
+    cleans: 0,
+    cleaningCost: 0,
+    serviceFee: 0,
+});
+
+const roundPounds = (value: number) => Math.round(value * 100) / 100;
+
+/**
+ * Money is counted in the month of check-in (how bookings are usually
+ * reported); nights and occupancy in the month each night falls in.
+ * Airbnb stays come from the calendar feed, which has no prices, so they
+ * count towards nights and occupancy but not revenue.
+ */
+export function computeEarnings({
+    year,
+    listingIds,
+    reservations,
+    requests,
+    cleaningFee,
+    serviceFeeRate = PLACEHOLDER_SERVICE_FEE_RATE,
+}: {
+    year: number;
+    listingIds: string[];
+    reservations: EarningsReservation[];
+    requests: EarningsRequest[];
+    cleaningFee: number;
+    serviceFeeRate?: number;
+}): YearEarnings {
+    const homes = new Set(listingIds);
+    const paymentByReservation = new Map(
+        requests.filter((r) => r.reservationId).map((r) => [r.reservationId!, r.paymentStatus])
+    );
+    const months = Array.from({ length: 12 }, (_, m) => emptyMonth(m));
+    const yearKey = String(year);
+
+    for (const reservation of reservations) {
+        if (!homes.has(reservation.listingId)) continue;
+        const kind = reservationKind(reservation);
+        const start = stayDayKey(reservation.startDate);
+        const end = stayDayKey(reservation.endDate);
+        if (start >= end) continue;
+
+        // Nights, in the month each falls in
+        for (let day = start; day < end; day = nextDay(day)) {
+            if (!day.startsWith(yearKey)) continue;
+            const m = months[Number(day.slice(5, 7)) - 1];
+            if (kind === 'blocked') m.blockedNights++;
+            else m.nights[kind]++;
+        }
+
+        if (kind === 'blocked') continue;
+
+        // Check-out day: a clean
+        if (end.startsWith(yearKey)) {
+            months[Number(end.slice(5, 7)) - 1].cleans++;
+        }
+
+        // Money and bookings, in the check-in month
+        if (!start.startsWith(yearKey)) continue;
+        const m = months[Number(start.slice(5, 7)) - 1];
+        m.bookings++;
+        if (kind === 'website') {
+            m.revenue.website += reservation.totalPrice;
+            if (paymentByReservation.get(reservation.id) === 'PAID') m.paid += reservation.totalPrice;
+            else if (paymentByReservation.has(reservation.id)) m.awaiting += reservation.totalPrice;
+        } else if (kind === 'manual') {
+            m.revenue.manual += reservation.totalPrice;
+        }
+    }
+
+    for (const m of months) {
+        const days = monthDays(year, m.month).length;
+        m.revenue.total = m.revenue.website + m.revenue.manual;
+        m.availableNights = Math.max(0, days * homes.size - m.blockedNights);
+        const booked = m.nights.website + m.nights.airbnb + m.nights.manual;
+        m.occupancy = m.availableNights ? Math.min(1, booked / m.availableNights) : 0;
+        m.cleaningCost = roundPounds(m.cleans * cleaningFee);
+        m.serviceFee = roundPounds(m.revenue.website * serviceFeeRate);
+    }
+
+    const totals = months.reduce((sum, m) => {
+        sum.revenue.website += m.revenue.website;
+        sum.revenue.manual += m.revenue.manual;
+        sum.revenue.total += m.revenue.total;
+        sum.paid += m.paid;
+        sum.awaiting += m.awaiting;
+        sum.bookings += m.bookings;
+        sum.nights.website += m.nights.website;
+        sum.nights.airbnb += m.nights.airbnb;
+        sum.nights.manual += m.nights.manual;
+        sum.blockedNights += m.blockedNights;
+        sum.availableNights += m.availableNights;
+        sum.cleans += m.cleans;
+        sum.cleaningCost = roundPounds(sum.cleaningCost + m.cleaningCost);
+        sum.serviceFee = roundPounds(sum.serviceFee + m.serviceFee);
+        return sum;
+    }, emptyMonth(0) as MonthEarnings);
+    const bookedTotal = totals.nights.website + totals.nights.airbnb + totals.nights.manual;
+    totals.occupancy = totals.availableNights ? Math.min(1, bookedTotal / totals.availableNights) : 0;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { month: _unused, ...yearTotals } = totals;
+
+    return { year, months, totals: yearTotals };
+}
+
+function nextDay(key: string): string {
+    return new Date(Date.parse(`${key}T00:00:00Z`) + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}

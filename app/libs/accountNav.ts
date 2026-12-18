@@ -14,6 +14,7 @@ export const ACCOUNT_NAV: AccountNavItem[] = [
     { href: '/requests', label: 'Booking requests', group: 'hosting', show: (u) => !!u.isAdmin },
     { href: '/reservations', label: 'Reservations', group: 'hosting', show: (u) => !!u.isAdmin },
     { href: '/listings', label: 'Manage listings', group: 'hosting', show: (u) => !!u.isAdmin },
+    { href: '/earnings', label: 'Earnings', group: 'hosting', show: (u) => !!u.isAdmin },
     { href: '/cleaning', label: 'Cleaning schedule', group: 'hosting', show: (u) => !!u.isAdmin || !!u.isCleaner },
     { href: '/team', label: 'Team', group: 'hosting', show: (u) => !!u.isAdmin },
 ];

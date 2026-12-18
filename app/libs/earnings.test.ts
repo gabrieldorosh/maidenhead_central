@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+
+import { computeEarnings } from './earnings';
+
+const day = (d: string) => `${d}T00:00:00.000Z`;
+const base = { year: 2027, listingIds: ['a', 'b'], cleaningFee: 50 };
+
+describe('computeEarnings', () => {
+    const reservations = [
+        // Website, paid, 3 nights in March
+        { id: 'w1', listingId: 'a', startDate: day('2027-03-10'), endDate: day('2027-03-13'), totalPrice: 450, source: 'website' },
+        // Website, awaiting payment, crosses into April (money in March, nights split)
+        { id: 'w2', listingId: 'a', startDate: day('2027-03-30'), endDate: day('2027-04-02'), totalPrice: 300, source: 'website' },
+        // Airbnb: nights only
+        { id: 'x1', listingId: 'b', startDate: day('2027-03-01'), endDate: day('2027-03-05'), totalPrice: 0, source: 'ical' },
+        // Booked directly
+        { id: 'm1', listingId: 'b', startDate: day('2027-03-20'), endDate: day('2027-03-22'), totalPrice: 200, source: 'manual' },
+        // Blocked: not booked, not available, no clean
+        { id: 'b1', listingId: 'a', startDate: day('2027-03-01'), endDate: day('2027-03-08'), totalPrice: 0, source: 'blocked' },
+        // Another home, ignored
+        { id: 'z1', listingId: 'zzz', startDate: day('2027-03-01'), endDate: day('2027-03-03'), totalPrice: 999, source: 'website' },
+        // Previous year check-in: nights in January count, money doesn't
+        { id: 'w0', listingId: 'a', startDate: day('2026-12-30'), endDate: day('2027-01-02'), totalPrice: 600, source: 'website' },
+    ];
+    const requests = [
+        { reservationId: 'w1', paymentStatus: 'PAID' },
+        { reservationId: 'w2', paymentStatus: 'AWAITING' },
+    ];
+    const result = computeEarnings({ ...base, reservations, requests });
+    const march = result.months[2];
+    const april = result.months[3];
+
+    it('counts money in the check-in month, by source', () => {
+        expect(march.revenue).toEqual({ website: 750, manual: 200, total: 950 });
+        expect(april.revenue.total).toBe(0);
+        expect(march.paid).toBe(450);
+        expect(march.awaiting).toBe(300);
+        expect(march.bookings).toBe(4); // w1, w2, x1, m1
+    });
+
+    it('counts nights in the month they fall in', () => {
+        expect(march.nights).toEqual({ website: 5, airbnb: 4, manual: 2 }); // w1 3 + w2 2
+        expect(april.nights.website).toBe(1);
+        expect(march.blockedNights).toBe(7);
+    });
+
+    it('works out occupancy against nights that were available', () => {
+        expect(march.availableNights).toBe(31 * 2 - 7);
+        expect(march.occupancy).toBeCloseTo(11 / 55);
+    });
+
+    it('counts a clean per check-out, never for blocks', () => {
+        expect(march.cleans).toBe(3); // w1, x1, m1 (w2 checks out in April)
+        expect(april.cleans).toBe(1);
+        expect(march.cleaningCost).toBe(150);
+    });
+
+    it('applies the placeholder service fee to website bookings only', () => {
+        expect(march.serviceFee).toBe(75);
+    });
+
+    it('handles stays that start in the previous year', () => {
+        expect(result.months[0].nights.website).toBe(1);
+        expect(result.months[0].revenue.total).toBe(0);
+        expect(result.months[0].cleans).toBe(1);
+    });
+
+    it('adds up the year', () => {
+        expect(result.totals.revenue.total).toBe(950);
+        expect(result.totals.cleans).toBe(5);
+        expect(result.totals.nights.website).toBe(7);
+        expect(result.totals).not.toHaveProperty('month');
+    });
+
+    it('is empty without homes', () => {
+        const none = computeEarnings({ ...base, listingIds: [], reservations, requests });
+        expect(none.totals.revenue.total).toBe(0);
+        expect(none.totals.occupancy).toBe(0);
+    });
+});
