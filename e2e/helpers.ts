@@ -46,4 +46,9 @@ export async function logIn(page: Page, user: { email: string; password: string 
     await page.locator('#password').fill(user.password);
     await page.getByRole('dialog').getByRole('button', { name: 'Log in', exact: true }).click();
     await expect(page.getByText("You're logged in.")).toBeVisible();
+    // The page refreshes after logging in and the user menu is set up again
+    // for the signed-in user. Wait for that, or a click on the menu can land
+    // on the old one and the menu closes again straight away.
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByRole('button', { name: 'Log out' })).toHaveCount(0);
 }

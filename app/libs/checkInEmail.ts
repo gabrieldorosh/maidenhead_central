@@ -37,10 +37,12 @@ export async function sendCheckInEmailIfDue(
     );
     if (blocker) return { sent: false, reason: blocker };
 
-    // Claim the send so the daily job and a host action can't both send it
+    // Claim the send so the daily job and a host action can't both send it.
+    // Bookings never sent one have no checkInEmailSentAt field at all, and on
+    // MongoDB a null filter doesn't match a missing field, so check for both.
     if (!isResend) {
         const { count } = await prisma.bookingRequest.updateMany({
-            where: { id: request.id, checkInEmailSentAt: null },
+            where: { id: request.id, OR: [{ checkInEmailSentAt: null }, { checkInEmailSentAt: { isSet: false } }] },
             data: { checkInEmailSentAt: now },
         });
         if (count !== 1) return { sent: false, reason: 'already-sent' };
@@ -90,7 +92,8 @@ export async function sendHostReminderIfDue(requestId: string, now = new Date())
     if (!request || !request.listing.user.email || !isHostReminderDue(request, now)) return false;
 
     const { count } = await prisma.bookingRequest.updateMany({
-        where: { id: request.id, hostReminderSentAt: null },
+        // Null or missing (see the check-in email claim above)
+        where: { id: request.id, OR: [{ hostReminderSentAt: null }, { hostReminderSentAt: { isSet: false } }] },
         data: { hostReminderSentAt: now },
     });
     if (count !== 1) return false;

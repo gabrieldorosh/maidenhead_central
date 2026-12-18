@@ -20,7 +20,12 @@ export async function GET() {
         const stale = await prisma.listing.count({
             where: {
                 icsUrl: { not: null },
-                OR: [{ lastIcsSyncAt: null }, { lastIcsSyncAt: { lt: staleBefore } }],
+                // Never synced (null or no field at all) or not recently
+                OR: [
+                    { lastIcsSyncAt: null },
+                    { lastIcsSyncAt: { isSet: false } },
+                    { lastIcsSyncAt: { lt: staleBefore } },
+                ],
             },
         });
         checks.database = 'ok';

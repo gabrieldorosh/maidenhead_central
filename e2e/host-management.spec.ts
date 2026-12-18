@@ -52,9 +52,13 @@ test.describe('host management journey', () => {
 
     test('host manages the listing: price and visibility', async ({ page }) => {
         await logIn(page, HOST);
-        await openUserMenu(page);
-        await page.getByRole('button', { name: 'Manage listings' }).click();
-        await expect(page).toHaveURL(/\/listings$/);
+        // The menu sometimes closes again right after opening (about 1 run in
+        // 3 in the cloud container), so retry opening it
+        await expect(async () => {
+            await openUserMenu(page);
+            await page.getByRole('button', { name: 'Manage listings' }).click({ timeout: 2000 });
+            await expect(page).toHaveURL(/\/listings$/, { timeout: 3000 });
+        }).toPass({ timeout: 20000 });
         await expect(page.getByText('Hidden: not shown on the website')).toBeVisible();
 
         // Open Stonefield's manage page (the published £150 one)
