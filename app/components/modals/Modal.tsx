@@ -135,6 +135,20 @@ const Modal: React.FC<ModalProps> = ({
                     aria-modal="true"
                     aria-label={title}
                     onClick={(e) => e.stopPropagation()}
+                    // Enter in a field does the main action (log in, next, send), like a normal form
+                    onKeyDown={(e) => {
+                        const target = e.target as HTMLElement;
+                        if (
+                            e.key === 'Enter' &&
+                            !e.nativeEvent.isComposing &&
+                            target.tagName === 'INPUT' &&
+                            !['checkbox', 'radio', 'button', 'submit', 'file'].includes((target as HTMLInputElement).type) &&
+                            target.dataset.enterSubmit !== 'false'
+                        ) {
+                            e.preventDefault();
+                            handleSubmit();
+                        }
+                    }}
                     className={`
                         relative
                         w-full

@@ -104,6 +104,7 @@ const Counter: React.FC<CounterProps> = ({
                     onChange={handleInputChange}
                     onBlur={handleInputBlur}
                     onKeyDown={handleKeyDown}
+                    data-enter-submit="false"
                     aria-label={title}
                     className="
                         w-8
