@@ -34,7 +34,7 @@ export function redact(text: string): string {
 
 export function buildAlertHtml(subject: string, details: string[]): string {
     const items = details.map((line) => `<li>${escape(redact(line))}</li>`).join('');
-    return `<p><strong>${escape(redact(subject))}</strong></p>${items ? `<ul>${items}</ul>` : ''}<p style="color:#717171">Sent by Maidenhead Central at ${new Date().toISOString()}. Check the Vercel logs for full details.</p>`;
+    return `<p><strong>${escape(redact(subject))}</strong></p>${items ? `<ul>${items}</ul>` : ''}<p style="color:#5b6475">Sent by Maidenhead Central at ${new Date().toISOString()}. Check the Vercel logs for full details.</p>`;
 }
 
 export async function sendAlert(subject: string, details: string[] = []): Promise<boolean> {

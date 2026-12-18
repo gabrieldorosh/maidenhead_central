@@ -55,7 +55,7 @@ export function createCleanerScheduleEmail({ name, titles, scheduleUrl, firstSch
     return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><title>Cleaning schedule</title></head>
-<body style="margin: 0; padding: 24px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #222222;">
+<body style="margin: 0; padding: 24px; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #0d1b3a;">
     <div style="max-width: 600px; margin: 0 auto;">
         <h1 style="font-size: 22px; margin: 0 0 12px 0;">Cleaning schedule</h1>
         <p>${greeting}</p>
