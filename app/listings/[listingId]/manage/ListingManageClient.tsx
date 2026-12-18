@@ -1,23 +1,21 @@
 'use client';
 
+import axios from "axios";
+import Link from "next/link";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "react-hot-toast";
+import { useForm, FieldValues, SubmitHandler } from "react-hook-form";
+import { IoChevronBack } from "react-icons/io5";
+
 import { PublicUser, SafeListing } from "@/app/types";
 import Container from "@/app/components/Container";
-import Heading from "@/app/components/Heading";
 import IcsUrlManager from "@/app/components/IcsUrlManager";
 import IcalExportManager from "@/app/components/IcalExportManager";
 import ListingVisibilityControl from "@/app/components/listings/ListingVisibilityControl";
-import { visibilityOf } from "@/app/libs/listingVisibility";
 import GuestInfoManager from "@/app/components/GuestInfoManager";
-import Button from "@/app/components/Button";
-import SimpleInput from "@/app/components/inputs/SimpleInput";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { IoChevronBack, IoEyeOutline } from "react-icons/io5";
-import { useForm, FieldValues, SubmitHandler } from "react-hook-form";
-import axios from "axios";
-import { toast } from "react-hot-toast";
-import { categories } from "@/app/libs/categories";
-import useCountries from "@/app/hooks/useCountries";
+import Input from "@/app/components/inputs/Input";
+import { visibilityOf } from "@/app/libs/listingVisibility";
 
 interface ListingManageClientProps {
     listing: SafeListing & {
@@ -25,25 +23,33 @@ interface ListingManageClientProps {
     };
 }
 
+const SECTIONS = [
+    { id: 'basics', label: 'Price and rooms' },
+    { id: 'visibility', label: 'Visibility' },
+    { id: 'calendar', label: 'Calendars' },
+    { id: 'check-in', label: 'Check-in details' },
+];
+
+const atLeast = (min: number, message: string) => ({
+    valueAsNumber: true,
+    min: { value: min, message },
+});
+
+// Settings for one home, in sections with a jump list at the top
 const ListingManageClient: React.FC<ListingManageClientProps> = ({
     listing,
 }) => {
     const router = useRouter();
-    const { getAll } = useCountries();
     const [currentIcsUrl, setCurrentIcsUrl] = useState(listing.icsUrl);
     const [isLoading, setIsLoading] = useState(false);
-    const [selectedCategory, setSelectedCategory] = useState(listing.category);
-    const [selectedLocation, setSelectedLocation] = useState(listing.locationValue);
 
     const {
         register,
         handleSubmit,
-        setValue,
+        reset,
         formState: { errors, isDirty }
     } = useForm<FieldValues>({
         defaultValues: {
-            category: listing.category,
-            locationValue: listing.locationValue,
             guestCount: listing.guestCount,
             roomCount: listing.roomCount,
             bathroomCount: listing.bathroomCount,
@@ -52,274 +58,121 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
         }
     });
 
-    // Check form for changes
-    const hasChanges = isDirty || 
-        selectedCategory !== listing.category || 
-        selectedLocation !== listing.locationValue;
-
-    const handleIcsUrlUpdate = (newUrl: string | null) => {
-        setCurrentIcsUrl(newUrl);
-    };
-
-    const handleBackToListings = () => {
-        router.push('/listings');
-    };
-
-    const handleViewListing = () => {
-        router.push(`/listings/${listing.id}`);
-    };
-
     const onSubmit: SubmitHandler<FieldValues> = async (data) => {
         if (isLoading) return;
         setIsLoading(true);
-        
         try {
             await axios.patch(`/api/listings/${listing.id}`, {
-                category: selectedCategory,
-                locationValue: selectedLocation,
                 guestCount: data.guestCount,
                 roomCount: data.roomCount,
                 bathroomCount: data.bathroomCount,
                 price: data.price,
                 minStay: data.minStay
             });
-            
             toast.success('Listing updated successfully');
-            router.refresh(); // refresh page to reflect changes
+            reset(data);
+            router.refresh();
         } catch (error) {
             console.error('Error updating listing:', error);
-            toast.error('Failed to update listing');
+            const message = axios.isAxiosError(error) ? error.response?.data?.error : null;
+            toast.error(message || "Couldn't save the changes. Try again.");
         } finally {
             setIsLoading(false);
         }
     };
 
+    const card = "scroll-mt-40 rounded-2xl border border-line bg-white p-5 md:p-6";
+
     return (
         <Container>
-            <section className="mt-4 surface-card mx-auto max-w-screen-xl p-6 md:mt-6 md:p-8">
-                <div className="flex flex-col gap-6">
-                    <div className="flex flex-col gap-3">
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                            <button 
-                                onClick={handleBackToListings}
-                                className="
-                                    inline-flex
-                                    items-center
-                                    flex
-                                    gap-1
-                                    rounded-full
-                                    border
-                                    border-[#e3e8f1]
-                                    bg-white/80
-                                    px-3
-                                    py-1.5
-                                    text-sm
-                                    font-medium
-                                    text-slate-600
-                                    transition-colors
-                                    hover:text-slate-900
-                                "
+            <Link href="/listings" className="mb-3 inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-slate-600 hover:text-primary">
+                <IoChevronBack size={16} aria-hidden="true" />
+                All listings
+            </Link>
+            <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <h1 className="section-title text-3xl md:text-[2.25rem]">{listing.title}</h1>
+                    <p className="mt-1 text-slate-600">
+                        Manage &quot;{listing.title}&quot;: price, visibility, calendar sync and what guests get on arrival day.
+                    </p>
+                </div>
+                <Link href={`/listings/${listing.id}`} className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line px-4 text-sm font-semibold text-ink hover:bg-band">
+                    View public page
+                </Link>
+            </div>
+
+            <nav aria-label="Sections" className="mb-6 flex gap-2 overflow-x-auto [scrollbar-width:none]">
+                {SECTIONS.map((section) => (
+                    <a key={section.id} href={`#${section.id}`} className="flex min-h-[40px] shrink-0 items-center rounded-full border border-line px-4 text-sm font-semibold text-slate-700 hover:border-primary/40 hover:text-primary">
+                        {section.label}
+                    </a>
+                ))}
+            </nav>
+
+            <div className="flex flex-col gap-6">
+                <section id="basics" className={card} aria-labelledby="basics-heading">
+                    <h2 id="basics-heading" className="text-xl font-bold text-ink">Price and rooms</h2>
+                    <p className="mt-1 text-sm text-slate-600">What guests see on the listing and pay per night.</p>
+                    <form onSubmit={handleSubmit(onSubmit)} className="mt-5">
+                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                            <Input id="price" label="Price per night" type="number" formatPrice required requiredMessage="Enter the price per night"
+                                rules={atLeast(1, 'The price must be at least £1')} register={register} errors={errors} disabled={isLoading} />
+                            <Input id="minStay" label="Minimum stay (nights)" type="number" required requiredMessage="Enter the minimum number of nights"
+                                rules={atLeast(1, 'The minimum stay is at least 1 night')} register={register} errors={errors} disabled={isLoading} />
+                            <Input id="guestCount" label="Maximum guests" type="number" required requiredMessage="Enter how many guests can stay"
+                                rules={atLeast(1, 'At least 1 guest')} register={register} errors={errors} disabled={isLoading} />
+                            <Input id="roomCount" label="Bedrooms" type="number" required requiredMessage="Enter the number of bedrooms"
+                                rules={atLeast(1, 'At least 1 bedroom')} register={register} errors={errors} disabled={isLoading} />
+                            <Input id="bathroomCount" label="Bathrooms" type="number" required requiredMessage="Enter the number of bathrooms"
+                                rules={atLeast(1, 'At least 1 bathroom')} register={register} errors={errors} disabled={isLoading} />
+                        </div>
+                        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <p className="text-sm text-slate-600">
+                                {isDirty ? 'You have unsaved changes.' : 'No unsaved changes.'}
+                            </p>
+                            <button
+                                type="submit"
+                                disabled={!isDirty || isLoading}
+                                className="min-h-[48px] rounded-xl bg-primary px-6 font-bold text-white transition hover:bg-primary-deep disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                                <IoChevronBack size={16} />
-                                Back to My Listings
-                            </button>
-                            
-                            <button 
-                                onClick={handleViewListing}
-                                className="
-                                    inline-flex
-                                    items-center
-                                    gap-2
-                                    rounded-full
-                                    border
-                                    border-primary
-                                    bg-primary
-                                    px-4
-                                    py-2
-                                    text-sm
-                                    text-white
-                                    shadow-[0_10px_22px_-16px_rgba(17,36,46,0.65)]
-                                    transition-colors
-                                    hover:bg-[#00367f]
-                                "
-                            >
-                                <IoEyeOutline size={16} />
-                                View Listing
+                                {isLoading ? 'Saving…' : 'Save changes'}
                             </button>
                         </div>
-                        <Heading
-                            level={1}
-                            title={`Manage "${listing.title}"`}
-                            subtitle="Configure your listing settings, nightly rate, and calendar sync."
+                    </form>
+                </section>
+
+                <section id="visibility" className="scroll-mt-40">
+                    <ListingVisibilityControl
+                        listingId={listing.id}
+                        visibility={visibilityOf(listing)}
+                    />
+                </section>
+
+                <section id="calendar" className={card} aria-labelledby="calendar-heading">
+                    <h2 id="calendar-heading" className="text-xl font-bold text-ink">Calendars</h2>
+                    <p className="mt-1 text-sm text-slate-600">
+                        Keep Airbnb and this website in step so the same night can&apos;t be booked twice.
+                        {listing.lastIcsSyncAt && <> Last synced {new Date(listing.lastIcsSyncAt).toLocaleString('en-GB')}.</>}
+                    </p>
+                    <div className="mt-5 grid gap-6 lg:grid-cols-2">
+                        <div className="rounded-2xl bg-band p-5">
+                            <IcsUrlManager
+                                listingId={listing.id}
+                                currentIcsUrl={currentIcsUrl || ''}
+                                onUpdate={setCurrentIcsUrl}
+                            />
+                        </div>
+                        <IcalExportManager
+                            listingId={listing.id}
+                            currentToken={listing.icalExportToken}
                         />
                     </div>
-                    
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {/* Listing Info Card */}
-                        <div className="surface-soft p-6">
-                            <h2 className="section-title mb-4 text-2xl font-semibold">Listing Settings</h2>
-                            
-                            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-                                {/* Editable fields */}
-                                <div className="space-y-4">
-                                    <div className="grid grid-cols-3 gap-4 items-center">
-                                        <label className="text-sm font-medium text-slate-700">Category:</label>
-                                        <div className="col-span-2">
-                                            <SimpleInput
-                                                id="category"
-                                                isDropdown
-                                                options={categories.map(cat => ({ value: cat.label, label: cat.label }))}
-                                                value={selectedCategory}
-                                                onChange={(value) => {
-                                                    setSelectedCategory(value);
-                                                    setValue('category', value, { shouldDirty: true });
-                                                }}
-                                                register={register}
-                                                errors={errors}
-                                                placeholder="Select category"
-                                                required
-                                            />
-                                        </div>
-                                    </div>
-                                    
-                                    <div className="grid grid-cols-3 gap-4 items-center">
-                                        <label className="text-sm font-medium text-slate-700">Location:</label>
-                                        <div className="col-span-2">
-                                            <SimpleInput
-                                                id="locationValue"
-                                                isDropdown
-                                                options={getAll().map(country => ({ value: country.value, label: `${country.flag} ${country.label}` }))}
-                                                value={selectedLocation}
-                                                onChange={(value) => {
-                                                    setSelectedLocation(value);
-                                                    setValue('locationValue', value, { shouldDirty: true });
-                                                }}
-                                                register={register}
-                                                errors={errors}
-                                                placeholder="Select country"
-                                                required
-                                            />
-                                        </div>
-                                    </div>
-                                    <div className="grid grid-cols-3 gap-4 items-center">
-                                        <label className="text-sm font-medium text-slate-700">Max Guests:</label>
-                                        <div className="col-span-2">
-                                            <SimpleInput
-                                                id="guestCount"
-                                                type="number"
-                                                required
-                                                register={register}
-                                                errors={errors}
-                                                placeholder="Number of guests"
-                                            />
-                                        </div>
-                                    </div>
-                                    
-                                    <div className="grid grid-cols-3 gap-4 items-center">
-                                        <label className="text-sm font-medium text-slate-700">Bedrooms:</label>
-                                        <div className="col-span-2">
-                                            <SimpleInput
-                                                id="roomCount"
-                                                type="number"
-                                                required
-                                                register={register}
-                                                errors={errors}
-                                                placeholder="Number of bedrooms"
-                                            />
-                                        </div>
-                                    </div>
-                                    
-                                    <div className="grid grid-cols-3 gap-4 items-center">
-                                        <label className="text-sm font-medium text-slate-700">Bathrooms:</label>
-                                        <div className="col-span-2">
-                                            <SimpleInput
-                                                id="bathroomCount"
-                                                type="number"
-                                                required
-                                                register={register}
-                                                errors={errors}
-                                                placeholder="Number of bathrooms"
-                                            />
-                                        </div>
-                                    </div>
-                                    
-                                    <div className="grid grid-cols-3 gap-4 items-center">
-                                        <label className="text-sm font-medium text-slate-700">Price per Night:</label>
-                                        <div className="col-span-2">
-                                            <SimpleInput
-                                                id="price"
-                                                type="number"
-                                                formatPrice
-                                                required
-                                                register={register}
-                                                errors={errors}
-                                                placeholder="Price in pounds"
-                                            />
-                                        </div>
-                                    </div>
-                                    
-                                    <div className="grid grid-cols-3 gap-4 items-center">
-                                        <label className="text-sm font-medium text-slate-700">Minimum Stay:</label>
-                                        <div className="col-span-2">
-                                            <SimpleInput
-                                                id="minStay"
-                                                type="number"
-                                                required
-                                                register={register}
-                                                errors={errors}
-                                                placeholder="Minimum nights"
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
+                </section>
 
-                                {/* Save button */}
-                                <Button
-                                    type="submit"
-                                    disabled={!hasChanges || isLoading}
-                                    label={isLoading ? "Saving..." : "Save Changes"}
-                                />
-                            </form>
-
-                            {/* Uneditable Fields */}
-                            <div className="mt-6 border-t border-[#e3e8f1] pt-4">
-                                <div className="space-y-2 text-sm text-slate-600">
-                                    <p><span className="font-medium">Created:</span> {new Date(listing.createdAt).toLocaleDateString()}</p>
-                                    {listing.lastIcsSyncAt && (
-                                        <p><span className="font-medium">Last Sync:</span> {new Date(listing.lastIcsSyncAt).toLocaleString()}</p>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="flex flex-col gap-6">
-                            <ListingVisibilityControl
-                                listingId={listing.id}
-                                visibility={visibilityOf(listing)}
-                            />
-
-                            {/* Calendar Sync Card */}
-                            <div className="surface-soft p-5 md:p-6">
-                                <IcsUrlManager 
-                                    listingId={listing.id}
-                                    currentIcsUrl={currentIcsUrl || ''}
-                                    onUpdate={handleIcsUrlUpdate}
-                                />
-                            </div>
-
-                            <IcalExportManager
-                                listingId={listing.id}
-                                currentToken={listing.icalExportToken}
-                            />
-                        </div>
-
-                        {/* Check-in details for guests (#59) */}
-                        <div className="md:col-span-2">
-                            <GuestInfoManager listingId={listing.id} />
-                        </div>
-                    </div>
-                </div>
-            </section>
+                <section id="check-in" className="scroll-mt-40">
+                    <GuestInfoManager listingId={listing.id} />
+                </section>
+            </div>
         </Container>
     );
 };

@@ -103,7 +103,7 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
     return (
         <div className="space-y-4">
             <div>
-                <h2 className="section-title mb-2 text-2xl font-semibold">Calendar Sync Settings</h2>
+                <h3 className="mb-1 text-lg font-bold text-ink">Import Airbnb bookings</h3>
                 <p className="text-sm text-slate-600 mb-4">
                     Connect your external calendar (Airbnb, Booking.com, etc.) to automatically sync reservations.
                 </p>

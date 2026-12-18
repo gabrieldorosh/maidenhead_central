@@ -66,7 +66,7 @@ test.describe('host management journey', () => {
         await expect(page.getByText('Manage "Stonefield Park"')).toBeVisible();
 
         // Change the price
-        const price = page.getByRole('spinbutton', { name: 'Price in pounds' });
+        const price = page.getByRole('spinbutton', { name: 'Price per night' });
         await price.fill('175');
         await page.getByRole('button', { name: 'Save Changes' }).click();
         await expect(page.getByText('Listing updated successfully')).toBeVisible();

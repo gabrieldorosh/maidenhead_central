@@ -47,14 +47,15 @@ const ListingVisibilityControl: React.FC<ListingVisibilityControlProps> = ({
     };
 
     return (
-        <div className="p-6 border rounded-lg">
-            <h3 className="text-lg font-semibold mb-4">Visibility</h3>
-            <div className="flex flex-col gap-3">
+        <div className="rounded-2xl border border-line bg-white p-5 md:p-6">
+            <h2 className="text-xl font-bold text-ink">Visibility</h2>
+            <p className="mb-4 mt-1 text-sm text-slate-600">Who can see and book this home.</p>
+            <div className="grid gap-3 md:grid-cols-3">
                 {LISTING_VISIBILITY.map((option) => (
                     <label
                         key={option}
-                        className={`flex items-start gap-3 p-3 border rounded-md cursor-pointer ${
-                            visibility === option ? 'border-black' : 'border-neutral-200'
+                        className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${
+                            visibility === option ? 'border-primary bg-band ring-1 ring-primary' : 'border-line hover:border-primary/40'
                         } ${isSaving ? 'opacity-70 cursor-not-allowed' : ''}`}
                     >
                         <input
@@ -64,11 +65,11 @@ const ListingVisibilityControl: React.FC<ListingVisibilityControlProps> = ({
                             checked={visibility === option}
                             disabled={isSaving}
                             onChange={() => onChange(option)}
-                            className="mt-1"
+                            className="mt-1 accent-[#0047ab]"
                         />
                         <span>
-                            <span className="block font-medium">{LISTING_VISIBILITY_LABELS[option]}</span>
-                            <span className="block text-sm text-neutral-500">{DESCRIPTIONS[option]}</span>
+                            <span className="block font-bold text-ink">{LISTING_VISIBILITY_LABELS[option]}</span>
+                            <span className="block text-sm text-slate-600">{DESCRIPTIONS[option]}</span>
                         </span>
                     </label>
                 ))}

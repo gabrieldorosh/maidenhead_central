@@ -71,10 +71,10 @@ const IcalExportManager: React.FC<IcalExportManagerProps> = ({
     };
 
     return (
-        <div className="space-y-4 p-4 border rounded-lg">
+        <div className="space-y-4 rounded-2xl border border-line p-5">
             <div>
-                <h3 className="text-lg font-semibold mb-2">Export bookings to Airbnb</h3>
-                <p className="text-sm text-gray-600">
+                <h3 className="mb-1 text-lg font-bold text-ink">Send website bookings to Airbnb</h3>
+                <p className="text-sm text-slate-600">
                     Paste this link into Airbnb's calendar import setting (and any other platform)
                     so dates booked on this website are blocked there. Keep it private: anyone with the link
                     can see which dates are booked (no guest details).
@@ -87,7 +87,7 @@ const IcalExportManager: React.FC<IcalExportManagerProps> = ({
                         readOnly
                         value={exportUrl}
                         onFocus={(e) => e.target.select()}
-                        className="w-full p-2 text-sm border rounded-md bg-neutral-50 font-mono"
+                        className="w-full rounded-xl border border-line bg-band p-3 font-mono text-sm"
                     />
                     <div className="flex gap-3">
                         <Button small label="Copy link" onClick={copy} disabled={isLoading} />

@@ -13,6 +13,8 @@ interface InputProps {
     rules?: RegisterOptions;
     // Shown under the label before anything goes wrong, e.g. "At least 8 characters"
     hint?: string;
+    // Message when a required field is empty; defaults to "Enter your <label>"
+    requiredMessage?: string;
     autoComplete?: string;
     register: UseFormRegister<FieldValues>;
     errors: FieldErrors;
@@ -29,6 +31,7 @@ const Input: React.FC<InputProps> = ({
     required,
     rules,
     hint,
+    requiredMessage,
     autoComplete,
     register,
     errors
@@ -36,7 +39,7 @@ const Input: React.FC<InputProps> = ({
     const error = errors[id];
     const message = typeof error?.message === 'string' && error.message
         ? error.message
-        : error ? `Enter your ${label.toLowerCase()}` : null;
+        : error ? (requiredMessage || `Enter your ${label.toLowerCase()}`) : null;
     const describedBy = [hint && `${id}-hint`, message && `${id}-error`].filter(Boolean).join(' ') || undefined;
 
     return (
@@ -54,7 +57,7 @@ const Input: React.FC<InputProps> = ({
                     id={id}
                     disabled={disabled}
                     {...register(id, {
-                        required: required ? `Enter your ${label.toLowerCase()}` : false,
+                        required: required ? (requiredMessage || `Enter your ${label.toLowerCase()}`) : false,
                         ...rules,
                     })}
                     type={type}

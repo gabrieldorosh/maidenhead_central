@@ -24,7 +24,7 @@ const empty: Info = {
     wifiPassword: '',
 };
 
-const inputClass = 'w-full p-2 border border-neutral-300 rounded-md outline-none focus:border-black disabled:opacity-70';
+const inputClass = 'w-full min-h-[48px] rounded-xl border border-line bg-white px-4 py-3 text-base outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-70';
 
 interface GuestInfoManagerProps {
     listingId: string;
@@ -70,44 +70,44 @@ const GuestInfoManager: React.FC<GuestInfoManagerProps> = ({ listingId }) => {
     const disabled = isLoading || isSaving;
 
     return (
-        <div className="space-y-4 p-4 border rounded-lg">
+        <div className="space-y-4 rounded-2xl border border-line bg-white p-5 md:p-6">
             <div>
-                <h3 className="text-lg font-semibold mb-2">Guest check-in details</h3>
-                <p className="text-sm text-gray-600">
+                <h2 className="mb-1 text-xl font-bold text-ink">Check-in details</h2>
+                <p className="text-sm text-slate-600">
                     Sent to guests with their door code on the morning of check-in, once they have paid.
                     Never shown on the website.
                 </p>
             </div>
 
             <label className="block text-sm">
-                <span className="block font-medium mb-1">Address</span>
+                <span className="mb-1.5 block font-semibold text-ink">Address</span>
                 <textarea rows={2} value={info.address} onChange={update('address')} disabled={disabled} className={inputClass} />
             </label>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block text-sm">
-                    <span className="block font-medium mb-1">Check-in from</span>
+                    <span className="mb-1.5 block font-semibold text-ink">Check-in from</span>
                     <input value={info.checkInTime} onChange={update('checkInTime')} placeholder="15:00" disabled={disabled} className={inputClass} />
                 </label>
                 <label className="block text-sm">
-                    <span className="block font-medium mb-1">Check-out by</span>
+                    <span className="mb-1.5 block font-semibold text-ink">Check-out by</span>
                     <input value={info.checkOutTime} onChange={update('checkOutTime')} placeholder="10:00" disabled={disabled} className={inputClass} />
                 </label>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block text-sm">
-                    <span className="block font-medium mb-1">Wi-Fi network</span>
+                    <span className="mb-1.5 block font-semibold text-ink">Wi-Fi network</span>
                     <input value={info.wifiName} onChange={update('wifiName')} disabled={disabled} className={inputClass} />
                 </label>
                 <label className="block text-sm">
-                    <span className="block font-medium mb-1">Wi-Fi password</span>
+                    <span className="mb-1.5 block font-semibold text-ink">Wi-Fi password</span>
                     <input value={info.wifiPassword} onChange={update('wifiPassword')} disabled={disabled} className={inputClass} />
                 </label>
             </div>
 
             <label className="block text-sm">
-                <span className="block font-medium mb-1">Directions and arrival notes</span>
+                <span className="mb-1.5 block font-semibold text-ink">Directions and arrival notes</span>
                 <textarea
                     rows={5}
                     value={info.arrivalInstructions}
