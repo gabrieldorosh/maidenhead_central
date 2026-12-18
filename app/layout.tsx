@@ -92,7 +92,7 @@ export default async function RootLayout({
                 <div>
                   <p className="font-bold text-ink">Guests</p>
                   <ul className="mt-2 space-y-1.5">
-                    <li><Link className="hover:text-primary" href="/#how-booking-works">How booking works</Link></li>
+                    <li><Link className="hover:text-primary" href="/faq#how-booking-works">How booking works</Link></li>
                     <li><Link className="hover:text-primary" href="/faq">FAQs</Link></li>
                     <li><Link className="hover:text-primary" href="/check-in">Check-in help</Link></li>
                     <li><Link className="hover:text-primary" href="/contact">Contact us</Link></li>

@@ -7,6 +7,7 @@ import { IoBedOutline, IoMoonOutline, IoPeopleOutline, IoWaterOutline } from "re
 import { PublicUser } from "@/app/types";
 import { PROPERTY_AREA, PROPERTY_AREA_LATLNG } from "@/app/libs/siteLocation";
 import Avatar from "../Avatar";
+import Markdown from "@/app/components/Markdown";
 
 const Map = dynamic(() => import("../Map"), { ssr: false });
 
@@ -55,9 +56,7 @@ const ListingInfo: React.FC<ListingInfoProps> = ({
 
             <section aria-labelledby="about-heading">
                 <h2 id="about-heading" className="text-xl font-bold text-ink">About this home</h2>
-                <p className="mt-2 whitespace-pre-line text-[1.05rem] leading-relaxed text-slate-700">
-                    {description}
-                </p>
+                <Markdown className="mt-2 text-[1.05rem] leading-relaxed text-slate-700">{description}</Markdown>
             </section>
 
             <section className="flex items-center gap-4 rounded-2xl border border-line p-5">

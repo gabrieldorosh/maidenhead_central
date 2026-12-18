@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import ListingClient from "./ListingClient";
 import getReservations from "@/app/actions/getReservations";
 import { isPubliclyVisible } from "@/app/libs/listingVisibility";
+import { stripMarkdown } from "@/app/components/Markdown";
 
 interface IParams {
     listingId?: string;
@@ -26,9 +27,10 @@ export async function generateMetadata({ params }: { params: Promise<IParams> })
             return {};
         }
 
-        const description = listing.description.length > 160
-            ? `${listing.description.slice(0, 157).trimEnd()}...`
-            : listing.description;
+        const plain = stripMarkdown(listing.description);
+        const description = plain.length > 160
+            ? `${plain.slice(0, 157).trimEnd()}...`
+            : plain;
         const url = `/listings/${listing.id}`;
 
         return {

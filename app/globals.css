@@ -22,6 +22,11 @@ body,
     background-color: #ffffff;
 }
 
+/* Reserve the scrollbar's space so pages don't shift width between short and long ones */
+html {
+    scrollbar-gutter: stable;
+}
+
 body {
     position: relative;
     font-family: var(--font-body), "Plus Jakarta Sans", system-ui, sans-serif;

@@ -140,7 +140,8 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                                 register={register} errors={errors} disabled={isLoading} />
                             <div>
                                 <label htmlFor="description" className="mb-1.5 block text-sm font-semibold text-ink">Description</label>
-                                <textarea id="description" rows={5} disabled={isLoading}
+                                <p className="mb-1.5 text-sm text-slate-600">You can use Markdown: **bold**, *italic*, lists starting with -, and ## headings.</p>
+                                <textarea id="description" rows={8} disabled={isLoading}
                                     {...register('description', { required: 'Enter a description' })}
                                     className="w-full rounded-xl border border-line p-3 outline-none transition focus:border-primary disabled:cursor-not-allowed disabled:opacity-70" />
                                 {errors.description && <p className="mt-1.5 text-sm text-rose-600">{String(errors.description.message)}</p>}

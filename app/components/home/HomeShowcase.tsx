@@ -14,12 +14,6 @@ interface HomeShowcaseProps {
     currentUser?: SafeUser | null;
 }
 
-const STEPS = [
-    { title: 'Send a request', text: 'Pick your dates and tell us who is coming. Nothing is charged yet.' },
-    { title: 'We confirm', text: 'We reply by email. If we accept, you get our bank details and a payment reference.' },
-    { title: 'Arrive', text: 'Once you have paid, your door code and check-in details arrive on the morning of your stay.' },
-];
-
 // Star from the logo, used as the one small ornament
 const Sparkle = ({ className = '' }: { className?: string }) => (
     <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
@@ -116,20 +110,6 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
                 </Container>
             </section>
 
-            <section id="how-booking-works" className="scroll-mt-24 py-12 md:py-16" aria-labelledby="how-heading">
-                <Container>
-                    <h2 id="how-heading" className="section-title text-3xl md:text-4xl">How booking works</h2>
-                    <ol className="mt-7 grid gap-5 md:grid-cols-3">
-                        {STEPS.map((step) => (
-                            <li key={step.title} className="rounded-2xl border border-line p-6">
-                                <Sparkle className="h-5 w-5 text-primary" />
-                                <h3 className="mt-3 text-lg font-bold text-ink">{step.title}</h3>
-                                <p className="mt-1 text-slate-600">{step.text}</p>
-                            </li>
-                        ))}
-                    </ol>
-                </Container>
-            </section>
         </>
     );
 };
