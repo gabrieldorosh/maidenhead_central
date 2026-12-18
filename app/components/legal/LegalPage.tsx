@@ -1,11 +1,22 @@
 import Container from '../Container';
+import { CONTACT_EMAIL } from '@/app/libs/contact';
 
 // Shared layout for the privacy policy and terms (#67).
 
-// Both documents are drafts until the owner (and ideally a solicitor) has
-// reviewed them and filled in every [bracketed] placeholder. While this is
-// true the pages show a banner and ask search engines not to index them.
-export const LEGAL_DRAFT = true;
+// Set LEGAL_DRAFT back to true while a document has unresolved changes: the
+// pages then show a banner and ask search engines not to index them.
+export const LEGAL_DRAFT = false;
+
+// Who guests contract with, named in both documents
+export const BUSINESS_NAME = 'Ivan Dorosh, a sole trader trading as Maidenhead Central';
+export const BUSINESS_ADDRESS = '11 Edith Road, Maidenhead, SL6 5DY';
+// A real inbox someone reads (booking emails come from a no-reply address)
+export const LEGAL_CONTACT_EMAIL = CONTACT_EMAIL || 'ind@dorosh.co.uk';
+export const UPDATED = '18 December 2026';
+
+export const Mail: React.FC = () => (
+    <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="underline">{LEGAL_CONTACT_EMAIL}</a>
+);
 
 export const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
     <section className="mt-8">

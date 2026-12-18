@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import { CANCELLATION_POLICY_LINES } from '../libs/cancellation';
 
-import LegalPage, { LEGAL_DRAFT, List, Section } from '../components/legal/LegalPage';
+import LegalPage, { BUSINESS_ADDRESS, BUSINESS_NAME, LEGAL_DRAFT, List, Mail, Section, UPDATED } from '../components/legal/LegalPage';
 
-// Booking terms (#67). Placeholders in [brackets] must be filled in by the
-// owner before launch. Cancellation policy agreed 18 Dec 2026 (#57).
+// Booking terms (#67). Cancellation policy agreed 18 Dec 2026 (#57). Bump
+// TERMS_VERSION in app/libs/terms.ts whenever this changes materially.
 
 export const metadata = {
     title: 'Booking terms | Maidenhead Central',
@@ -12,11 +12,11 @@ export const metadata = {
 };
 
 const TermsPage = () => (
-    <LegalPage title="Booking terms" updated="[date]">
+    <LegalPage title="Booking terms" updated={UPDATED}>
         <Section title="About these terms">
             <p>
-                These terms apply when you book a stay through this website with [owner&apos;s full name or business
-                name], [postal address] (&quot;we&quot;, &quot;us&quot;). Please read them before you send a request.
+                These terms apply when you book a stay through this website with {BUSINESS_NAME}, {BUSINESS_ADDRESS}
+                (&quot;we&quot;, &quot;us&quot;). Please read them before you send a request.
                 Our <Link href="/privacy" className="underline">privacy policy</Link> explains how we use your details.
             </p>
         </Section>
@@ -26,7 +26,7 @@ const TermsPage = () => (
                 items={[
                     'Sending a booking request does not reserve the dates. We will accept or decline it by email.',
                     'When we accept, we email you the total price, our bank details and a booking reference.',
-                    'Your booking is confirmed once your payment has reached us. [If payment has not arrived within [X] days of acceptance, the booking may be cancelled and the dates released.]',
+                    'Please pay within 3 days of us accepting, or sooner if your stay is close: the date is in our acceptance email. Your booking is confirmed once your payment has reached us. If it has not arrived by then, we may cancel the booking and release the dates.',
                     'Prices shown on the website are per night for the whole property, including VAT where it applies. Some properties charge extra per guest per night above a set number of guests.',
                     'The total you see before sending a request includes the nightly price, any extra guest charges, a one-off cleaning fee for the property, any extras you choose (such as a cot or high chair) and any discounts. It is shown again when we accept.',
                     'Booking directly with us is 5% cheaper than our listings on other sites. The discount is applied automatically to the total.',
@@ -39,8 +39,7 @@ const TermsPage = () => (
         <Section title="Payment">
             <p>
                 Pay the full amount by bank transfer, using your booking reference so we can match your payment.
-                [We may also offer card payment through SumUp; if you pay by card, SumUp handles your card details and
-                we never see them.] We never ask for card or bank details by email or phone. If you receive such a
+                We never ask for card or bank details by email or phone. If you receive such a
                 request, do not reply and contact us.
             </p>
         </Section>
@@ -48,12 +47,8 @@ const TermsPage = () => (
         <Section title="Cancellations and changes">
             <List items={CANCELLATION_POLICY_LINES.slice(0, 3)} />
             <p>
-                Time is counted to your check-in date, in UK time. To cancel, email us at [contact email] with your
+                Time is counted to your check-in date, in UK time. To cancel, email us at <Mail /> with your
                 booking reference. Refunds are paid back the same way you paid, within 14 days.
-            </p>
-            <p>
-                [If you cancel too late for a full refund and we manage to rebook the same nights, we will refund what
-                we receive for those nights.]
             </p>
             <p>
                 The 14-day cooling-off period for online purchases does not apply to accommodation booked for
@@ -72,12 +67,26 @@ const TermsPage = () => (
         <Section title="Your stay">
             <List
                 items={[
+                    'Check-in is from 4pm and check-out is by 10am, unless the property\u2019s page says otherwise.',
                     'Once your payment has reached us, we email you a receipt with the address, directions, check-in and check-out times and house rules.',
                     'The door code and WiFi password are emailed to you 30 minutes before check-in.',
                     'Please keep the door code private and do not share it beyond your group.',
                     'The number of guests must not exceed the number in your booking and the maximum for the property.',
                     'Each property has its own house rules, shown on its page and in your check-in email. By booking you agree to follow them. We may ask guests who seriously break them to leave, without a refund.',
-                    'Please leave the property in a reasonable condition. We may charge for damage beyond normal wear and tear, or for extra cleaning, and will show you evidence first.',
+                    'Please leave the property tidy, with rubbish dealt with as the house rules describe.',
+                ]}
+            />
+            <p>
+                We do not take a deposit, but these charges may apply. The amounts for each property are in its house
+                rules, and we will show you evidence before charging for anything you did not arrange in advance.
+            </p>
+            <List
+                items={[
+                    'Early check-in or late check-out, if arranged with us in advance: an hourly charge.',
+                    'Rubbish left unsorted or too much rubbish left behind: a charge for sorting or removing it.',
+                    'Charging an electric car at the property, which is not allowed: a charge per car per day.',
+                    'Missing or damaged items, such as cutlery, coat hangers or pans: the cost of replacing them.',
+                    'Damage beyond normal wear and tear, or extra cleaning: the reasonable cost of putting it right.',
                 ]}
             />
         </Section>
@@ -93,7 +102,7 @@ const TermsPage = () => (
 
         <Section title="Complaints and law">
             <p>
-                If something is not right during your stay, tell us straight away at [contact email] or [contact phone] so we
+                If something is not right during your stay, tell us straight away by email at <Mail /> or on the phone number in your booking emails, so we
                 can fix it. These terms are governed by the law of England and Wales, and you can bring
                 proceedings in the courts of your home part of the UK.
             </p>

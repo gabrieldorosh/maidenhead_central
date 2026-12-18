@@ -1,9 +1,8 @@
 import Link from 'next/link';
 
-import LegalPage, { LEGAL_DRAFT, List, Section } from '../components/legal/LegalPage';
+import LegalPage, { BUSINESS_ADDRESS, BUSINESS_NAME, LEGAL_DRAFT, List, Mail, Section, UPDATED } from '../components/legal/LegalPage';
 
-// UK GDPR privacy notice (#67). Placeholders in [brackets] must be filled in
-// by the owner before launch.
+// UK GDPR privacy notice (#67).
 
 export const metadata = {
     title: 'Privacy policy | Maidenhead Central',
@@ -11,12 +10,12 @@ export const metadata = {
 };
 
 const PrivacyPage = () => (
-    <LegalPage title="Privacy policy" updated="[date]">
+    <LegalPage title="Privacy policy" updated={UPDATED}>
         <Section title="Who we are">
             <p>
-                Maidenhead Central (maidenheadcentral.com) is run by [owner&apos;s full name or business name], [postal address]
+                Maidenhead Central (maidenheadcentral.com) is run by {BUSINESS_NAME}, {BUSINESS_ADDRESS}
                 (&quot;we&quot;, &quot;us&quot;). We are the controller of the personal data described here.
-                Contact us about anything in this policy at [contact email].
+                Contact us about anything in this policy at <Mail />.
             </p>
         </Section>
 
@@ -24,9 +23,9 @@ const PrivacyPage = () => (
             <List
                 items={[
                     <><strong>Booking requests:</strong> your name, email address, phone number, number of guests, dates, any extras you choose and any message you send.</>,
-                    <><strong>Bookings:</strong> booking reference, amounts and payment status. We do not collect or store card or bank details; you pay us by bank transfer from your own bank. [If you pay by card, SumUp collects your card details directly.]</>,
+                    <><strong>Bookings:</strong> booking reference, amounts and payment status. We do not collect or store card or bank details; you pay us by bank transfer from your own bank.</>,
                     <><strong>Enquiries:</strong> your name, email address, phone number (if you give it), the home you ask about and your message, when you use our contact form or email us.</>,
-                    <><strong>Accounts</strong> (hosts, staff and anyone who signs up): name, email address, password (stored only as a one-way hash; password reset links expire after an hour and are also stored only as a hash) or the details your Google or GitHub sign-in shares with us (name, email, profile picture).</>,
+                    <><strong>Accounts</strong> (hosts, staff and anyone who signs up): name, email address, password (stored only as a one-way hash; password reset links expire after an hour and are also stored only as a hash) or the details your Google sign-in shares with us (name, email, profile picture).</>,
                     <><strong>Technical data:</strong> a sign-in cookie if you log in, and anonymous page-view statistics (Vercel Web Analytics) that do not use cookies or identify you. We do not use advertising or tracking cookies, so we do not show a cookie banner.</>,
                 ]}
             />
@@ -46,7 +45,7 @@ const PrivacyPage = () => (
                 <strong>Security cameras.</strong> Some properties have a video doorbell and outdoor security cameras
                 covering the entrances and the outside of the house. Each property&apos;s page lists its cameras. We use
                 them to keep the property and guests safe and to deal with damage or break-ins (our legitimate
-                interests). Footage is kept for [30] days, then deleted automatically, unless we need it for an
+                interests). Footage is kept for up to 30 days, then deleted automatically, unless we need it for an
                 incident or the police ask for it. There are no cameras in bedrooms or bathrooms, and any indoor camera
                 is switched off or covered while guests are staying.
             </p>
@@ -60,8 +59,7 @@ const PrivacyPage = () => (
                     'MongoDB Atlas (database)',
                     'Resend (sending emails)',
                     'Cloudinary (property photos)',
-                    'Google and GitHub (only if you choose to sign in with them)',
-                    '[SumUp (card payments, if you pay by card)]',
+                    'Google (only if you choose to sign in with it)',
                 ]}
             />
             <p>
@@ -91,7 +89,7 @@ const PrivacyPage = () => (
         <Section title="Your rights">
             <p>
                 You can ask to see the personal data we hold about you, have it corrected or deleted, restrict or
-                object to how we use it, or receive a copy to take elsewhere. Email [contact email]; we will reply
+                object to how we use it, or receive a copy to take elsewhere. Email <Mail />; we will reply
                 within one month. Some data we must keep for legal reasons even if you ask us to delete it.
             </p>
             <p>
