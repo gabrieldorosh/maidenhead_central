@@ -22,6 +22,10 @@ Currently in active development.
 - **External Platform Synchronisation:** Automatically sync with AirBnB, Booking.com, Vrbo, and other platforms via iCal feeds
 - **Conflict Prevention:** Smart date blocking to prevent double bookings
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for branches, pull requests, checks and releases.
+
 ## Tech Stack
 
 - **Frontend:** Next.js 13, React 18, TypeScript, TailwindCSS
