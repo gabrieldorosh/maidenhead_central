@@ -1,3 +1,4 @@
+import { emailLogoUrl } from './siteUrl';
 import { formatPounds } from './money';
 import { CANCELLATION_POLICY_SHORT } from './cancellation';
 import { escapeHtml } from './bookingRules';
@@ -70,7 +71,7 @@ export function createBookingRequestEmail({
                                 <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
                                     <tr>
                                         <td style="padding-bottom: 32px; text-align: center;">
-                                            <img src="https://maidenhead-central.vercel.app/images/logo.png" alt="Maidenhead Central" width="150" style="display: block; border: 0; margin: 0 auto; max-width: 100%; height: auto;">
+                                            <img src="${emailLogoUrl()}" alt="Maidenhead Central" width="150" style="display: block; border: 0; margin: 0 auto; max-width: 100%; height: auto;">
                                         </td>
                                     </tr>
                                 </table>
@@ -393,7 +394,7 @@ export function createBookingRequestEmail({
                                 <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="border-top: 1px solid #e3e8f1; padding-top: 32px;">
                                     <tr>
                                         <td style="text-align: center; padding-bottom: 12px;">
-                                            <img src="https://maidenhead-central.vercel.app/images/logo.png" alt="Maidenhead Central" width="120" style="display: block; border: 0; margin: 0 auto; max-width: 100%; height: auto;">
+                                            <img src="${emailLogoUrl()}" alt="Maidenhead Central" width="120" style="display: block; border: 0; margin: 0 auto; max-width: 100%; height: auto;">
                                         </td>
                                     </tr>
                                     <tr>
@@ -501,7 +502,7 @@ export function createBookingDecisionEmail({
         <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 600px; margin: 0 auto;">
             <tr>
                 <td style="padding: 40px 40px 24px; text-align: center;">
-                    <img src="https://maidenhead-central.vercel.app/images/logo.png" alt="Maidenhead Central" width="150" style="display: block; border: 0; margin: 0 auto; max-width: 100%; height: auto;">
+                    <img src="${emailLogoUrl()}" alt="Maidenhead Central" width="150" style="display: block; border: 0; margin: 0 auto; max-width: 100%; height: auto;">
                 </td>
             </tr>
             <tr>
@@ -638,7 +639,7 @@ export function createCheckInEmail({
         <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 600px; margin: 0 auto;">
             <tr>
                 <td style="padding: 40px 40px 24px; text-align: center;">
-                    <img src="https://maidenhead-central.vercel.app/images/logo.png" alt="Maidenhead Central" width="150" style="display: block; border: 0; margin: 0 auto; max-width: 100%; height: auto;">
+                    <img src="${emailLogoUrl()}" alt="Maidenhead Central" width="150" style="display: block; border: 0; margin: 0 auto; max-width: 100%; height: auto;">
                 </td>
             </tr>
             <tr>
@@ -746,7 +747,7 @@ export function createVerifyEmailEmail({ name, verifyUrl, expiresInHours }: Veri
         <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 600px; margin: 0 auto;">
             <tr>
                 <td style="padding: 40px 40px 24px; text-align: center;">
-                    <img src="https://maidenhead-central.vercel.app/images/logo.png" alt="Maidenhead Central" width="150" style="display: block; border: 0; margin: 0 auto; max-width: 100%; height: auto;">
+                    <img src="${emailLogoUrl()}" alt="Maidenhead Central" width="150" style="display: block; border: 0; margin: 0 auto; max-width: 100%; height: auto;">
                 </td>
             </tr>
             <tr>
@@ -820,7 +821,7 @@ export function createPaymentReceiptEmail({
         <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 600px; margin: 0 auto;">
             <tr>
                 <td style="padding: 40px 40px 24px; text-align: center;">
-                    <img src="https://maidenhead-central.vercel.app/images/logo.png" alt="Maidenhead Central" width="150" style="display: block; border: 0; margin: 0 auto; max-width: 100%; height: auto;">
+                    <img src="${emailLogoUrl()}" alt="Maidenhead Central" width="150" style="display: block; border: 0; margin: 0 auto; max-width: 100%; height: auto;">
                 </td>
             </tr>
             <tr>

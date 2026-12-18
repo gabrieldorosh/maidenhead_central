@@ -1,3 +1,4 @@
+import { siteUrl } from '@/app/libs/siteUrl';
 import { NextResponse } from 'next/server';
 import { createMailer } from '@/app/libs/mailer';
 
@@ -38,7 +39,6 @@ export async function GET(request: Request) {
 
     const now = new Date();
     const todayKey = ukDateKey(now);
-    const siteUrl = (process.env.NEXTAUTH_URL || 'https://maidenhead-central.vercel.app').replace(/\/$/, '');
 
     const cleaners = await prisma.user.findMany({
         where: { role: 'cleaner', email: { not: null } },
@@ -80,7 +80,7 @@ export async function GET(request: Request) {
                 html: createCleanerScheduleEmail({
                     name: cleaner.name,
                     titles,
-                    scheduleUrl: `${siteUrl}/cleaning`,
+                    scheduleUrl: `${siteUrl()}/cleaning`,
                     changes,
                 }),
             });

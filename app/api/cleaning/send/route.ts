@@ -1,3 +1,4 @@
+import { siteUrl } from '@/app/libs/siteUrl';
 import { NextResponse } from 'next/server';
 import { createMailer } from '@/app/libs/mailer';
 
@@ -9,7 +10,6 @@ import { createCleanerAllocationEmail } from '@/app/libs/cleanerEmails';
 const resend = createMailer();
 const OBJECT_ID = /^[a-f0-9]{24}$/i;
 const MAX_DAYS = 120;
-const siteUrl = () => (process.env.NEXTAUTH_URL || 'https://maidenhead-central.vercel.app').replace(/\/$/, '');
 
 /**
  * Admin emails a cleaner their allocated cleans: one clean (`key`), or every

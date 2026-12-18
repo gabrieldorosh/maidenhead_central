@@ -1,3 +1,4 @@
+import { siteUrl } from '@/app/libs/siteUrl';
 import { getNotificationEmails } from './notificationEmails.server';
 import { createMailer } from '@/app/libs/mailer';
 
@@ -11,7 +12,6 @@ import { isPaid } from './payments';
 const resend = createMailer();
 
 const from = () => `${process.env.EMAIL_FROM_NAME} <${process.env.EMAIL_FROM_ADDRESS}>`;
-const siteUrl = () => (process.env.NEXTAUTH_URL || 'https://maidenhead-central.vercel.app').replace(/\/$/, '');
 
 export type SendResult =
     | { sent: true }

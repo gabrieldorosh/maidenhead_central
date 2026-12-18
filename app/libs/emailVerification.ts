@@ -1,3 +1,4 @@
+import { siteUrl } from '@/app/libs/siteUrl';
 import { createHash, randomBytes } from 'node:crypto';
 import { createMailer } from '@/app/libs/mailer';
 
@@ -14,7 +15,6 @@ export const VERIFICATION_RESEND_COOLDOWN_MS = 60 * 1000;
 
 export { EMAIL_NOT_VERIFIED_ERROR, VERIFICATION_EMAIL_FAILED_ERROR } from './emailVerificationMessages';
 
-const siteUrl = () => (process.env.NEXTAUTH_URL || 'https://maidenhead-central.vercel.app').replace(/\/$/, '');
 const from = () => `${process.env.EMAIL_FROM_NAME || 'Maidenhead Central'} <${process.env.EMAIL_FROM_ADDRESS}>`;
 
 export function hashVerificationToken(token: string): string {
