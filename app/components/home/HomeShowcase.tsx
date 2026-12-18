@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import Image from 'next/image';
 import { BiSearch } from 'react-icons/bi';
 
@@ -13,6 +15,13 @@ interface HomeShowcaseProps {
     additionalListings: SafeListing[];
     currentUser?: SafeUser | null;
 }
+
+const BOOKING_STEPS = [
+    { title: 'Send a request', text: "Pick your dates and tell us who's coming. You don't pay anything yet." },
+    { title: 'We reply by email', text: 'If we accept, you get our bank details and a booking reference.' },
+    { title: 'Pay by bank transfer', text: 'Your booking is confirmed as soon as the payment reaches us.' },
+    { title: 'Arrive', text: 'Your door code and check-in details arrive on the morning of your stay.' },
+];
 
 // Star from the logo, used as the one small ornament
 const Sparkle = ({ className = '' }: { className?: string }) => (
@@ -110,6 +119,37 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
                 </Container>
             </section>
 
+            {/* How booking works: a numbered timeline rather than cards */}
+            <section id="how-booking-works" className="scroll-mt-24 py-12 md:py-16" aria-labelledby="how-heading">
+                <Container>
+                    <div className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,2fr)] lg:gap-14">
+                        <div>
+                            <h2 id="how-heading" className="section-title text-3xl md:text-4xl">How booking works</h2>
+                            <p className="mt-2 text-slate-600">
+                                Book direct with us, no booking platform in the middle.{' '}
+                                <Link href="/faq" className="font-semibold text-primary underline-offset-4 hover:underline">Read the FAQs</Link>
+                            </p>
+                        </div>
+                        <ol className="relative grid gap-7 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+                            {BOOKING_STEPS.map((step, i) => (
+                                <li key={step.title} className="relative flex gap-4 lg:flex-col lg:gap-3">
+                                    {/* Line to the next step on wide screens */}
+                                    {i < BOOKING_STEPS.length - 1 && (
+                                        <span aria-hidden="true" className="absolute -right-3 left-14 top-5 hidden h-px bg-line lg:block" />
+                                    )}
+                                    <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary text-base font-extrabold text-white ">
+                                        {i + 1}
+                                    </span>
+                                    <div>
+                                        <h3 className="font-bold text-ink">{step.title}</h3>
+                                        <p className="mt-1 text-sm leading-relaxed text-slate-600">{step.text}</p>
+                                    </div>
+                                </li>
+                            ))}
+                        </ol>
+                    </div>
+                </Container>
+            </section>
         </>
     );
 };
