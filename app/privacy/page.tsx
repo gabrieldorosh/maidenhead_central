@@ -41,7 +41,14 @@ const PrivacyPage = () => (
                 ]}
             />
             <p>We do not sell your data, use it for advertising, or send marketing emails.</p>
-            <p>[Some properties have a video doorbell or outdoor camera covering the entrance. It never records inside the property. Footage is kept for [X] days unless needed for an incident.]</p>
+            <p>
+                <strong>Security cameras.</strong> Some properties have a video doorbell and outdoor security cameras
+                covering the entrances and the outside of the house. Each property&apos;s page lists its cameras. We use
+                them to keep the property and guests safe and to deal with damage or break-ins (our legitimate
+                interests). Footage is kept for [30] days, then deleted automatically, unless we need it for an
+                incident or the police ask for it. There are no cameras in bedrooms or bathrooms, and any indoor camera
+                is switched off or covered while guests are staying.
+            </p>
         </Section>
 
         <Section title="Who we share it with">
