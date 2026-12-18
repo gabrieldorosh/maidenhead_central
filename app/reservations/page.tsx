@@ -21,7 +21,8 @@ const ReservationsPage = async () => {
     }
 
     const reservations = await getReservations({
-        authorId: currentUser.id
+        authorId: currentUser.id,
+        isAdmin: currentUser.isAdmin,
     });
 
     if (reservations.length === 0) {

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import getCurrentUser from "@/app/actions/getCurrentUser";
 import prisma from "@/app/libs/prismadb";
+import { manageableListingWhere } from "@/app/libs/admin";
 
 interface IParams {
     reservationId?: string;
@@ -42,9 +43,11 @@ export async function DELETE(
     const reservation = await prisma.reservation.deleteMany({
         where: {
             id: reservationId,
+            // The guest who booked, or anyone who manages the listing
+            // (admins manage every listing)
             OR: [
                 { userId: currentUser.id },
-                { listing: { userId: currentUser.id}}
+                { listing: manageableListingWhere(currentUser) }
             ]
         }
     });

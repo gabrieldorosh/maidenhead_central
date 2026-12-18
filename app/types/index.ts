@@ -45,9 +45,7 @@ export type SearchQueryParams = {
 export type ReservationQuery = {
     listingId?: string;
     userId?: string;
-    listing?: {
-        userId?: string;
-    };
+    listing?: Prisma.ListingWhereInput;
 }
 
 export type RangeFilter = {
