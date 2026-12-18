@@ -16,5 +16,6 @@ export const config = {
         "/favourites",
         "/cleaning",
         "/team",
+        "/earnings",
     ]
 }

@@ -137,6 +137,15 @@ test.describe('host management journey', () => {
         await expect(stonefieldRow.getByText('Blocked', { exact: true }).first()).toBeVisible();
         await expect(stonefieldRow.getByRole('rowheader')).toContainText(/\d+ nights booked/);
 
+        // Earnings (#79): next month's direct booking and the guest's accepted stay
+        await page.goto(`/earnings?year=${next.getUTCFullYear()}`);
+        await expect(page.getByRole('heading', { name: 'Earnings', level: 1 })).toBeVisible();
+        const monthRow = page.getByRole('row').filter({
+            has: page.getByRole('rowheader', { name: new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' }).format(next), exact: true }),
+        });
+        await expect(monthRow.getByRole('cell').nth(1)).toHaveText('£320'); // Direct
+        await expect(monthRow.getByRole('cell').nth(0)).not.toHaveText('£0'); // Website (the guest's paid stay)
+
         // Guests can't pick those nights, and the public page doesn't leak the name or note
         await page.goto('/');
         await listingCards(page).getByRole('link').click();
