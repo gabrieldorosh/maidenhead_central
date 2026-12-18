@@ -8,7 +8,7 @@ import { CONTACT_EMAIL } from '@/app/libs/contact';
 export const LEGAL_DRAFT = false;
 
 // Who guests contract with, named in both documents
-export const BUSINESS_NAME = 'Ivan Dorosh, a sole trader trading as Maidenhead Central';
+export const BUSINESS_NAME = 'Ivan Dorosh, trading as Maidenhead Central';
 export const BUSINESS_ADDRESS = '11 Edith Road, Maidenhead, SL6 5DY';
 // A real inbox someone reads (booking emails come from a no-reply address)
 export const LEGAL_CONTACT_EMAIL = CONTACT_EMAIL || 'ind@dorosh.co.uk';
