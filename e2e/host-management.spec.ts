@@ -129,6 +129,14 @@ test.describe('host management journey', () => {
         await expect(page.getByText('Booked directly')).toBeVisible();
         await expect(page.getByText(/Phone Guest/)).toBeVisible();
 
+        // Calendar view (#48): next month shows both, on the Stonefield row
+        await page.getByRole('tab', { name: 'Calendar' }).click();
+        await page.getByRole('button', { name: 'Next month' }).click();
+        const stonefieldRow = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: /Stonefield Park/ }) });
+        await expect(stonefieldRow.getByText('Phone Guest', { exact: true }).first()).toBeVisible();
+        await expect(stonefieldRow.getByText('Blocked', { exact: true }).first()).toBeVisible();
+        await expect(stonefieldRow.getByRole('rowheader')).toContainText(/\d+ nights booked/);
+
         // Guests can't pick those nights, and the public page doesn't leak the name or note
         await page.goto('/');
         await listingCards(page).getByRole('link').click();
