@@ -15,6 +15,7 @@ import IcalExportManager from "@/app/components/IcalExportManager";
 import ListingVisibilityControl from "@/app/components/listings/ListingVisibilityControl";
 import GuestInfoManager from "@/app/components/GuestInfoManager";
 import Input from "@/app/components/inputs/Input";
+import PhotoManager from "@/app/components/listings/PhotoManager";
 import { visibilityOf } from "@/app/libs/listingVisibility";
 
 interface ListingManageClientProps {
@@ -24,6 +25,7 @@ interface ListingManageClientProps {
 }
 
 const SECTIONS = [
+    { id: 'photos', label: 'Photos' },
     { id: 'basics', label: 'Price and rooms' },
     { id: 'visibility', label: 'Visibility' },
     { id: 'calendar', label: 'Calendars' },
@@ -110,6 +112,10 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
             </nav>
 
             <div className="flex flex-col gap-6">
+                <section id="photos" className="scroll-mt-40">
+                    <PhotoManager listingId={listing.id} imageSrc={listing.imageSrc} images={listing.images ?? []} />
+                </section>
+
                 <section id="basics" className={card} aria-labelledby="basics-heading">
                     <h2 id="basics-heading" className="text-xl font-bold text-ink">Price and rooms</h2>
                     <p className="mt-1 text-sm text-slate-600">What guests see on the listing and pay per night.</p>
