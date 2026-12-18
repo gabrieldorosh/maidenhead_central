@@ -160,9 +160,6 @@ describe('verificationUrl', () => {
 });
 
 describe('isOAuthEmailVerified', () => {
-    const githubFetch = (body: unknown, ok = true) =>
-        vi.fn().mockResolvedValue({ ok, json: async () => body }) as unknown as typeof fetch;
-
     it('trusts Google only when it says the email is verified', async () => {
         expect(await isOAuthEmailVerified('google', 'a@x.com', { email_verified: true }, undefined)).toBe(true);
         expect(await isOAuthEmailVerified('google', 'a@x.com', { email_verified: false }, undefined)).toBe(false);
@@ -170,28 +167,8 @@ describe('isOAuthEmailVerified', () => {
         expect(await isOAuthEmailVerified('google', null, { email_verified: true }, undefined)).toBe(false);
     });
 
-    it('checks GitHub for a verified match of the sign-in email', async () => {
-        const emails = [
-            { email: 'other@x.com', verified: true },
-            { email: 'A@X.com', verified: true },
-        ];
-        const fetchImpl = githubFetch(emails);
-        expect(await isOAuthEmailVerified('github', 'a@x.com', {}, 'tok', fetchImpl)).toBe(true);
-        expect(fetchImpl).toHaveBeenCalledWith('https://api.github.com/user/emails', expect.objectContaining({
-            headers: expect.objectContaining({ Authorization: 'Bearer tok' }),
-        }));
-    });
-
-    it('rejects GitHub emails that are unverified, missing or unreadable', async () => {
-        expect(await isOAuthEmailVerified('github', 'a@x.com', {}, 'tok',
-            githubFetch([{ email: 'a@x.com', verified: false }]))).toBe(false);
-        expect(await isOAuthEmailVerified('github', 'a@x.com', {}, 'tok',
-            githubFetch([{ email: 'b@x.com', verified: true }]))).toBe(false);
-        expect(await isOAuthEmailVerified('github', 'a@x.com', {}, 'tok', githubFetch([], false))).toBe(false);
-        expect(await isOAuthEmailVerified('github', 'a@x.com', {}, undefined)).toBe(false);
-    });
-
     it('rejects unknown providers', async () => {
+        expect(await isOAuthEmailVerified('github', 'a@x.com', { email_verified: true }, 'tok')).toBe(false);
         expect(await isOAuthEmailVerified('facebook', 'a@x.com', { email_verified: true }, 'tok')).toBe(false);
     });
 });

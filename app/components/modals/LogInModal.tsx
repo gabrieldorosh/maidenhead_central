@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 
-import { AiFillGithub } from 'react-icons/ai';
 import { FcGoogle } from 'react-icons/fc';
 import { signIn } from 'next-auth/react';
 import { useCallback, useState } from 'react';
@@ -108,12 +107,6 @@ const LogInModal = () => {
                 label="Continue with Google"
                 icon={FcGoogle}
                 onClick={() => signIn('google')}
-            />
-            <Button 
-                outline
-                label="Continue with GitHub"
-                icon={AiFillGithub}
-                onClick={() => signIn('github')}
             />
             <div
                 className="

@@ -41,7 +41,7 @@ export async function requestPasswordReset(rawEmail: string, now = new Date()): 
         select: { id: true, email: true, name: true, hashedPassword: true },
     });
     if (!user?.email) return 'no-account';
-    // Google/GitHub accounts have no password to reset
+    // Google accounts have no password to reset
     if (!user.hashedPassword) return 'no-password';
 
     const latest = await prisma.passwordResetToken.findFirst({

@@ -1,6 +1,5 @@
 import { PrismaAdapter } from "@next-auth/prisma-adapter"
 import NextAuth, { AuthOptions } from "next-auth"
-import GitHubProvider from "next-auth/providers/github"
 import GoogleProvider from "next-auth/providers/google"
 import CredentialsProvider from "next-auth/providers/credentials"
 import bcrypt from "bcrypt"
@@ -16,10 +15,6 @@ import {
 export const authOptions: AuthOptions = {
     adapter: PrismaAdapter(prisma),
     providers: [
-        GitHubProvider({
-            clientId: process.env.GITHUB_ID as string,
-            clientSecret: process.env.GITHUB_SECRET as string,
-        }),
         GoogleProvider({
             clientId: process.env.GOOGLE_ID as string,
             clientSecret: process.env.GOOGLE_SECRET as string,
@@ -86,7 +81,7 @@ export const authOptions: AuthOptions = {
         signIn: "/"
     },
     callbacks: {
-        // Google and GitHub sign-ins are only allowed with an email the
+        // Google sign-ins are only allowed with an email the
         // provider has verified, so nobody can claim an address they don't own
         async signIn({ user, account, profile }) {
             if (!account || account.provider === "credentials") return true
@@ -107,7 +102,7 @@ export const authOptions: AuthOptions = {
     },
     events: {
         // Record the provider-verified email, so admin and cleaner access
-        // (which need a verified email) work for Google and GitHub accounts
+        // (which need a verified email) work for Google accounts
         async signIn({ user, account }) {
             if (!account || account.provider === "credentials" || !user.id) return
             if ((user as { emailVerified?: Date | null }).emailVerified) return

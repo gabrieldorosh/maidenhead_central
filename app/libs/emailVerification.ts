@@ -5,8 +5,8 @@ import { createMailer } from '@/app/libs/mailer';
 import prisma from './prismadb';
 import { createVerifyEmailEmail } from './emailTemplates';
 
-// Email verification for email-and-password accounts. Google and GitHub
-// sign-ins count as verified when the provider says the address is verified.
+// Email verification for email-and-password accounts. Google sign-ins count
+// as verified when Google says the address is verified.
 
 export const VERIFICATION_TOKEN_TTL_HOURS = 24;
 // Don't send another link if one went out this recently (stops a script
@@ -114,42 +114,17 @@ export async function verifyEmailToken(token: string | null | undefined, now = n
 
 type OAuthProfile = { email?: string | null; email_verified?: boolean | string | null } | undefined;
 
-/**
- * Whether Google or GitHub has verified this sign-in's email. Google says so
- * in the profile; GitHub needs a call to its emails API.
- */
+/** Whether Google has verified this sign-in's email (it says so in the profile). */
 export async function isOAuthEmailVerified(
     provider: string,
     email: string | null | undefined,
     profile: OAuthProfile,
-    accessToken: string | undefined,
-    fetchImpl: typeof fetch = fetch
+    _accessToken?: string,
 ): Promise<boolean> {
     if (!email) return false;
 
     if (provider === 'google') {
         return profile?.email_verified === true || profile?.email_verified === 'true';
-    }
-
-    if (provider === 'github') {
-        if (!accessToken) return false;
-        try {
-            const res = await fetchImpl('https://api.github.com/user/emails', {
-                headers: {
-                    Authorization: `Bearer ${accessToken}`,
-                    Accept: 'application/vnd.github+json',
-                    'User-Agent': 'maidenhead-central',
-                },
-            });
-            if (!res.ok) return false;
-            const emails = (await res.json()) as { email?: string; verified?: boolean }[];
-            return Array.isArray(emails) && emails.some(
-                (e) => e.verified === true && e.email?.toLowerCase() === email.toLowerCase()
-            );
-        } catch (error) {
-            console.error('GitHub email check failed:', error);
-            return false;
-        }
     }
 
     return false;

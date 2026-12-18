@@ -10,7 +10,7 @@ Currently in active development.
 - **Booking Request System:** Guests can submit booking requests for selected dates with their contact information and custom messages
 - **Smart Date Selection:** Interactive calendars with disable dates for existing reservations automatically synced with other platforms via external iCal feeds
 - **Responsive Design:** Mobile-first UI with reusable components optimised for all devices.
-- **User Authentication:** Support for Google, GitHub, and credential-based authentication
+- **User Authentication:** Support for Google and email-and-password sign-in
 
 ### Host Management:
 - **Property Listing:** Create and manage property listings with photos, descriptions, and amenities
@@ -35,7 +35,7 @@ A separate demo copy with sample data that never sends emails: see [docs/demo.md
 - **Frontend:** Next.js 13, React 18, TypeScript, TailwindCSS
 - **Backend:** Next.js API Routes, Prisma ORM
 - **Database:** MongoDB with Prisma
-- **Authentication:** NextAuth.js (Google, GitHub, credentials)
+- **Authentication:** NextAuth.js (Google, credentials)
 - **State Management:** Zustand for global state
 - **Email Service:** Resend with custom React Email templates
 - **File Upload:** Cloudinary integration for image storage

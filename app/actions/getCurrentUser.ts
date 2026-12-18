@@ -31,7 +31,7 @@ export default async function getCurrentUser() {
 
         // Accounts must have a verified email. This also signs out anyone
         // who was signed in before verification was required: signing in
-        // again verifies them (Google/GitHub) or emails them a link.
+        // again verifies them (Google) or emails them a link.
         if (!currentUser.emailVerified) {
             return null;
         }

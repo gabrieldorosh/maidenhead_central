@@ -120,7 +120,7 @@ It should end with "Your database is now in sync with your Prisma schema".
 
    For a random value, run `openssl rand -base64 32` in Git Bash, or use your
    password manager's generator (32+ characters). Leave out `ADMIN_EMAILS`,
-   Google and GitHub sign-in, `ALERT_EMAILS` and real bank details.
+   Google sign-in, `ALERT_EMAILS` and real bank details.
 4. Click **Deploy**. When it finishes, open the `...vercel.app` address it
    shows: you should see the yellow Demo banner and three homes (the first
    visit fills in the sample data).
