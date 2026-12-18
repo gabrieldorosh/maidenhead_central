@@ -1,6 +1,6 @@
 import prisma from './prismadb';
 import { RESERVATION_SOURCE } from './reservationSource';
-import { addDaysToKey, buildTurnovers, Turnover, ukDateKey } from './cleaningSchedule';
+import { addDaysToKey, buildTurnovers, Turnover, turnoverKey, ukDateKey } from './cleaningSchedule';
 
 /**
  * Turnovers for the given listings over the next `days` days (from today, UK
@@ -33,4 +33,33 @@ export async function getTurnovers(listingIds: string[] | null, days: number, no
     });
 
     return buildTurnovers(reservations, fromKey, toKey);
+}
+
+export interface AllocatedTurnover extends Turnover {
+    key: string;
+    cleanerId: string | null;
+    note: string | null;
+}
+
+/** Adds each clean's allocated cleaner and notes. */
+export async function withAssignments(turnovers: Turnover[]): Promise<AllocatedTurnover[]> {
+    const keys = turnovers.map(turnoverKey);
+    const assignments = keys.length
+        ? await prisma.cleanAssignment.findMany({ where: { key: { in: keys } }, select: { key: true, cleanerId: true, note: true } })
+        : [];
+    const byKey = new Map(assignments.map((a) => [a.key, a]));
+    return turnovers.map((t) => {
+        const key = turnoverKey(t);
+        const assignment = byKey.get(key);
+        return { ...t, key, cleanerId: assignment?.cleanerId ?? null, note: assignment?.note ?? null };
+    });
+}
+
+/** People who can be allocated cleans. */
+export function getCleaners() {
+    return prisma.user.findMany({
+        where: { role: 'cleaner' },
+        select: { id: true, name: true, email: true },
+        orderBy: { name: 'asc' },
+    });
 }

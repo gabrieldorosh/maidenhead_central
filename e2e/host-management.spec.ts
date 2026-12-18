@@ -41,7 +41,7 @@ test.describe('host management journey', () => {
         await expect(page.getByText(/Door code set to \d{4}/)).toBeVisible();
 
         // Not check-in day yet, so no check-in email
-        await expect(page.getByText(/Sends automatically on the morning of check-in/)).toBeVisible();
+        await expect(page.getByText(/Sends automatically 30 minutes before check-in/)).toBeVisible();
     });
 
     test('accepted dates are blocked for the next guest', async ({ page }) => {

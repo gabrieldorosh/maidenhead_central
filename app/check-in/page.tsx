@@ -8,7 +8,7 @@ const CheckInPage = () => (
     <InfoPage title="Check-in help" intro="Everything you need to get into your home on arrival day.">
         <InfoSection title="Your check-in email">
             <p>
-                On the morning you arrive, we email you the address, directions, check-in and check-out times, the
+                Thirty minutes before check-in, we email you the address, directions, check-in and check-out times, the
                 Wi-Fi details and your door code. It goes to the email address on your booking.
             </p>
             <p>It&apos;s only sent once your payment has reached us.</p>

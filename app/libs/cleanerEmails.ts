@@ -7,13 +7,16 @@ const formatKey = (dateKey: string) =>
     new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
         .format(new Date(`${dateKey}T12:00:00Z`));
 
-function describe(t: Turnover, titles: Record<string, string>): string {
-    const next = t.sameDay
-        ? 'next guests arrive the same day'
-        : t.nextCheckIn
-            ? `next guests arrive ${formatKey(t.nextCheckIn)}`
-            : 'no next booking yet';
-    return `<strong>${escape(formatKey(t.checkOut))}</strong>: ${escape(titles[t.listingId] ?? 'Property')} (${next})`;
+function describe(t: Turnover & { note?: string | null }, titles: Record<string, string>): string {
+    const next = t.kind === 'refresh'
+        ? 'refresh clean, guests are staying'
+        : t.sameDay
+            ? 'next guests arrive the same day'
+            : t.nextCheckIn
+                ? `next guests arrive ${formatKey(t.nextCheckIn)}`
+                : 'no next booking yet';
+    const note = t.note ? `<br><span style="color: #2b3550;">Note: ${escape(t.note)}</span>` : '';
+    return `<strong>${escape(formatKey(t.checkOut))}</strong>: ${escape(titles[t.listingId] ?? 'Property')} (${next})${note}`;
 }
 
 function section(title: string, items: string[]): string {
@@ -61,6 +64,33 @@ export function createCleanerScheduleEmail({ name, titles, scheduleUrl, firstSch
         <p>${greeting}</p>
         ${body}
         <p style="margin-top: 24px;"><a href="${escape(scheduleUrl)}">See the full schedule</a></p>
+    </div>
+</body>
+</html>`;
+}
+
+interface CleanerAllocationEmailProps {
+    name: string | null;
+    titles: Record<string, string>;
+    scheduleUrl: string;
+    period: string; // e.g. "the next 7 days", or "this clean"
+    cleans: (Turnover & { note?: string | null })[];
+}
+
+// Sent when the host chooses to send a cleaner their cleans: one clean, a
+// week, a month...
+export function createCleanerAllocationEmail({ name, titles, scheduleUrl, period, cleans }: CleanerAllocationEmailProps): string {
+    return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Your cleans</title></head>
+<body style="margin: 0; padding: 24px; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #0d1b3a;">
+    <div style="max-width: 600px; margin: 0 auto;">
+        <h1 style="font-size: 22px; margin: 0 0 12px 0;">Your cleans</h1>
+        <p>Hi ${escape(name || 'there')},</p>
+        ${cleans.length
+            ? `<p>Here ${cleans.length === 1 ? 'is your clean' : 'are your cleans'} for ${escape(period)}.</p>${section('Cleans', cleans.map((t) => describe(t, titles)))}`
+            : `<p>You have no cleans for ${escape(period)}.</p>`}
+        <p style="margin-top: 24px;"><a href="${escape(scheduleUrl)}">See your full schedule</a></p>
     </div>
 </body>
 </html>`;

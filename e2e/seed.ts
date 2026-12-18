@@ -1,13 +1,16 @@
 import bcrypt from 'bcrypt';
 import { PrismaClient } from '@prisma/client';
 
-import { HOST, STAFF_OUTSIDER } from './env';
+import { CLEANER, HOST, STAFF_OUTSIDER } from './env';
 
 // Wipes the e2e database and creates a known starting point.
 export async function resetAndSeed(databaseUrl: string) {
     const prisma = new PrismaClient({ datasources: { db: { url: databaseUrl } } });
     try {
         // Children first
+        await prisma.cleanAssignment.deleteMany();
+        await prisma.siteSettings.deleteMany();
+        await prisma.cleanerScheduleSnapshot.deleteMany();
         await prisma.bookingRequest.deleteMany();
         await prisma.reservation.deleteMany();
         await prisma.listingGuestInfo.deleteMany();
@@ -73,6 +76,17 @@ export async function resetAndSeed(databaseUrl: string) {
                 houseRules: 'No pets\nQuiet hours 23:00 to 07:00',
                 wifiName: 'TestWiFi',
                 wifiPassword: 'test-wifi-pass',
+            },
+        });
+
+        await prisma.user.create({
+            data: {
+                name: CLEANER.name,
+                email: CLEANER.email,
+                hashedPassword: await bcrypt.hash(CLEANER.password, 4),
+                emailVerified: new Date(),
+                role: 'cleaner',
+                cleanerListingIds: [stonefield.id],
             },
         });
 

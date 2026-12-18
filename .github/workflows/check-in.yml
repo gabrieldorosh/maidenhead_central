@@ -1,0 +1,38 @@
+name: Check-in emails
+
+# Sends door codes 30 minutes before check-in (agreed with the client). Vercel's
+# free plan only runs cron jobs once a day, so GitHub calls the check-in job
+# every 15 minutes instead. GitHub can start scheduled runs a few minutes late.
+#
+# Needs the repository secret CRON_SECRET (same value as in Vercel) and the
+# repository variable SITE_URL (already used by the health check).
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-in-emails
+  cancel-in-progress: false
+
+jobs:
+  check-in:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Run the check-in job
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$SITE_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::error::Set the SITE_URL variable and CRON_SECRET secret for this repository."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "${SITE_URL%/}/api/cron/check-in"

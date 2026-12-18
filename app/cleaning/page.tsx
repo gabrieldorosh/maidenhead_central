@@ -3,8 +3,7 @@ import ClientOnly from '../components/ClientOnly';
 
 import getCurrentUser from '../actions/getCurrentUser';
 import prisma from '../libs/prismadb';
-import { getTurnovers } from '../libs/cleaningSchedule.server';
-import { getCleaningFee } from '../libs/cleaningSchedule';
+import { getCleaners, getTurnovers, withAssignments } from '../libs/cleaningSchedule.server';
 import CleaningClient from './CleaningClient';
 
 export const dynamic = 'force-dynamic';
@@ -22,14 +21,15 @@ const CleaningPage = async () => {
         );
     }
 
-    // Admins see every property; cleaners only the ones they're assigned to
+    // Admins see every property; cleaners the ones they're assigned to
     const listingIds = currentUser.isAdmin ? null : currentUser.cleanerListingIds;
-    const [turnovers, listings] = await Promise.all([
-        getTurnovers(listingIds, DAYS_AHEAD),
+    const [turnovers, listings, cleaners] = await Promise.all([
+        getTurnovers(listingIds, DAYS_AHEAD).then(withAssignments),
         prisma.listing.findMany({
             where: listingIds ? { id: { in: listingIds } } : {},
             select: { id: true, title: true },
         }),
+        currentUser.isAdmin ? getCleaners() : Promise.resolve([]),
     ]);
 
     if (!currentUser.isAdmin && listings.length === 0) {
@@ -40,12 +40,19 @@ const CleaningPage = async () => {
         );
     }
 
+    // Cleaners see their own cleans, and ones nobody has been given yet
+    const visible = currentUser.isAdmin
+        ? turnovers
+        : turnovers.filter((t) => t.cleanerId === currentUser.id || t.cleanerId === null);
+
     return (
         <ClientOnly>
             <CleaningClient
-                turnovers={turnovers}
+                turnovers={visible}
                 listingTitles={Object.fromEntries(listings.map((l) => [l.id, l.title]))}
-                fee={getCleaningFee()}
+                cleaners={cleaners.map((c) => ({ id: c.id, name: c.name || c.email || 'Cleaner' }))}
+                isAdmin={currentUser.isAdmin}
+                currentUserId={currentUser.id}
                 daysAhead={DAYS_AHEAD}
             />
         </ClientOnly>

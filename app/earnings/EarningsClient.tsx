@@ -23,7 +23,7 @@ const percent = (value: number) => `${Math.round(value * 100)}%`;
 const monthName = (month: number) =>
     new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2000, month, 1)));
 
-const EarningsClient: React.FC<EarningsClientProps> = ({ earnings, homes, selectedHome, thisYear, cleaningFee, serviceFeeRate }) => {
+const EarningsClient: React.FC<EarningsClientProps> = ({ earnings, homes, selectedHome, thisYear, serviceFeeRate }) => {
     const router = useRouter();
     const { year, months, totals } = earnings;
     const query = (y: number, home: string | null) => `/earnings?year=${y}${home ? `&home=${home}` : ''}`;
@@ -90,7 +90,6 @@ const EarningsClient: React.FC<EarningsClientProps> = ({ earnings, homes, select
                             <th scope="col" className="px-3 py-3 text-right font-semibold">Nights</th>
                             <th scope="col" className="px-3 py-3 text-right font-semibold">Occupancy</th>
                             <th scope="col" className="px-3 py-3 text-right font-semibold">Cleans</th>
-                            <th scope="col" className="px-3 py-3 text-right font-semibold">Cleaning*</th>
                             <th scope="col" className="px-4 py-3 text-right font-semibold">Service fee*</th>
                         </tr>
                     </thead>
@@ -107,7 +106,6 @@ const EarningsClient: React.FC<EarningsClientProps> = ({ earnings, homes, select
                                     <td className="px-3 py-2.5 text-right" title={`Website ${m.nights.website}, Airbnb ${m.nights.airbnb}, direct ${m.nights.manual}`}>{nights}</td>
                                     <td className="px-3 py-2.5 text-right">{percent(m.occupancy)}</td>
                                     <td className="px-3 py-2.5 text-right">{m.cleans}</td>
-                                    <td className="px-3 py-2.5 text-right text-slate-600">{pounds(m.cleaningCost)}</td>
                                     <td className="px-4 py-2.5 text-right text-slate-600">{pounds(m.serviceFee)}</td>
                                 </tr>
                             );
@@ -123,7 +121,6 @@ const EarningsClient: React.FC<EarningsClientProps> = ({ earnings, homes, select
                             <td className="px-3 py-3 text-right">{bookedNights}</td>
                             <td className="px-3 py-3 text-right">{percent(totals.occupancy)}</td>
                             <td className="px-3 py-3 text-right">{totals.cleans}</td>
-                            <td className="px-3 py-3 text-right">{pounds(totals.cleaningCost)}</td>
                             <td className="px-4 py-3 text-right">{pounds(totals.serviceFee)}</td>
                         </tr>
                     </tfoot>
@@ -131,7 +128,7 @@ const EarningsClient: React.FC<EarningsClientProps> = ({ earnings, homes, select
             </div>
 
             <div className="mt-4 space-y-1 text-sm text-slate-600">
-                <p>* Estimates. Cleaning is {pounds(cleaningFee.amount)} per check-out{cleaningFee.isPlaceholder ? ' (placeholder until cleaner pay is agreed)' : ''}. Service fee is {Math.round(serviceFeeRate * 1000) / 10}% of website bookings.</p>
+                <p>* Estimate. Cleaner pay varies, so it isn&apos;t included. Service fee is {Math.round(serviceFeeRate * 1000) / 10}% of website bookings.</p>
                 <p>Airbnb stays count towards nights and occupancy only: their prices aren&apos;t in the calendar feed. Blocked dates aren&apos;t counted as available.</p>
             </div>
         </Container>

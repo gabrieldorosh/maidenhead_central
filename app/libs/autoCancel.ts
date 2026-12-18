@@ -1,3 +1,4 @@
+import { getNotificationEmails } from './notificationEmails.server';
 import { formatPounds } from './money';
 import { Resend } from 'resend';
 
@@ -64,10 +65,11 @@ export async function autoCancelIfOverdue(requestId: string, now = new Date()): 
             subject: `Booking cancelled - ${cancelled.listing.title}`,
             html: createBookingDecisionEmail(details),
         });
-        if (cancelled.listing.user.email) {
+        const notify = await getNotificationEmails(cancelled.listing.user.email);
+        if (notify.length) {
             await resend.emails.send({
                 from: from(),
-                to: [cancelled.listing.user.email],
+                to: notify,
                 subject: `Unpaid booking cancelled: ${cancelled.guestName}, ${formatUkDate(cancelled.startDate)}`,
                 html: `<p>${escapeHtml(cancelled.guestName)}'s booking at ${escapeHtml(cancelled.listing.title)} (${escapeHtml(details.checkInDate)} to ${escapeHtml(details.checkOutDate)}, ${formatPounds(cancelled.totalPrice)}, ref ${escapeHtml(cancelled.paymentReference)}) was cancelled automatically because payment wasn't marked as received by the deadline. The dates are free again and the guest has been emailed.</p><p>If they did pay, accept a new request for them and mark it paid.</p>`,
             });

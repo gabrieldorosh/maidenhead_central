@@ -49,6 +49,30 @@ model EmailVerificationToken {
 
 // What each cleaner was last told about their schedule, to email them only
 // when it changes (#63)
+// Which cleaner does a clean, with the host's notes for them. One per clean,
+// matched by turnoverKey (listing, date and kind).
+// Site-wide settings edited by admins. One document, key "site".
+model SiteSettings {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  key String @unique
+  // Who gets booking request emails, lockbox reminders and auto-cancel
+  // notices. Empty or missing: ADMIN_EMAILS.
+  notificationEmails String[]
+  updatedAt DateTime @updatedAt
+}
+
+model CleanAssignment {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  key String @unique // turnoverKey, e.g. "<listingId>|2027-07-08" or "...|refresh"
+  listingId String @db.ObjectId
+  date String // UK date of the clean, YYYY-MM-DD
+  cleanerId String? @db.ObjectId
+  note String?
+  updatedAt DateTime @updatedAt
+
+  @@index([cleanerId, date])
+}
+
 model CleanerScheduleSnapshot {
   id String @id @default(auto()) @map("_id") @db.ObjectId
   userId String @unique @db.ObjectId

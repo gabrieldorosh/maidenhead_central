@@ -1,3 +1,4 @@
+import { getNotificationEmails } from './notificationEmails.server';
 import { Resend } from 'resend';
 
 import prisma from './prismadb';
@@ -18,8 +19,9 @@ export type SendResult =
 
 /**
  * Sends the guest their check-in email (door code, address, Wi-Fi) if it's
- * due. With `resend`, sends again even if it already went out (host's
- * "Resend" button), but still never before check-in day or before payment.
+ * due: from 30 minutes before the home's check-in time. With `resend`, sends
+ * again even if it already went out (host's "Resend" button) and at any time
+ * on check-in day, but still never before that day or before payment.
  */
 export async function sendCheckInEmailIfDue(
     requestId: string,
@@ -33,7 +35,9 @@ export async function sendCheckInEmailIfDue(
 
     const blocker = checkInEmailBlocker(
         { ...request, checkInEmailSentAt: isResend ? null : request.checkInEmailSentAt },
-        now
+        now,
+        // 30 minutes before the home's check-in time; the host's Send button works any time that day
+        { checkInTime: request.listing.guestInfo?.checkInTime, anyTimeOnTheDay: isResend }
     );
     if (blocker) return { sent: false, reason: blocker };
 
@@ -89,7 +93,9 @@ export async function sendHostReminderIfDue(requestId: string, now = new Date())
         where: { id: requestId },
         include: { listing: { include: { user: { select: { email: true } } } } },
     });
-    if (!request || !request.listing.user.email || !isHostReminderDue(request, now)) return false;
+    if (!request || !isHostReminderDue(request, now)) return false;
+    const notify = await getNotificationEmails(request.listing.user.email);
+    if (!notify.length) return false;
 
     const { count } = await prisma.bookingRequest.updateMany({
         // Null or missing (see the check-in email claim above)
@@ -101,7 +107,7 @@ export async function sendHostReminderIfDue(requestId: string, now = new Date())
     try {
         const { error } = await resend.emails.send({
             from: from(),
-            to: [request.listing.user.email],
+            to: notify,
             subject: `Set the lockbox: ${request.guestName} checks in ${formatUkDate(request.startDate)}`,
             html: createHostLockboxReminderEmail({
                 listingTitle: request.listing.title,

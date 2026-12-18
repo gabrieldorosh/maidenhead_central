@@ -37,10 +37,15 @@ export interface ScheduleReservation {
 
 export interface Turnover {
     listingId: string;
-    checkOut: string; // UK date of the clean
+    checkOut: string; // UK date of the clean (a check-out, or a refresh day)
     nextCheckIn: string | null; // UK date the next guests arrive, if booked
     sameDay: boolean; // next guests arrive the same day
+    // Missing for the clean after a check-out. "refresh": a mid-stay clean
+    // every 7 days while guests stay longer than a week.
+    kind?: 'refresh';
 }
+
+export const REFRESH_EVERY_DAYS = 7;
 
 /**
  * Cleans needed from `fromKey` to `toKey` (inclusive, UK dates), sorted by
@@ -65,9 +70,20 @@ export function buildTurnovers(reservations: ScheduleReservation[], fromKey: str
             const nextCheckIn = checkIns.find((start) => start >= checkOut) ?? null;
             turnovers.push({ listingId, checkOut, nextCheckIn, sameDay: nextCheckIn === checkOut });
         }
+
+        // Refresh cleans during long stays: 7, 14, ... days after check-in, before check-out
+        const refreshDays = new Set<string>();
+        for (const stay of stays) {
+            for (let day = addDaysToKey(stay.start, REFRESH_EVERY_DAYS); day < stay.end; day = addDaysToKey(day, REFRESH_EVERY_DAYS)) {
+                if (day >= fromKey && day <= toKey) refreshDays.add(day);
+            }
+        }
+        refreshDays.forEach((day) => {
+            turnovers.push({ listingId, checkOut: day, nextCheckIn: null, sameDay: false, kind: 'refresh' });
+        });
     });
 
-    return turnovers.sort((a, b) => a.checkOut.localeCompare(b.checkOut) || a.listingId.localeCompare(b.listingId));
+    return turnovers.sort((a, b) => a.checkOut.localeCompare(b.checkOut) || a.listingId.localeCompare(b.listingId) || (a.kind ?? '').localeCompare(b.kind ?? ''));
 }
 
 export function addDaysToKey(dateKey: string, days: number): string {
@@ -76,9 +92,11 @@ export function addDaysToKey(dateKey: string, days: number): string {
     return date.toISOString().slice(0, 10);
 }
 
-// A stable string for comparing schedules between runs (#63)
-export function turnoverKey(t: Turnover): string {
-    return `${t.listingId}|${t.checkOut}`;
+// A stable string for comparing schedules between runs (#63), and for
+// matching a clean to its allocated cleaner. Check-out cleans keep the old
+// key, so schedules saved before refresh cleans existed still match.
+export function turnoverKey(t: Pick<Turnover, 'listingId' | 'checkOut' | 'kind'>): string {
+    return t.kind === 'refresh' ? `${t.listingId}|${t.checkOut}|refresh` : `${t.listingId}|${t.checkOut}`;
 }
 
 export interface ScheduleChanges {

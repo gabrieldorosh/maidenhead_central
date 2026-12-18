@@ -9,9 +9,9 @@ import { format } from 'date-fns';
 import type { SafeBookingRequest } from '../actions/getBookingRequests';
 
 const checkInStatus: Record<string, string> = {
-    'not-paid': 'Sends on the morning of check-in once you mark it paid',
-    'no-door-code': 'Sends on the morning of check-in once a door code is set',
-    'too-early': 'Sends automatically on the morning of check-in',
+    'not-paid': 'Sends 30 minutes before check-in once you mark it paid',
+    'no-door-code': 'Sends 30 minutes before check-in once a door code is set',
+    'too-early': 'Sends automatically 30 minutes before check-in',
     'stay-over': 'Stay has ended',
     'not-accepted': '',
 };

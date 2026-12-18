@@ -7,9 +7,10 @@ import { PAYMENT_STATUS } from '@/app/libs/payments';
 
 export const dynamic = 'force-dynamic';
 
-// Vercel Cron calls this every morning (see vercel.json). It sends:
+// Called every 15 minutes by GitHub Actions (.github/workflows/check-in.yml),
+// and every morning by Vercel Cron as a backup (see vercel.json). It sends:
 // - hosts a reminder to set the lockbox, from the day before check-in;
-// - guests their check-in email on check-in day, if paid and a code is set;
+// - guests their check-in email from 30 minutes before check-in, if paid and a code is set;
 // - cancels unpaid bookings past their payment deadline (PAYMENT_DEADLINE_DAYS).
 export async function GET(request: Request) {
     // Vercel sends "Authorization: Bearer $CRON_SECRET". Switch to the shared

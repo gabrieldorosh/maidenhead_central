@@ -20,7 +20,7 @@ const BOOKING_STEPS = [
     { title: 'Send a request', text: "Pick your dates and tell us who's coming. You don't pay anything yet." },
     { title: 'We reply by email', text: 'If we accept, you get our bank details and a booking reference.' },
     { title: 'Pay by bank transfer', text: 'Your booking is confirmed as soon as the payment reaches us.' },
-    { title: 'Arrive', text: 'Your door code and check-in details arrive on the morning of your stay.' },
+    { title: 'Arrive', text: 'Your door code and check-in details arrive by email 30 minutes before check-in.' },
 ];
 
 const HomeShowcase: React.FC<HomeShowcaseProps> = ({
@@ -42,7 +42,7 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
                                 Stay in the heart of Maidenhead
                             </h1>
                             <p className="home-fade-up mt-4 max-w-[46ch] text-lg leading-relaxed text-slate-600">
-                                Family-run homes near the station and the Thames. Book direct with us, pay by bank transfer, and get your door code on the morning you arrive.
+                                Family-run homes near the station and the Thames. Book direct with us, pay by bank transfer, and get your door code by email just before you arrive.
                             </p>
                             <button
                                 type="button"

@@ -5,7 +5,7 @@ import { encryptDoorCode } from '../app/libs/doorCode';
 import { appEnv, E2E_DATABASE_URL, HOST } from './env';
 import { emailTo } from './helpers';
 
-// The morning cron (#58, #59) on check-in day, against a real MongoDB. A
+// The check-in cron (#58, #59) on check-in day, against a real MongoDB. A
 // booking request saved by Prisma has no checkInEmailSentAt or
 // hostReminderSentAt field at all, so this catches filters that only match
 // null. Self-contained: creates its own booking and removes it afterwards.
@@ -16,11 +16,14 @@ let requestId = '';
 
 test.afterAll(async () => {
     if (requestId) await prisma.bookingRequest.deleteMany({ where: { id: requestId } });
+    await prisma.listingGuestInfo.updateMany({ data: { checkInTime: '15:00' } });
     await prisma.$disconnect();
 });
 
-test('the morning job sends the door code on check-in day, once', async ({ request }) => {
+test('the check-in job sends the door code on check-in day, once', async ({ request }) => {
     const listing = await prisma.listing.findFirstOrThrow({ where: { title: 'Stonefield Park' } });
+    // The email goes 30 minutes before check-in; a midnight check-in makes it due whenever this runs
+    await prisma.listingGuestInfo.update({ where: { listingId: listing.id }, data: { checkInTime: '00:00' } });
 
     // Today's UK date at UTC midnight, as stay dates are stored
     const ukToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date());

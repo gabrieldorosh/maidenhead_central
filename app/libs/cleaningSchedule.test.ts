@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     addDaysToKey,
     buildTurnovers,
+    turnoverKey,
     diffSchedules,
     getCleaningFee,
     hasChanges,
@@ -118,6 +119,27 @@ describe('buildTurnovers', () => {
 
     it('returns nothing for no reservations', () => {
         expect(buildTurnovers([], '2027-07-01', '2027-07-31')).toEqual([]);
+    });
+});
+
+describe('refresh cleans', () => {
+    it('adds one every 7 days during stays longer than a week', () => {
+        const turnovers = buildTurnovers([stay('A', utc('2027-07-01'), utc('2027-07-16'))], '2027-07-01', '2027-07-31');
+        expect(turnovers).toEqual([
+            { listingId: 'A', checkOut: '2027-07-08', nextCheckIn: null, sameDay: false, kind: 'refresh' },
+            { listingId: 'A', checkOut: '2027-07-15', nextCheckIn: null, sameDay: false, kind: 'refresh' },
+            { listingId: 'A', checkOut: '2027-07-16', nextCheckIn: null, sameDay: false },
+        ]);
+    });
+
+    it('has none for a stay of exactly a week, and none on check-out day', () => {
+        const turnovers = buildTurnovers([stay('A', utc('2027-07-01'), utc('2027-07-08'))], '2027-07-01', '2027-07-31');
+        expect(turnovers.filter((t) => t.kind === 'refresh')).toEqual([]);
+    });
+
+    it('keys refreshes apart from check-out cleans', () => {
+        expect(turnoverKey({ listingId: 'A', checkOut: '2027-07-08' })).toBe('A|2027-07-08');
+        expect(turnoverKey({ listingId: 'A', checkOut: '2027-07-08', kind: 'refresh' })).toBe('A|2027-07-08|refresh');
     });
 });
 

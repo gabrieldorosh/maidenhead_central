@@ -77,6 +77,8 @@ test.describe('guest booking journey', () => {
         const hostEmail = await emailTo(HOST.email, 'Stonefield Park');
         expect(hostEmail.html).toContain(GUEST.name);
         expect(hostEmail.html).toContain('£427.50');
+        // Also to the address added on the Team page (cleaning.spec runs first)
+        await emailTo('owner@example.test', 'Stonefield Park');
         const guestEmail = await emailTo(GUEST.email, '');
         expect(guestEmail.html).toContain('Direct booking discount');
     });

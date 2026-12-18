@@ -10,6 +10,7 @@ export const E2E_DATABASE_URL =
     process.env.E2E_DATABASE_URL || 'mongodb://localhost:27018/maidenhead_e2e?replicaSet=rs0&directConnection=true';
 
 export const HOST = { name: 'Hannah Host', email: 'host@example.test', password: 'host-password-123' };
+export const CLEANER = { name: 'Cleo Cleaner', email: 'cleaner@example.test', password: 'cleaner-password-123' };
 export const STAFF_OUTSIDER = { name: 'Nina Notadmin', email: 'user@example.test', password: 'user-password-123' };
 
 export const appEnv: Record<string, string> = {

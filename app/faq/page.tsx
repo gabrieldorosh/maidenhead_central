@@ -13,7 +13,7 @@ const FaqPage = () => (
                     ['Send a request', "Choose your dates on a home's page and tell us who's coming. You don't pay anything yet."],
                     ['We reply by email', 'If we accept, we send our bank details and a booking reference. Your dates are held once we accept.'],
                     ['Pay by bank transfer', 'Use the reference so we can match your payment. Your booking is confirmed when it arrives.'],
-                    ['Arrive', 'On the morning of your stay we email the address, check-in time and your door code.'],
+                    ['Arrive', '30 minutes before check-in we email the address, directions and your door code.'],
                 ].map(([title, text], i) => (
                     <li key={title} className="flex gap-4">
                         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-band font-bold text-primary">{i + 1}</span>
@@ -39,7 +39,7 @@ const FaqPage = () => (
         </InfoSection>
         <InfoSection title="How do I get in?">
             <p>
-                On the morning you arrive, we email the address, directions, check-in time and door code. See{' '}
+                Thirty minutes before check-in, we email the address, directions and door code. See{' '}
                 <Link href="/check-in" className="font-semibold text-primary underline">check-in help</Link>.
             </p>
         </InfoSection>

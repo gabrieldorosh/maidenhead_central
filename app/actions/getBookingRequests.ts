@@ -12,7 +12,7 @@ export default async function getBookingRequests({ hostId, isAdmin }: IParams) {
     const requests = await prisma.bookingRequest.findMany({
         where: { listing: manageableListingWhere({ id: hostId, isAdmin }) },
         include: {
-            listing: { select: { id: true, title: true, imageSrc: true } },
+            listing: { select: { id: true, title: true, imageSrc: true, guestInfo: { select: { checkInTime: true } } } },
         },
         orderBy: { createdAt: 'desc' },
     });
@@ -23,7 +23,7 @@ export default async function getBookingRequests({ hostId, isAdmin }: IParams) {
         ...request,
         // The code itself is only fetched on demand by the host
         hasDoorCode: !!doorCodeEncrypted,
-        checkInEmailBlocker: checkInEmailBlocker({ ...request, doorCodeEncrypted }, now),
+        checkInEmailBlocker: checkInEmailBlocker({ ...request, doorCodeEncrypted }, now, { checkInTime: request.listing.guestInfo?.checkInTime }),
         paidAt: request.paidAt?.toISOString() || null,
         paymentDueAt: request.paymentDueAt?.toISOString() || null,
         doorCodeSetAt: request.doorCodeSetAt?.toISOString() || null,

@@ -5,12 +5,13 @@ vi.mock('./prismadb', () => ({
     default: { bookingRequest: { findUnique: mocks.findUnique, updateMany: mocks.updateMany, update: mocks.update } },
 }));
 vi.mock('resend', () => ({ Resend: class { emails = { send: mocks.send }; } }));
+vi.mock('./notificationEmails.server', () => ({ getNotificationEmails: async (fallback?: string | null) => (fallback ? [fallback] : []) }));
 
 import { encryptDoorCode } from './doorCode';
 import { sendCheckInEmailIfDue, sendHostReminderIfDue } from './checkInEmail';
 
 const SECRET = 'unit-test-door-code-secret';
-const now = new Date('2027-07-20T07:00:00Z'); // check-in day, UK morning
+const now = new Date('2027-07-20T14:00:00Z'); // check-in day, 15:00 BST (after the default 14:30 send time)
 
 // As stored by Prisma on MongoDB: optional fields never written are simply absent
 function bookingRequest() {

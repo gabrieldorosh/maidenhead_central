@@ -101,7 +101,7 @@ const ListingInfo: React.FC<ListingInfoProps> = ({
 
             <section aria-labelledby="where-heading">
                 <h2 id="where-heading" className="text-xl font-bold text-ink">Where you&apos;ll be</h2>
-                <p className="mt-1 text-slate-600">{areaName ?? PROPERTY_AREA}. The map shows the area roughly; the exact address comes in your check-in email on the morning you arrive.</p>
+                <p className="mt-1 text-slate-600">{areaName ?? PROPERTY_AREA}. The map shows the area roughly; the exact address comes in your check-in email, 30 minutes before check-in.</p>
                 <div className="mt-3 overflow-hidden rounded-2xl border border-line">
                     {typeof areaLat === 'number' && typeof areaLng === 'number'
                         ? <Map center={[areaLat, areaLng]} zoom={14} radius={600} />

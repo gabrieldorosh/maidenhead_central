@@ -1,3 +1,4 @@
+import { getNotificationEmails } from '@/app/libs/notificationEmails.server';
 import { NextRequest, NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import prismadb from '@/app/libs/prismadb';
@@ -116,7 +117,9 @@ export async function POST(request: NextRequest) {
 
         // Notify the host by email (best effort: the request is visible in the app either way)
         let emailId: string | undefined;
-        if (listing.user.email) {
+        // To the addresses set on the Team page (Gabe and the owner to start with)
+        const notify = await getNotificationEmails(listing.user.email);
+        if (notify.length) {
             try {
                 const checkInDate = formatUkDate(booking.startDate);
                 const checkOutDate = formatUkDate(booking.endDate);
@@ -150,7 +153,7 @@ export async function POST(request: NextRequest) {
 
                 const emailData = await resend.emails.send({
                     from: `${process.env.EMAIL_FROM_NAME} <${process.env.EMAIL_FROM_ADDRESS}>`,
-                    to: [listing.user.email],
+                    to: notify,
                     replyTo: [booking.guestEmail],
                     subject: `New Booking Request - ${listing.title} - ${checkInDate}`,
                     html: emailHtml,

@@ -451,7 +451,7 @@ const decisionCopy = {
   },
   ACCEPTED: {
     title: 'Your booking request has been accepted',
-    body: 'Good news: the host has accepted your request. Your booking is confirmed once payment arrives. On the morning of check-in we will email your door code and arrival details.',
+    body: 'Good news: the host has accepted your request. Your booking is confirmed once payment arrives. We will email your door code and arrival details 30 minutes before check-in.',
   },
   DECLINED: {
     title: 'Your booking request was declined',
@@ -827,7 +827,7 @@ export function createPaymentReceiptEmail({
                 <td style="padding: 0 40px 24px;">
                     <h1 style="margin: 0 0 12px 0; font-size: 26px; font-weight: 800; line-height: 1.25; color: #0d1b3a; letter-spacing: -0.02em;">Payment received: your booking is confirmed</h1>
                     <p style="margin: 0 0 8px 0; font-size: 16px;">Hi ${escapeHtml(guestName)},</p>
-                    <p style="margin: 0; font-size: 16px; color: #2b3550;">Thank you, we have received your payment. Keep this email as your receipt. On the morning of check-in we will email your door code and arrival details.</p>
+                    <p style="margin: 0; font-size: 16px; color: #2b3550;">Thank you, we have received your payment. Keep this email as your receipt. Thirty minutes before check-in we will email your door code and arrival details.</p>
                 </td>
             </tr>
             <tr>
