@@ -72,7 +72,7 @@ const TermsPage = () => (
         <Section title="Your stay">
             <List
                 items={[
-                    'Once your payment has reached us, we email you the address, directions, and check-in and check-out times.',
+                    'Once your payment has reached us, we email you a receipt with the address, directions, check-in and check-out times and house rules.',
                     'The door code and WiFi password are emailed to you 30 minutes before check-in.',
                     'Please keep the door code private and do not share it beyond your group.',
                     'The number of guests must not exceed the number in your booking and the maximum for the property.',

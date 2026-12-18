@@ -25,8 +25,8 @@ const PrivacyPage = () => (
                 items={[
                     <><strong>Booking requests:</strong> your name, email address, phone number, number of guests, dates, any extras you choose and any message you send.</>,
                     <><strong>Bookings:</strong> booking reference, amounts and payment status. We do not collect or store card or bank details; you pay us by bank transfer from your own bank. [If you pay by card, SumUp collects your card details directly.]</>,
-                    <><strong>Messages:</strong> anything you send us by email or through our contact form.</>,
-                    <><strong>Accounts</strong> (hosts, staff and anyone who signs up): name, email address, password (stored only as a one-way hash) or the details your Google or GitHub sign-in shares with us (name, email, profile picture).</>,
+                    <><strong>Enquiries:</strong> your name, email address, phone number (if you give it), the home you ask about and your message, when you use our contact form or email us.</>,
+                    <><strong>Accounts</strong> (hosts, staff and anyone who signs up): name, email address, password (stored only as a one-way hash; password reset links expire after an hour and are also stored only as a hash) or the details your Google or GitHub sign-in shares with us (name, email, profile picture).</>,
                     <><strong>Technical data:</strong> a sign-in cookie if you log in, and anonymous page-view statistics (Vercel Web Analytics) that do not use cookies or identify you. We do not use advertising or tracking cookies, so we do not show a cookie banner.</>,
                 ]}
             />
@@ -35,6 +35,7 @@ const PrivacyPage = () => (
         <Section title="Why we use it, and our legal basis">
             <List
                 items={[
+                    <>To answer your enquiry: <em>our legitimate interests</em> in replying to people who contact us.</>,
                     <>To handle your booking request, take payment, send your check-in details and look after your stay: <em>necessary for a contract with you</em>, or to take steps you asked for before one.</>,
                     <>To keep financial records: <em>legal obligation</em> (tax rules).</>,
                     <>To keep the site secure, prevent double bookings and fix problems: <em>our legitimate interests</em> in running a safe, working booking service.</>,
