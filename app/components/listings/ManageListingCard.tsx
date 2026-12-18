@@ -6,6 +6,15 @@ import { SafeListing } from "@/app/types";
 import { useCallback } from "react";
 import Image from "next/image";
 import { LISTING_VISIBILITY_LABELS, visibilityOf } from "@/app/libs/listingVisibility";
+import { describeSyncStatus, SyncTone } from "@/app/libs/calendarSyncStatus";
+
+const SYNC_BADGE_CLASS: Record<SyncTone, string> = {
+    off: 'bg-amber-50 text-amber-800',
+    never: 'bg-slate-100 text-slate-700',
+    ok: 'bg-band text-primary',
+    stale: 'bg-amber-50 text-amber-800',
+    error: 'bg-red-50 text-red-800',
+};
 
 interface ManageListingCardProps {
     data: SafeListing;
@@ -31,6 +40,7 @@ const ManageListingCard: React.FC<ManageListingCardProps> = ({
     }, [onDelete, data.id, disabled]);
 
     const visibility = visibilityOf(data);
+    const sync = describeSyncStatus(data);
     const badge = "rounded-md px-2 py-0.5 text-xs font-semibold";
 
     return (
@@ -51,11 +61,7 @@ const ManageListingCard: React.FC<ManageListingCardProps> = ({
                             {LISTING_VISIBILITY_LABELS[visibility]}: not shown on the website
                         </span>
                     )}
-                    {data.icsUrl ? (
-                        <span className={`${badge} bg-band text-primary`}>Airbnb calendar synced</span>
-                    ) : (
-                        <span className={`${badge} bg-amber-50 text-amber-800`}>No calendar sync</span>
-                    )}
+                    <span className={`${badge} ${SYNC_BADGE_CLASS[sync.tone]}`}>{sync.label}</span>
                 </div>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2 sm:flex-col sm:items-stretch">

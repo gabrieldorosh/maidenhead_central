@@ -114,6 +114,10 @@ export default async function getListings(
       icalExportToken: options.includePrivate ? listing.icalExportToken : null,
       createdAt: listing.createdAt.toISOString(),
       lastIcsSyncAt: listing.lastIcsSyncAt?.toISOString() || null,
+      // Sync status is for admins only
+      lastIcsSyncSummary: options.includePrivate ? listing.lastIcsSyncSummary : null,
+      lastIcsSyncError: options.includePrivate ? listing.lastIcsSyncError : null,
+      lastIcsSyncErrorAt: options.includePrivate ? listing.lastIcsSyncErrorAt?.toISOString() || null : null,
     }));
 
     return safeListings;

@@ -3,6 +3,7 @@ import calendarSync from '@/app/libs/calendarSync';
 import { requireAdmin } from '@/app/libs/admin';
 import prisma from '@/app/libs/prismadb';
 import { ICS_URL_ERROR, isAllowedIcsUrl } from '@/app/libs/icsUrl';
+import { recordSyncFailure, recordSyncSuccess, syncErrorText } from '@/app/libs/calendarSyncStatus.server';
 
 export async function POST(request: Request) {
     try {
@@ -37,22 +38,24 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: ICS_URL_ERROR }, { status: 400 });
         }
 
-        const result = await calendarSync({ listingId, icsUrl: listing.icsUrl, forceResync: forceResync === true });
-        
-        // Update the last sync timestamp
-        await prisma.listing.update({
-            where: { id: listingId },
-            data: { lastIcsSyncAt: new Date() }
-        });
-        
+        let result;
+        try {
+            result = await calendarSync({ listingId, icsUrl: listing.icsUrl, forceResync: forceResync === true });
+        } catch (error: unknown) {
+            await recordSyncFailure(listingId, error);
+            console.error('Calendar sync error:', error);
+            return NextResponse.json({ error: syncErrorText(error) }, { status: 502 });
+        }
+
+        await recordSyncSuccess(listingId, result);
+
         return NextResponse.json({ 
             status: 'synced',
             message: `Calendar synced successfully for "${listing.title}"`,
             result
         });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Calendar sync error:', error);
-        const msg = error.message || JSON.stringify(error);
-        return NextResponse.json({ error: msg }, { status: 500 });
+        return NextResponse.json({ error: "Couldn't sync the calendar. Try again." }, { status: 500 });
     }
 }

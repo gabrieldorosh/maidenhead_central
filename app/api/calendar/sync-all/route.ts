@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { isAuthorizedCronRequest } from '@/app/libs/cronAuth';
 import syncAllCalendars from '@/app/libs/syncAllCalendars';
+import { describeError } from '@/app/libs/alerts';
 
 export async function POST(request: Request) {
     if (!isAuthorizedCronRequest(request)) {
@@ -12,10 +13,10 @@ export async function POST(request: Request) {
     try {
         const result = await syncAllCalendars();
         return NextResponse.json(result);
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Calendar sync-all error:', error);
         return NextResponse.json({
-            error: error.message || 'Internal server error'
+            error: describeError(error) || 'Internal server error'
         }, { status: 500 });
     }
 }

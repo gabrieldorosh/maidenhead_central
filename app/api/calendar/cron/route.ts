@@ -21,12 +21,12 @@ export async function GET(request: Request) {
             timestamp: new Date().toISOString(),
             ...result
         });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Cron job failed:', error);
         await sendAlert('Daily calendar sync crashed', [describeError(error)]);
         return NextResponse.json({
             success: false,
-            error: error.message,
+            error: describeError(error),
             timestamp: new Date().toISOString()
         }, { status: 500 });
     }

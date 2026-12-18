@@ -16,10 +16,11 @@ export type PublicUser = Pick<SafeUser, "id" | "name" | "image">;
 
 export type SafeListing = Omit<
     Listing,
-    "createdAt" | "lastIcsSyncAt"
+    "createdAt" | "lastIcsSyncAt" | "lastIcsSyncErrorAt"
 > & {
     createdAt: string;
     lastIcsSyncAt?: string | null;
+    lastIcsSyncErrorAt?: string | null;
 }
 
 export type SafeReservation = Omit<

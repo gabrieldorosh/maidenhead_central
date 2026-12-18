@@ -1,6 +1,7 @@
 import prisma from '@/app/libs/prismadb';
 import calendarSync from '@/app/libs/calendarSync';
 import { describeError, sendAlert } from '@/app/libs/alerts';
+import { recordSyncFailure, recordSyncSuccess } from '@/app/libs/calendarSyncStatus.server';
 
 export default async function syncAllCalendars() {
     const listingsWithIcs = await prisma.listing.findMany({
@@ -31,15 +32,12 @@ export default async function syncAllCalendars() {
 
     for (const listing of listingsWithIcs) {
         try {
-            await calendarSync({
+            const counts = await calendarSync({
                 listingId: listing.id,
                 icsUrl: listing.icsUrl!
             });
 
-            await prisma.listing.update({
-                where: { id: listing.id },
-                data: { lastIcsSyncAt: new Date() }
-            });
+            await recordSyncSuccess(listing.id, counts);
 
             results.push({
                 listingId: listing.id,
@@ -47,13 +45,14 @@ export default async function syncAllCalendars() {
                 status: 'success'
             });
             successCount++;
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error(`Failed to sync listing ${listing.id}:`, error);
+            await recordSyncFailure(listing.id, error);
             results.push({
                 listingId: listing.id,
                 title: listing.title,
                 status: 'error',
-                error: error.message
+                error: describeError(error)
             });
             errorCount++;
         }
