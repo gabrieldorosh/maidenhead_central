@@ -41,7 +41,8 @@ describe('validateBooking', () => {
         if (!result.ok) return;
         expect(result.booking).toMatchObject({
             nights: 3,
-            totalPrice: 450,
+            totalPrice: 427,
+            discountAmount: 23,
             guestCount: 2,
             guestName: 'Jane Guest',
             guestEmail: 'jane@example.com',
@@ -51,7 +52,7 @@ describe('validateBooking', () => {
 
     it('never trusts a price sent by the client', () => {
         const result = validateBooking({ ...input(), totalPrice: 0 } as BookingInput, listing);
-        expect(result.ok && result.booking.totalPrice).toBe(450);
+        expect(result.ok && result.booking.totalPrice).toBe(427);
     });
 
     it('counts nights correctly across the March clock change', () => {

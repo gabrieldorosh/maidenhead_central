@@ -18,6 +18,7 @@ interface BookingRequestEmailProps {
     checkOutDate: string;
     nights: number;
     totalPrice: number;
+    discountAmount?: number | null;
     guestCount: number;
     meetsMinStay: boolean;
   };
@@ -147,6 +148,7 @@ export function createBookingRequestEmail({
                                                         ${booking.meetsMinStay ? `
                                                         <div style="font-size: 12px; color: #ffffff; margin-bottom: 2px; font-weight: 500; opacity: 0.9;">Total payout</div>
                                                         <div style="font-size: 28px; font-weight: 700; color: #ffffff; letter-spacing: -0.01em;">£${booking.totalPrice}</div>
+                                                        ${booking.discountAmount && booking.discountAmount > 0 ? `<div style="font-size: 12px; color: #ffffff; margin-top: 4px; opacity: 0.9;">After the £${booking.discountAmount} direct booking discount</div>` : ''}
                                                         ` : `
                                                         <div style="font-size: 12px; color: #ffffff; margin-bottom: 2px; font-weight: 500; opacity: 0.9;">Pricing</div>
                                                         <div style="font-size: 20px; font-weight: 700; color: #ffffff; letter-spacing: -0.01em;">Special rates apply</div>
@@ -413,6 +415,8 @@ interface BookingDecisionEmailProps {
   nights: number;
   guestCount: number;
   totalPrice: number;
+  // Direct booking discount already taken off totalPrice (older requests have none)
+  discountAmount?: number | null;
   status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED';
   hostMessage?: string | null;
   // On a cancellation after the guest paid (#60): what they paid. The refund
@@ -454,6 +458,7 @@ export function createBookingDecisionEmail({
   nights,
   guestCount,
   totalPrice,
+  discountAmount,
   status,
   hostMessage,
   payment,
@@ -511,6 +516,7 @@ export function createBookingDecisionEmail({
                         ${row('Check-out', escapeHtml(checkOutDate))}
                         ${row('Nights', String(nights))}
                         ${row('Guests', String(guestCount))}
+                        ${discountAmount && discountAmount > 0 ? row('Direct booking discount', `−£${discountAmount}`) : ''}
                         ${row('Total', `£${totalPrice}`)}
                     </table>
                     </div>

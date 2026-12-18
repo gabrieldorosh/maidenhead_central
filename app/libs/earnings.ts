@@ -1,11 +1,11 @@
-// Earnings overview (#79), revenue side only. The platform fee (#56) and
-// cleaner pay are placeholders until decided; expenses (#81) aren't tracked
+// Earnings overview (#79), revenue side only. The service fee is 5.5% (#56) and
+// cleaner pay is a placeholder until decided; expenses (#81) aren't tracked
 // yet. Pure, so it can be tested without a database.
 import { monthDays, stayDayKey } from './reservationCalendar';
 import { ReservationKind, reservationKind } from './reservationSource';
 
-// Placeholder until #56 is decided: a share of website bookings only
-export const PLACEHOLDER_SERVICE_FEE_RATE = 0.1;
+// Service fee (#56): 5.5% of website bookings only, decided 18 Dec 2026
+export const SERVICE_FEE_RATE = 0.055;
 
 export interface EarningsReservation {
     id: string;
@@ -34,7 +34,7 @@ export interface MonthEarnings {
     occupancy: number; // 0-1, booked nights / available nights
     cleans: number; // check-outs this month, not counting blocks
     cleaningCost: number;
-    serviceFee: number; // placeholder
+    serviceFee: number; // SERVICE_FEE_RATE of website revenue
 }
 
 export interface YearEarnings {
@@ -72,7 +72,7 @@ export function computeEarnings({
     reservations,
     requests,
     cleaningFee,
-    serviceFeeRate = PLACEHOLDER_SERVICE_FEE_RATE,
+    serviceFeeRate = SERVICE_FEE_RATE,
 }: {
     year: number;
     listingIds: string[];

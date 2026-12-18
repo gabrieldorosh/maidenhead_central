@@ -1,5 +1,6 @@
 import { subDays } from 'date-fns';
 import { Prisma } from '@prisma/client';
+import { quoteStay } from './pricing';
 
 export const DEFAULT_MIN_STAY = 2;
 
@@ -46,7 +47,8 @@ export interface ValidBooking {
     endDate: Date;
     nights: number;
     guestCount: number;
-    totalPrice: number;
+    totalPrice: number; // after the direct booking discount
+    discountAmount: number;
     guestName: string;
     guestEmail: string;
     guestPhone: string;
@@ -132,6 +134,8 @@ export function validateBooking(input: BookingInput, listing: ListingRules): Res
         return { ok: false, error: 'Stays longer than a year must be arranged with the host' };
     }
 
+    const quote = quoteStay(nights, listing.price);
+
     return {
         ok: true,
         booking: {
@@ -139,7 +143,8 @@ export function validateBooking(input: BookingInput, listing: ListingRules): Res
             endDate,
             nights,
             guestCount,
-            totalPrice: nights * listing.price,
+            totalPrice: quote.total,
+            discountAmount: quote.discount,
             guestName,
             guestEmail,
             guestPhone,

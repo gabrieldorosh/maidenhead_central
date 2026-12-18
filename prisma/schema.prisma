@@ -197,7 +197,8 @@ model BookingRequest {
   startDate DateTime
   endDate DateTime
   nights Int
-  totalPrice Int // calculated on the server, never taken from the client
+  totalPrice Int // calculated on the server, never taken from the client; after the discount
+  discountAmount Int? // direct booking discount included in totalPrice (#52)
   message String?
   // Guest ticked to accept the booking terms and house rules (#80)
   termsAcceptedAt DateTime?

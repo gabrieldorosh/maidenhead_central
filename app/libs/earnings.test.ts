@@ -55,8 +55,8 @@ describe('computeEarnings', () => {
         expect(march.cleaningCost).toBe(150);
     });
 
-    it('applies the placeholder service fee to website bookings only', () => {
-        expect(march.serviceFee).toBe(75);
+    it('applies the 5.5% service fee to website bookings only', () => {
+        expect(march.serviceFee).toBe(41.25); // 5.5% of £750
     });
 
     it('handles stays that start in the previous year', () => {

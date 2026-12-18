@@ -131,7 +131,7 @@ const EarningsClient: React.FC<EarningsClientProps> = ({ earnings, homes, select
             </div>
 
             <div className="mt-4 space-y-1 text-sm text-slate-600">
-                <p>* Estimates. Cleaning is {pounds(cleaningFee.amount)} per check-out{cleaningFee.isPlaceholder ? ' (placeholder until cleaner pay is agreed)' : ''}. Service fee is a placeholder {Math.round(serviceFeeRate * 100)}% of website bookings until the fee is decided.</p>
+                <p>* Estimates. Cleaning is {pounds(cleaningFee.amount)} per check-out{cleaningFee.isPlaceholder ? ' (placeholder until cleaner pay is agreed)' : ''}. Service fee is {Math.round(serviceFeeRate * 1000) / 10}% of website bookings.</p>
                 <p>Airbnb stays count towards nights and occupancy only: their prices aren&apos;t in the calendar feed. Blocked dates aren&apos;t counted as available.</p>
             </div>
         </Container>

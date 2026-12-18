@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-hot-toast";
 import { useForm, FieldValues, SubmitHandler } from "react-hook-form";
+import { useUnsavedChangesWarning } from "@/app/hooks/useUnsavedChangesWarning";
 import { IoChevronBack } from "react-icons/io5";
 
 import { PublicUser, SafeListing } from "@/app/types";
@@ -66,6 +67,8 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
             description: listing.description
         }
     });
+
+    useUnsavedChangesWarning(isDirty && !isLoading);
 
     const onSubmit: SubmitHandler<FieldValues> = async (data) => {
         if (isLoading) return;
@@ -160,8 +163,9 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                                 rules={{ maxLength: { value: 24, message: 'Keep the badge to 24 characters or fewer' } }}
                                 register={register} errors={errors} disabled={isLoading} />
                         </div>
-                        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <p className="text-sm text-slate-600">
+                        {/* Sticks to the bottom of the screen while there are unsaved changes, so Save stays in reach */}
+                        <div className={`mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${isDirty ? 'sticky bottom-0 z-10 -mx-5 border-t border-line bg-white px-5 py-3 md:-mx-6 md:px-6 shadow-[0_-12px_24px_-20px_rgba(0,40,110,0.5)]' : ''}`}>
+                            <p className={`text-sm ${isDirty ? 'font-semibold text-ink' : 'text-slate-600'}`} role="status">
                                 {isDirty ? 'You have unsaved changes.' : 'No unsaved changes.'}
                             </p>
                             <button

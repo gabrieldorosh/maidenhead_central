@@ -4,6 +4,7 @@ import { Range } from 'react-date-range';
 import Calendar from '../inputs/Calendar';
 import Button from '../Button';
 import { differenceInCalendarDays } from 'date-fns';
+import { DIRECT_BOOKING_DISCOUNT_PERCENT, quoteStay } from '@/app/libs/pricing';
 
 interface ListingReservationProps {
     price: number;
@@ -33,6 +34,7 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
     const meetsMinStay = selectedNights >= minStay;
     const hasSelectedDates = dateRange.startDate && dateRange.endDate && selectedNights > 0;
     const hasValidSelection = hasSelectedDates && meetsMinStay;
+    const quote = quoteStay(selectedNights, price);
     return (
         <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-[0_24px_48px_-36px_rgba(0,40,110,0.5)]">
             <div className="flex items-baseline gap-1.5 px-5 pb-3 pt-5">
@@ -69,12 +71,24 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
                 )}
 
                 {hasValidSelection && (
-                    <div className="flex w-full items-center justify-between rounded-xl bg-band px-4 py-3">
-                        <span className="text-slate-700">
-                            {selectedNights} night{selectedNights === 1 ? '' : 's'} × £{price}
-                        </span>
-                        <span className="text-xl font-extrabold text-ink">£{totalPrice}</span>
-                    </div>
+                    <dl className="w-full rounded-xl bg-band px-4 py-3 text-sm">
+                        <div className="flex justify-between py-0.5">
+                            <dt className="text-slate-700">
+                                {selectedNights} night{selectedNights === 1 ? '' : 's'} × £{price}
+                            </dt>
+                            <dd className="text-slate-700">£{quote.subtotal}</dd>
+                        </div>
+                        {quote.discount > 0 && (
+                            <div className="flex justify-between py-0.5">
+                                <dt className="text-slate-700">{DIRECT_BOOKING_DISCOUNT_PERCENT}% direct booking discount</dt>
+                                <dd className="font-semibold text-emerald-700">−£{quote.discount}</dd>
+                            </div>
+                        )}
+                        <div className="mt-1 flex items-baseline justify-between border-t border-line pt-2">
+                            <dt className="font-bold text-ink">Total</dt>
+                            <dd className="text-xl font-extrabold text-ink" data-testid="stay-total">£{totalPrice}</dd>
+                        </div>
+                    </dl>
                 )}
             </div>
 
@@ -84,7 +98,9 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
                     label={hasSelectedDates && !meetsMinStay ? `Choose at least ${minStay} nights` : 'Reserve'}
                     onClick={onSubmit}
                 />
-                <p className="mt-2 text-center text-sm text-slate-600">You won&apos;t pay anything yet</p>
+                <p className="mt-2 text-center text-sm text-slate-600">
+                    You won&apos;t pay anything yet. {DIRECT_BOOKING_DISCOUNT_PERCENT}% off for booking direct.
+                </p>
             </div>
         </div>
     )

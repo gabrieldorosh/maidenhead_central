@@ -102,6 +102,7 @@ export async function POST(request: NextRequest) {
                 endDate: booking.endDate,
                 nights: booking.nights,
                 totalPrice: booking.totalPrice,
+                discountAmount: booking.discountAmount,
                 message: booking.message,
                 termsAcceptedAt: new Date(),
                 termsVersion: TERMS_VERSION,
@@ -133,6 +134,7 @@ export async function POST(request: NextRequest) {
                         checkOutDate,
                         nights: booking.nights,
                         totalPrice: booking.totalPrice,
+                        discountAmount: booking.discountAmount,
                         guestCount: booking.guestCount,
                         meetsMinStay: true,
                     },
@@ -170,6 +172,7 @@ export async function POST(request: NextRequest) {
                     nights: booking.nights,
                     guestCount: booking.guestCount,
                     totalPrice: booking.totalPrice,
+                    discountAmount: booking.discountAmount,
                     status: 'PENDING',
                 }),
             });

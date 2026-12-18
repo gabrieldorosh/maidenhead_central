@@ -1,5 +1,6 @@
 'use client';
 
+import { quoteStay } from '@/app/libs/pricing';
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { PublicUser, SafeListing, BookedDates, SafeUser } from "@/app/types";
@@ -70,7 +71,7 @@ const ListingClient: React.FC<ListingClientProps> = ({
         if (dateRange.startDate && dateRange.endDate) {
             const dayCount = differenceInCalendarDays(dateRange.endDate, dateRange.startDate);
             if (dayCount && listing.price) {
-                setTotalPrice(dayCount * listing.price);
+                setTotalPrice(quoteStay(dayCount, listing.price).total);
             } else {
                 setTotalPrice(listing.price);
             }

@@ -4,7 +4,7 @@ import ClientOnly from '../components/ClientOnly';
 import getCurrentUser from '../actions/getCurrentUser';
 import prisma from '../libs/prismadb';
 import { getCleaningFee } from '../libs/cleaningSchedule';
-import { computeEarnings, PLACEHOLDER_SERVICE_FEE_RATE } from '../libs/earnings';
+import { computeEarnings, SERVICE_FEE_RATE } from '../libs/earnings';
 import EarningsClient from './EarningsClient';
 
 export const dynamic = 'force-dynamic';
@@ -65,7 +65,7 @@ const EarningsPage = async ({ searchParams }: Props) => {
                 selectedHome={home?.id ?? null}
                 thisYear={thisYear}
                 cleaningFee={fee}
-                serviceFeeRate={PLACEHOLDER_SERVICE_FEE_RATE}
+                serviceFeeRate={SERVICE_FEE_RATE}
             />
         </ClientOnly>
     );

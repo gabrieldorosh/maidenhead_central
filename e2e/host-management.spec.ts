@@ -78,6 +78,15 @@ test.describe('host management journey', () => {
         const price = page.getByRole('spinbutton', { name: 'Price per night' });
         await price.fill('175');
         await page.getByRole('textbox', { name: /^Badge/ }).fill('Most popular');
+
+        // Leaving with unsaved changes asks first; cancelling stays on the page
+        let warning = '';
+        page.once('dialog', (dialog) => { warning = dialog.message(); void dialog.dismiss(); });
+        await page.getByRole('link', { name: /All listings/ }).click();
+        await expect.poll(() => warning).toContain('unsaved changes');
+        await expect(page).toHaveURL(/\/manage/);
+        await expect(price).toHaveValue('175');
+
         await page.getByRole('button', { name: 'Save Changes' }).click();
         await expect(page.getByText('Listing updated successfully')).toBeVisible();
 
