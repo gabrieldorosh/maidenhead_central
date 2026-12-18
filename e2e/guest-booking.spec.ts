@@ -46,7 +46,7 @@ test.describe('guest booking journey', () => {
         const days = page.locator('button.rdrDay:not(.rdrDayPassive):not(.rdrDayDisabled)');
         await days.filter({ has: page.locator('span.rdrDayNumber', { hasText: /^10$/ }) }).first().click();
         await days.filter({ has: page.locator('span.rdrDayNumber', { hasText: /^13$/ }) }).first().click();
-        await expect(page.getByText('£ 450').first()).toBeVisible();
+        await expect(page.getByText('£450').first()).toBeVisible();
 
         await page.getByRole('button', { name: 'Reserve' }).click();
         await page.locator('#name').fill(GUEST.name);

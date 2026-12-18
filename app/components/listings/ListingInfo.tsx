@@ -1,13 +1,11 @@
 'use client';
 
-import { IconType } from "react-icons";
-import { PublicUser } from "@/app/types";
-
-import { PROPERTY_AREA_LATLNG } from "@/app/libs/siteLocation";
-
-import Avatar from "../Avatar";
-import ListingCategory from "./ListingCategory";
 import dynamic from "next/dynamic";
+import { IoBedOutline, IoMoonOutline, IoPeopleOutline, IoWaterOutline } from "react-icons/io5";
+
+import { PublicUser } from "@/app/types";
+import { PROPERTY_AREA, PROPERTY_AREA_LATLNG } from "@/app/libs/siteLocation";
+import Avatar from "../Avatar";
 
 const Map = dynamic(() => import("../Map"), { ssr: false });
 
@@ -17,12 +15,10 @@ interface ListingInfoProps {
     guestCount: number,
     roomCount: number,
     bathroomCount: number,
-    category: {
-        icon: IconType,
-        label: string,
-        description: string,
-    } | undefined,
+    minStay: number,
 }
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 const ListingInfo: React.FC<ListingInfoProps> = ({
     user,
@@ -30,48 +26,48 @@ const ListingInfo: React.FC<ListingInfoProps> = ({
     guestCount,
     roomCount,
     bathroomCount,
-    category,
+    minStay,
 }) => {
+    const facts = [
+        { icon: IoPeopleOutline, label: `Up to ${plural(guestCount, 'guest')}` },
+        { icon: IoBedOutline, label: plural(roomCount, 'bedroom') },
+        { icon: IoWaterOutline, label: plural(bathroomCount, 'bathroom') },
+        { icon: IoMoonOutline, label: `${plural(minStay, 'night')} minimum` },
+    ];
+
     return (
-        <div className="col-span-4 flex flex-col gap-5">
-            <div className="surface-soft flex flex-row gap-4 p-5">
-                <div className="flex items-center justify-center pt-0.5">
-                    <Avatar large src={user?.image}/>
-                </div>
-                <div className="flex flex-col gap-2">
-                    <div className="flex flex-row items-center gap-2 text-xl font-semibold text-slate-800">
-                        <div>Hosted by {user?.name}</div>
-                    </div>
-                    <div className="flex flex-row flex-wrap items-center gap-3 text-sm text-slate-600">
-                        <div>{guestCount} Guests</div>
-                        <div>&#183;</div>
-                        <div>{roomCount} Rooms</div>
-                        <div>&#183;</div>
-                        <div>{bathroomCount} Bathrooms</div>
-                    </div>
-                </div>
-            </div>
+        <div className="col-span-4 flex flex-col gap-8">
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {facts.map(({ icon: Icon, label }) => (
+                    <li key={label} className="flex flex-col gap-2 rounded-2xl bg-band p-4">
+                        <Icon size={22} className="text-primary" aria-hidden="true" />
+                        <span className="font-semibold text-ink">{label}</span>
+                    </li>
+                ))}
+            </ul>
 
-            {category && (
-                <div className="surface-soft p-5">
-                    <ListingCategory
-                        icon={category.icon}
-                        label={category.label}
-                        description={category.description}
-                    />
-                </div>
-            )}
-
-            <div className="surface-soft p-5">
-                <p className="eyebrow mb-2">About this home</p>
-                <div className="text-base leading-relaxed text-slate-700">
+            <section aria-labelledby="about-heading">
+                <h2 id="about-heading" className="text-xl font-bold text-ink">About this home</h2>
+                <p className="mt-2 whitespace-pre-line text-[1.05rem] leading-relaxed text-slate-700">
                     {description}
-                </div>
-            </div>
+                </p>
+            </section>
 
-            <div className="surface-soft overflow-hidden p-2">
-                <Map center={PROPERTY_AREA_LATLNG} zoom={13} />
-            </div>
+            <section className="flex items-center gap-4 rounded-2xl border border-line p-5">
+                <Avatar large src={user?.image} name={user?.name} />
+                <div>
+                    <p className="font-bold text-ink">Hosted by {user?.name}</p>
+                    <p className="text-sm text-slate-600">A local, family-run host. We reply to every booking request by email.</p>
+                </div>
+            </section>
+
+            <section aria-labelledby="where-heading">
+                <h2 id="where-heading" className="text-xl font-bold text-ink">Where you&apos;ll be</h2>
+                <p className="mt-1 text-slate-600">{PROPERTY_AREA}. The exact address comes in your check-in email on the morning you arrive.</p>
+                <div className="mt-3 overflow-hidden rounded-2xl border border-line">
+                    <Map center={PROPERTY_AREA_LATLNG} zoom={13} />
+                </div>
+            </section>
         </div>
     );
 }

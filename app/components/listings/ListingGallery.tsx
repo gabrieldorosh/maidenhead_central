@@ -1,0 +1,138 @@
+'use client';
+
+import Image from "next/image";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { IoChevronBack, IoChevronForward, IoClose } from "react-icons/io5";
+
+interface ListingGalleryProps {
+    title: string;
+    photos: string[];
+}
+
+// Cover plus up to four photos in a grid on desktop, a swipeable strip on
+// mobile, and a full-screen viewer for all of them.
+const ListingGallery: React.FC<ListingGalleryProps> = ({ title, photos }) => {
+    const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+    const [stripIndex, setStripIndex] = useState(0);
+    const stripRef = useRef<HTMLDivElement>(null);
+    const viewerRef = useRef<HTMLDivElement>(null);
+    const openerRef = useRef<HTMLElement | null>(null);
+
+    const open = useCallback((index: number) => {
+        openerRef.current = document.activeElement as HTMLElement;
+        setViewerIndex(index);
+    }, []);
+    const close = useCallback(() => {
+        setViewerIndex(null);
+        openerRef.current?.focus();
+    }, []);
+
+    const scrollViewerTo = useCallback((index: number) => {
+        const slides = viewerRef.current?.children;
+        const clamped = Math.max(0, Math.min(photos.length - 1, index));
+        (slides?.[clamped] as HTMLElement | undefined)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        setViewerIndex(clamped);
+    }, [photos.length]);
+
+    useEffect(() => {
+        if (viewerIndex === null) return;
+        // Jump to the chosen photo when the viewer opens
+        const slide = viewerRef.current?.children[viewerIndex] as HTMLElement | undefined;
+        slide?.scrollIntoView({ inline: 'center', block: 'nearest' });
+        viewerRef.current?.focus();
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') close();
+            if (e.key === 'ArrowRight') scrollViewerTo((viewerIndex ?? 0) + 1);
+            if (e.key === 'ArrowLeft') scrollViewerTo((viewerIndex ?? 0) - 1);
+        };
+        document.addEventListener('keydown', onKey);
+        document.body.style.overflow = 'hidden';
+        return () => {
+            document.removeEventListener('keydown', onKey);
+            document.body.style.overflow = '';
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [viewerIndex === null]);
+
+    const onViewerScroll = () => {
+        const el = viewerRef.current;
+        if (el) setViewerIndex(Math.round(el.scrollLeft / el.clientWidth));
+    };
+    const onStripScroll = () => {
+        const el = stripRef.current;
+        if (el) setStripIndex(Math.round(el.scrollLeft / el.clientWidth));
+    };
+
+    if (photos.length === 0) return null;
+    const grid = photos.slice(0, 5);
+
+    return (
+        <>
+            {/* Mobile: swipe through every photo */}
+            <div className="relative -mx-4 sm:-mx-6 md:hidden">
+                <div ref={stripRef} onScroll={onStripScroll} className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]">
+                    {photos.map((src, i) => (
+                        <button key={src + i} type="button" onClick={() => open(i)} className="relative aspect-[4/3] w-full shrink-0 snap-center bg-band" aria-label={`Open photo ${i + 1} of ${photos.length}`}>
+                            <Image src={src} alt="" fill sizes="100vw" className="object-cover" preload={i === 0} />
+                        </button>
+                    ))}
+                </div>
+                {photos.length > 1 && (
+                    <span className="absolute bottom-3 right-3 rounded-lg bg-ink/75 px-2.5 py-1 text-sm font-semibold text-white">
+                        {stripIndex + 1} / {photos.length}
+                    </span>
+                )}
+            </div>
+
+            {/* Desktop: cover and up to four more */}
+            <div className={`relative hidden gap-2 overflow-hidden rounded-3xl md:grid ${grid.length > 1 ? 'h-[460px] grid-cols-4 grid-rows-2' : 'h-[520px]'}`}>
+                {grid.map((src, i) => (
+                    <button
+                        key={src + i}
+                        type="button"
+                        onClick={() => open(i)}
+                        aria-label={`Open photo ${i + 1} of ${photos.length}`}
+                        className={`group relative overflow-hidden bg-band ${i === 0 && grid.length > 1 ? 'col-span-2 row-span-2' : ''} ${grid.length === 2 && i === 1 ? 'col-span-2 row-span-2' : ''} ${grid.length === 3 && i > 0 ? 'col-span-2' : ''}`}
+                    >
+                        <Image src={src} alt={i === 0 ? title : ''} fill sizes={i === 0 ? '(max-width: 1280px) 50vw, 640px' : '320px'} className="object-cover transition duration-500 group-hover:scale-[1.03]" preload={i === 0} fetchPriority={i === 0 ? 'high' : undefined} />
+                    </button>
+                ))}
+                {photos.length > 1 && (
+                    <button type="button" onClick={() => open(0)} className="absolute bottom-4 right-4 min-h-[44px] rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink shadow hover:bg-band">
+                        Show all {photos.length} photos
+                    </button>
+                )}
+            </div>
+
+            {viewerIndex !== null && (
+                <div role="dialog" aria-modal="true" aria-label={`${title} photos`} className="fixed inset-0 z-[60] flex flex-col bg-ink">
+                    <div className="flex items-center justify-between px-4 py-3 text-white">
+                        <span className="font-semibold">{viewerIndex + 1} / {photos.length}</span>
+                        <button type="button" onClick={close} aria-label="Close photos" className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/10">
+                            <IoClose size={24} />
+                        </button>
+                    </div>
+                    <div ref={viewerRef} tabIndex={-1} onScroll={onViewerScroll} className="flex flex-1 snap-x snap-mandatory overflow-x-auto outline-none [scrollbar-width:none]">
+                        {photos.map((src, i) => (
+                            <div key={src + i} className="relative h-full w-full shrink-0 snap-center">
+                                <Image src={src} alt={`${title}, photo ${i + 1}`} fill sizes="100vw" className="object-contain" />
+                            </div>
+                        ))}
+                    </div>
+                    {photos.length > 1 && (
+                        <div className="flex justify-center gap-3 py-4">
+                            <button type="button" onClick={() => scrollViewerTo(viewerIndex - 1)} disabled={viewerIndex === 0} aria-label="Previous photo" className="grid h-12 w-12 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 disabled:opacity-40">
+                                <IoChevronBack size={22} />
+                            </button>
+                            <button type="button" onClick={() => scrollViewerTo(viewerIndex + 1)} disabled={viewerIndex === photos.length - 1} aria-label="Next photo" className="grid h-12 w-12 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 disabled:opacity-40">
+                                <IoChevronForward size={22} />
+                            </button>
+                        </div>
+                    )}
+                </div>
+            )}
+        </>
+    );
+};
+
+export default ListingGallery;

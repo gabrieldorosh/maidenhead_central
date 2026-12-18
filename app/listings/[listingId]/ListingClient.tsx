@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { PublicUser, SafeListing, SafeReservation, SafeUser } from "@/app/types";
-import { categories } from "@/app/libs/categories";
 import Container from "@/app/components/Container";
 import ListingHead from "@/app/components/listings/ListingHead";
 import ListingInfo from "@/app/components/listings/ListingInfo";
@@ -77,25 +76,22 @@ const ListingClient: React.FC<ListingClientProps> = ({
         }
     }, [dateRange, listing.price]);
 
-    const category = useMemo(() => {
-        return categories.find((item) =>
-            item.label === listing.category); 
-    }, [listing.category]);
 
     return (
         <Container>
-            <section className="mt-4 surface-card mx-auto max-w-screen-xl p-5 md:mt-6 md:p-8">
+            <section className="py-6 md:py-10">
                 <div className="flex flex-col gap-6">
                     <ListingHead 
                         title={listing.title}
                         imageSrc={listing.imageSrc}
+                        images={listing.images ?? []}
                         id={listing.id}
                         currentUser={currentUser}
                     />
-                    <div className="mt-2 grid grid-cols-1 md:grid-cols-7 md:gap-8">
+                    <div className="mt-4 grid grid-cols-1 md:grid-cols-7 md:gap-10">
                         <ListingInfo
                             user={listing.user}
-                            category={category}
+                            minStay={listing.minStay || 2}
                             description={listing.description}
                             roomCount={listing.roomCount}
                             guestCount={listing.guestCount}
@@ -106,6 +102,9 @@ const ListingClient: React.FC<ListingClientProps> = ({
                                 mb-10
                                 md:order-last
                                 md:col-span-3
+                                md:sticky
+                                md:top-[93px]
+                                md:self-start
                             "
                         >
                             <ListingReservation

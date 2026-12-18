@@ -16,7 +16,7 @@ interface HomeShowcaseProps {
 
 const STEPS = [
     { title: 'Send a request', text: 'Pick your dates and tell us who is coming. Nothing is charged yet.' },
-    { title: 'We confirm', text: 'We reply by email, usually within a day, with bank details and a payment reference.' },
+    { title: 'We confirm', text: 'We reply by email. If we accept, you get our bank details and a payment reference.' },
     { title: 'Arrive', text: 'Once you have paid, your door code and check-in details arrive on the morning of your stay.' },
 ];
 

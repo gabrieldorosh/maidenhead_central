@@ -2,12 +2,13 @@
 
 import { PROPERTY_AREA } from "@/app/libs/siteLocation";
 import { SafeUser } from "@/app/types";
-import Image from "next/image";
 import FavouriteButton from "../FavouriteButton";
+import ListingGallery from "./ListingGallery";
 
 interface ListingHeadProps {
     title: string,
     imageSrc: string,
+    images?: string[],
     id: string,
     currentUser?: SafeUser | null;
 }
@@ -15,37 +16,26 @@ interface ListingHeadProps {
 const ListingHead: React.FC<ListingHeadProps> = ({
     title,
     imageSrc,
+    images = [],
     id,
     currentUser,
 }) => {
+    const photos = [imageSrc, ...images.filter((src) => src && src !== imageSrc)];
+
     return (
         <>
-            <div>
-                <h1 className="property-title text-3xl font-semibold leading-[1.08] text-slate-900 md:text-4xl">
-                    {title}
-                </h1>
-                <p className="mt-2 text-sm text-slate-600 md:text-base">
-                    {PROPERTY_AREA}
-                </p>
-            </div>
-            <div className="relative mt-4 h-[56vh] w-full overflow-hidden rounded-[1.75rem] border border-[#e3e8f1] shadow-[0_20px_40px_-30px_rgba(17,36,46,0.75)]">
-                <Image
-                    alt={title}
-                    src={imageSrc}
-                    fill
-                    preload
-                    fetchPriority="high"
-                    sizes="(max-width: 1280px) 100vw, 1280px"
-                    className="object-cover w-full"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
-                <div className="absolute top-5 right-5">
-                <FavouriteButton
-                    listingId={id}
-                    currentUser={currentUser}
-                />
+            <div className="flex items-start justify-between gap-4">
+                <div>
+                    <h1 className="section-title text-3xl leading-[1.08] md:text-[2.6rem]">
+                        {title}
+                    </h1>
+                    <p className="mt-1 text-slate-600">{PROPERTY_AREA}</p>
                 </div>
-            </div>  
+                <FavouriteButton listingId={id} currentUser={currentUser} />
+            </div>
+            <div className="mt-5">
+                <ListingGallery title={title} photos={photos} />
+            </div>
         </>
     )
 }

@@ -82,7 +82,9 @@ model Listing {
   id String @id @default(auto()) @map("_id") @db.ObjectId
   title String
   description String
-  imageSrc String
+  imageSrc String // cover photo
+  // More photos for the listing page gallery, after the cover
+  images String[] @default([])
   createdAt DateTime @default(now())
   category String
   roomCount Int
