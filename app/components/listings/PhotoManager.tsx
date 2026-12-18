@@ -12,6 +12,12 @@ const UPLOADS_CONFIGURED = Boolean(
     process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME && process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET
 );
 import { TbPhotoPlus } from "react-icons/tb";
+import { IoStarOutline, IoTrashOutline, IoReorderTwoOutline } from "react-icons/io5";
+import {
+    DndContext, DragEndEvent, KeyboardSensor, PointerSensor, TouchSensor, closestCenter, useSensor, useSensors,
+} from "@dnd-kit/core";
+import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 
 interface PhotoManagerProps {
     listingId: string;
@@ -23,7 +29,7 @@ interface PhotoManagerProps {
 // cards and at the top of the gallery. Changes save straight away.
 const PhotoManager: React.FC<PhotoManagerProps> = ({ listingId, imageSrc, images }) => {
     const router = useRouter();
-    const [photos, setPhotos] = useState<string[]>([imageSrc, ...images.filter((src) => src !== imageSrc)]);
+    const [photos, setPhotos] = useState<string[]>(() => Array.from(new Set([imageSrc, ...images])));
     const [saving, setSaving] = useState(false);
 
     const save = async (next: string[], done: string) => {
@@ -63,13 +69,20 @@ const PhotoManager: React.FC<PhotoManagerProps> = ({ listingId, imageSrc, images
     };
 
     const move = (from: number, to: number) => {
-        const next = [...photos];
-        const [item] = next.splice(from, 1);
-        next.splice(to, 0, item);
-        save(next, to === 0 ? 'Cover photo changed' : 'Photo moved');
+        if (from === to) return;
+        save(arrayMove(photos, from, to), to === 0 ? 'Cover photo changed' : 'Photo moved');
     };
 
-    const smallButton = "min-h-[40px] rounded-lg bg-white/95 px-3 text-sm font-semibold text-ink shadow hover:bg-white disabled:opacity-50";
+    // Drag with a mouse, a finger (press and hold) or the keyboard (space, arrows, space)
+    const sensors = useSensors(
+        useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+        useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
+        useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    );
+    const onDragEnd = ({ active, over }: DragEndEvent) => {
+        if (!over || active.id === over.id) return;
+        move(photos.indexOf(String(active.id)), photos.indexOf(String(over.id)));
+    };
 
     return (
         <div className="rounded-2xl border border-line bg-white p-5 md:p-6">
@@ -77,7 +90,7 @@ const PhotoManager: React.FC<PhotoManagerProps> = ({ listingId, imageSrc, images
                 <div>
                     <h2 className="text-xl font-bold text-ink">Photos</h2>
                     <p className="mt-1 text-sm text-slate-600">
-                        The first photo is the cover. Add 5 to 10 bright, wide photos: living room, kitchen, each bedroom, bathroom and outside.
+                        Drag photos to change the order. The first one is the cover. Add 5 to 10 bright, wide photos: living room, kitchen, each bedroom, bathroom and outside.
                     </p>
                 </div>
                 {!UPLOADS_CONFIGURED ? (
@@ -99,32 +112,74 @@ const PhotoManager: React.FC<PhotoManagerProps> = ({ listingId, imageSrc, images
                 )}
             </div>
 
-            <ul className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-                {photos.map((src, i) => (
-                    <li key={src + i} className="group relative aspect-[4/3] overflow-hidden rounded-xl bg-band">
-                        <Image src={src} alt={`Photo ${i + 1}`} fill sizes="(max-width: 768px) 50vw, 25vw" className="object-cover" />
-                        {i === 0 && (
-                            <span className="absolute left-2 top-2 rounded-md bg-primary px-2 py-0.5 text-xs font-bold text-white">Cover</span>
-                        )}
-                        <div className="absolute inset-x-2 bottom-2 flex flex-wrap gap-1.5">
-                            {i > 0 && (
-                                <button type="button" disabled={saving} onClick={() => move(i, 0)} className={smallButton}>
-                                    Make cover
-                                </button>
-                            )}
-                            {i > 0 && (
-                                <button type="button" disabled={saving} onClick={() => move(i, i - 1)} className={smallButton} aria-label={`Move photo ${i + 1} earlier`}>
-                                    ←
-                                </button>
-                            )}
-                            <button type="button" disabled={saving || photos.length === 1} onClick={() => save(photos.filter((_, j) => j !== i), 'Photo removed')} className={`${smallButton} text-red-700`}>
-                                Remove
-                            </button>
-                        </div>
-                    </li>
-                ))}
-            </ul>
+            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+                <SortableContext items={photos} strategy={rectSortingStrategy}>
+                    <ul className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6" aria-label="Photos, in order">
+                        {photos.map((src, i) => (
+                            <PhotoTile
+                                key={src}
+                                src={src}
+                                index={i}
+                                disabled={saving}
+                                canRemove={photos.length > 1}
+                                onMakeCover={() => move(i, 0)}
+                                onRemove={() => save(photos.filter((_, j) => j !== i), 'Photo removed')}
+                            />
+                        ))}
+                    </ul>
+                </SortableContext>
+            </DndContext>
         </div>
+    );
+};
+
+interface PhotoTileProps {
+    src: string;
+    index: number;
+    disabled: boolean;
+    canRemove: boolean;
+    onMakeCover: () => void;
+    onRemove: () => void;
+}
+
+const iconButton = "flex h-8 w-8 items-center justify-center rounded-lg bg-white/95 text-ink shadow hover:bg-white disabled:opacity-50";
+
+const PhotoTile: React.FC<PhotoTileProps> = ({ src, index, disabled, canRemove, onMakeCover, onRemove }) => {
+    const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: src, disabled });
+    const isCover = index === 0;
+
+    return (
+        <li
+            ref={setNodeRef}
+            style={{ transform: CSS.Transform.toString(transform), transition }}
+            className={`relative aspect-square overflow-hidden rounded-lg bg-band ${isDragging ? 'z-10 opacity-80 shadow-lg ring-2 ring-primary' : ''}`}
+            data-testid="photo-tile"
+        >
+            {/* The whole photo is the drag handle */}
+            <button
+                type="button"
+                className="absolute inset-0 cursor-grab touch-manipulation active:cursor-grabbing"
+                aria-label={`Photo ${index + 1}${isCover ? ', cover' : ''}. Press space to pick up and move with the arrow keys.`}
+                {...attributes}
+                {...listeners}
+            >
+                <Image src={src} alt="" fill sizes="(max-width: 640px) 33vw, (max-width: 1280px) 20vw, 160px" className="pointer-events-none object-cover" />
+                <IoReorderTwoOutline className="absolute bottom-1.5 left-1.5 rounded bg-white/90 p-0.5 text-ink" size={20} aria-hidden="true" />
+            </button>
+            {isCover && (
+                <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-md bg-primary px-1.5 py-0.5 text-xs font-bold text-white">Cover</span>
+            )}
+            <div className="absolute right-1.5 top-1.5 flex gap-1">
+                {!isCover && (
+                    <button type="button" disabled={disabled} onClick={onMakeCover} className={iconButton} aria-label={`Make photo ${index + 1} the cover`} title="Make cover">
+                        <IoStarOutline size={16} aria-hidden="true" />
+                    </button>
+                )}
+                <button type="button" disabled={disabled || !canRemove} onClick={onRemove} className={`${iconButton} text-red-700`} aria-label={`Remove photo ${index + 1}`} title="Remove">
+                    <IoTrashOutline size={16} aria-hidden="true" />
+                </button>
+            </div>
+        </li>
     );
 };
 

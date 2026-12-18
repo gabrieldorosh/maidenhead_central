@@ -2,6 +2,7 @@
 
 import { formatPounds } from '@/app/libs/money';
 import { DIRECT_BOOKING_DISCOUNT_PERCENT, nightlyPriceFor, quoteStay } from '@/app/libs/pricing';
+import { ListingDiscount } from '@/app/libs/discounts';
 import { useState, useCallback } from 'react';
 import { FieldValues, SubmitHandler, useForm } from 'react-hook-form';
 import { toast } from 'react-hot-toast';
@@ -27,8 +28,10 @@ interface BookingRequestModalProps {
         minStay?: number;
         includedGuests?: number | null;
         extraGuestFee?: number | null;
+        discounts?: ListingDiscount[] | null;
     };
     dateRange: Range;
+    initialGuestCount?: number | null; // from a search
 }
 
 const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
@@ -36,9 +39,10 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
     onClose,
     listing,
     dateRange,
+    initialGuestCount,
 }) => {
     const [isLoading, setIsLoading] = useState(false);
-    const [guestCount, setGuestCount] = useState(2);
+    const [guestCount, setGuestCount] = useState(initialGuestCount ?? Math.min(2, listing.guestCount));
 
     const {
         register,
@@ -110,7 +114,10 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
         : 0;
     // The price can depend on the party size (#89); the server works it out again
     const nightly = nightlyPriceFor(listing, guestCount);
-    const quote = quoteStay(nights, nightly.nightlyPrice);
+    const quote = quoteStay(nights, nightly.nightlyPrice, {
+        discounts: listing.discounts,
+        checkIn: isRealDate(dateRange.startDate) ? format(dateRange.startDate, 'yyyy-MM-dd') : null,
+    });
     const totalPrice = quote.total;
 
     const summary = (
@@ -138,6 +145,12 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
                             Includes {formatPounds(nightly.extraGuestFee)} a night for each of {nightly.extraGuests} extra guest{nightly.extraGuests === 1 ? '' : 's'}
                         </p>
                     )}
+                    {quote.offers.map((offer) => (
+                        <div key={offer.id} className="flex justify-between py-1">
+                            <dt className="text-neutral-600">{offer.label}</dt>
+                            <dd className="font-semibold text-emerald-700">−{formatPounds(offer.amount)}</dd>
+                        </div>
+                    ))}
                     <div className="flex justify-between py-1">
                         <dt className="text-neutral-600">{DIRECT_BOOKING_DISCOUNT_PERCENT}% direct booking discount</dt>
                         <dd className="font-semibold text-emerald-700">−{formatPounds(quote.discount)}</dd>

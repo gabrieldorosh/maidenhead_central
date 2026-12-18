@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { DIRECT_BOOKING_DISCOUNT_PERCENT, extraGuestNote, nightlyPriceFor, quoteStay } from './pricing';
+import { DIRECT_BOOKING_DISCOUNT_PERCENT, extraGuestNote, guestsParam, nightlyPriceFor, nightlyPriceLabel, quoteStay } from './pricing';
 
 describe('quoteStay', () => {
     it('takes 5% off for booking direct', () => {
         expect(DIRECT_BOOKING_DISCOUNT_PERCENT).toBe(5);
-        expect(quoteStay(3, 150)).toEqual({ nights: 3, nightlyPrice: 150, subtotal: 450, discount: 22.5, total: 427.5 });
+        expect(quoteStay(3, 150)).toEqual({ nights: 3, nightlyPrice: 150, subtotal: 450, offers: [], offersTotal: 0, discount: 22.5, total: 427.5 });
     });
 
     it('rounds to the penny', () => {
@@ -19,7 +19,7 @@ describe('quoteStay', () => {
     });
 
     it('can be switched off', () => {
-        expect(quoteStay(2, 100, 0)).toMatchObject({ discount: 0, total: 200 });
+        expect(quoteStay(2, 100, { discountPercent: 0 })).toMatchObject({ discount: 0, total: 200 });
     });
 
     it('never goes negative for no nights', () => {
@@ -55,5 +55,49 @@ describe('nightlyPriceFor', () => {
     it('describes the rule for guests', () => {
         expect(extraGuestNote(edith)).toBe('Price for up to 6 guests, then £30 a night per extra guest');
         expect(extraGuestNote({ price: 150 })).toBeNull();
+    });
+});
+
+describe('nightlyPriceLabel', () => {
+    const edith = { price: 493.2, includedGuests: 6, extraGuestFee: 30 };
+
+    it('says "from" without a guest count when extra guests cost more', () => {
+        expect(nightlyPriceLabel(edith)).toEqual({ amount: 493.2, from: true, forGuests: null });
+    });
+
+    it('shows the price for the searched guests', () => {
+        expect(nightlyPriceLabel(edith, 8)).toEqual({ amount: 553.2, from: false, forGuests: 8 });
+        expect(nightlyPriceLabel(edith, 2)).toEqual({ amount: 493.2, from: false, forGuests: 2 });
+    });
+
+    it('is a plain price for homes with one price', () => {
+        expect(nightlyPriceLabel({ price: 150 }, 8)).toEqual({ amount: 150, from: false, forGuests: null });
+        expect(nightlyPriceLabel({ price: 150 })).toEqual({ amount: 150, from: false, forGuests: null });
+    });
+});
+
+describe('guestsParam', () => {
+    it('reads whole numbers from 1', () => {
+        expect(guestsParam('7')).toBe(7);
+        expect(guestsParam(['3'])).toBe(3);
+        for (const bad of [undefined, '', '0', '-2', '2.5', 'abc', '1000']) expect(guestsParam(bad)).toBeNull();
+    });
+});
+
+describe('quoteStay with host offers', () => {
+    const offers = [
+        { id: 'w', label: 'Week offer', percent: 10, minNights: 5 },
+        { id: 'x', label: 'January', amount: 100, startDate: '2027-01-01', endDate: '2027-01-31' },
+    ];
+
+    it('takes offers off first, then 5% of what is left', () => {
+        const q = quoteStay(5, 200, { discounts: offers, checkIn: '2027-01-10' });
+        // £1,000 − £100 − £100 = £800, less 5% (£40) = £760
+        expect(q).toMatchObject({ subtotal: 1000, offersTotal: 200, discount: 40, total: 760 });
+        expect(q.offers.map((o) => o.label)).toEqual(['Week offer', 'January']);
+    });
+
+    it('skips offers that do not apply', () => {
+        expect(quoteStay(2, 200, { discounts: offers, checkIn: '2027-03-01' })).toMatchObject({ offersTotal: 0, total: 380 });
     });
 });

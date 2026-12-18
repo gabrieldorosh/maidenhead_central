@@ -6,6 +6,7 @@ import EmptyState from "./components/EmptyState";
 import HomeShowcase from "./components/home/HomeShowcase";
 import SearchResultsHeader from "./components/home/SearchResultsHeader";
 import ListingCard from "./components/listings/ListingCard";
+import { guestsParam } from "./libs/pricing";
 
 interface HomeProps {
   searchParams: Promise<IListingParams>;
@@ -65,6 +66,7 @@ const Home = async ({ searchParams: searchParamsPromise }: HomeProps) => {
               key={listing.id}
               data={listing}
               currentUser={currentUser}
+              guests={guestsParam(searchParams?.guestCount)}
             />
           ))}
         </div>

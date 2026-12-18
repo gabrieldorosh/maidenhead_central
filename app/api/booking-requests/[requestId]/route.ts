@@ -168,6 +168,8 @@ export async function PATCH(
                     guestCount: updated.guestCount,
                     totalPrice: updated.totalPrice,
                     discountAmount: updated.discountAmount,
+                    offersAmount: updated.offersAmount,
+                    offerSummary: updated.offerSummary,
                     status: updated.status as 'ACCEPTED' | 'DECLINED' | 'CANCELLED',
                     hostMessage: updated.hostMessage,
                     // Cancelling a paid booking: tell the guest what they paid (#60)

@@ -2,11 +2,11 @@
 
 import Link from 'next/link';
 
-import Image from 'next/image';
 import { BiSearch } from 'react-icons/bi';
 
 import Container from '../Container';
 import ListingCard from '../listings/ListingCard';
+import HeroSlideshow, { heroSlides } from './HeroSlideshow';
 import useSearchModal from '@/app/hooks/useSearchModal';
 import { SafeListing, SafeUser } from '@/app/types';
 
@@ -23,22 +23,14 @@ const BOOKING_STEPS = [
     { title: 'Arrive', text: 'Your door code and check-in details arrive on the morning of your stay.' },
 ];
 
-// Star from the logo, used as the one small ornament
-const Sparkle = ({ className = '' }: { className?: string }) => (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
-        <path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z" fill="currentColor" />
-    </svg>
-);
-
 const HomeShowcase: React.FC<HomeShowcaseProps> = ({
     coreListings,
     additionalListings,
     currentUser,
 }) => {
     const searchModal = useSearchModal();
-    const featured = coreListings[0] || additionalListings[0];
-    // The first card already shows the cover, so the hero uses the next photo when there is one
-    const heroPhoto = featured?.images?.find((src) => src && src !== featured.imageSrc) || featured?.imageSrc;
+    // Published homes first; auto-scrolls through a few photos of each
+    const slides = heroSlides([...coreListings, ...additionalListings]);
 
     return (
         <>
@@ -72,25 +64,7 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
                             </button>
                         </div>
 
-                        {featured && (
-                            <div className="home-fade-up relative aspect-[5/4] overflow-hidden rounded-3xl bg-band">
-                                <Image
-                                    src={heroPhoto}
-                                    alt={featured.title}
-                                    fill
-                                    preload
-                                    fetchPriority="high"
-                                    className="object-cover"
-                                    sizes="(max-width: 1024px) 100vw, 45vw"
-                                />
-                                {featured.badge && (
-                                    <span className="absolute left-4 top-4 inline-flex max-w-[calc(100%-2rem)] items-center gap-1.5 overflow-hidden rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-ink">
-                                        <Sparkle className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-                                        <span className="truncate">{featured.badge}</span>
-                                    </span>
-                                )}
-                            </div>
-                        )}
+                        <HeroSlideshow slides={slides} />
                     </div>
                 </Container>
             </section>

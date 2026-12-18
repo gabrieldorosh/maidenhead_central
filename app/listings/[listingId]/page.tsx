@@ -9,6 +9,7 @@ import ListingClient from "./ListingClient";
 import getReservations from "@/app/actions/getReservations";
 import { isPubliclyVisible } from "@/app/libs/listingVisibility";
 import prisma from "@/app/libs/prismadb";
+import { guestsParam } from "@/app/libs/pricing";
 import { stripMarkdown } from "@/app/components/Markdown";
 
 interface IParams {
@@ -56,8 +57,10 @@ export async function generateMetadata({ params }: { params: Promise<IParams> })
     }
 }
 
-const ListingPage = async ({ params }: { params: Promise<IParams> }) => {
+const ListingPage = async ({ params, searchParams }: { params: Promise<IParams>; searchParams: Promise<{ guests?: string | string[] }> }) => {
     const resolvedParams = await params; // This is a server component so cannot use hooks here
+    // Guests from a search, so the price shown is for that many people
+    const searchedGuests = guestsParam((await searchParams)?.guests);
     const listing = await getListingById(resolvedParams);
     const currentUser = await getCurrentUser();
 
@@ -84,6 +87,7 @@ const ListingPage = async ({ params }: { params: Promise<IParams> }) => {
                 reservations={reservations}
                 currentUser={currentUser}
                 stayRules={stayRules}
+                initialGuests={searchedGuests ? Math.min(searchedGuests, listing.guestCount) : null}
             />
         </>
     )

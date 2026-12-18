@@ -1,15 +1,15 @@
 'use client';
 
-import { extraGuestNote, quoteStay } from '@/app/libs/pricing';
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { emptyRange, isRealDate } from "@/app/libs/dateRange";
+import { extraGuestNote, nightlyPriceLabel } from '@/app/libs/pricing';
+import { useCallback, useMemo, useState } from "react";
+import { emptyRange } from "@/app/libs/dateRange";
 
 import { PublicUser, SafeListing, BookedDates, SafeUser } from "@/app/types";
 import Container from "@/app/components/Container";
 import ListingHead from "@/app/components/listings/ListingHead";
 import ListingInfo, { StayRules } from "@/app/components/listings/ListingInfo";
 import useBookingRequestModal from "@/app/hooks/useBookingRequestModal";
-import { differenceInCalendarDays, eachDayOfInterval } from "date-fns";
+import { eachDayOfInterval } from "date-fns";
 import { toCalendarDay } from "@/app/libs/stayDates";
 import ListingReservation from "@/app/components/listings/ListingReservation";
 import BookingRequestModal from "@/app/components/modals/BookingRequestModal";
@@ -24,6 +24,7 @@ interface ListingClientProps {
     };
     currentUser?: SafeUser | null;
     stayRules?: StayRules | null;
+    initialGuests?: number | null; // from a search
 }
 
 const ListingClient: React.FC<ListingClientProps> = ({
@@ -31,6 +32,7 @@ const ListingClient: React.FC<ListingClientProps> = ({
     listing,
     currentUser,
     stayRules,
+    initialGuests,
 }) => {
 
     const bookingRequestModal = useBookingRequestModal();
@@ -55,8 +57,10 @@ const ListingClient: React.FC<ListingClientProps> = ({
         return dates;
     }, [reservations]);
 
+    // Price for the searched number of guests, or "from" the base price
+    const nightly = nightlyPriceLabel(listing, initialGuests);
+
     // States
-    const [ totalPrice, setTotalPrice ] = useState(listing.price);
     const [ dateRange, setDateRange ] = useState<Range>(emptyRange);
 
     // Open booking request modal
@@ -64,17 +68,6 @@ const ListingClient: React.FC<ListingClientProps> = ({
         bookingRequestModal.onOpen();
     }, [bookingRequestModal]);
 
-    // Calculate total price
-    useEffect(() => {
-        if (isRealDate(dateRange.startDate) && isRealDate(dateRange.endDate)) {
-            const dayCount = differenceInCalendarDays(dateRange.endDate, dateRange.startDate);
-            if (dayCount && listing.price) {
-                setTotalPrice(quoteStay(dayCount, listing.price).total);
-            } else {
-                setTotalPrice(listing.price);
-            }
-        }
-    }, [dateRange, listing.price]);
 
 
     return (
@@ -113,8 +106,10 @@ const ListingClient: React.FC<ListingClientProps> = ({
                             "
                         >
                             <ListingReservation
-                                price={listing.price}
-                                totalPrice={totalPrice}
+                                price={nightly.amount}
+                                priceFrom={nightly.from}
+                                discounts={listing.discounts}
+                                priceForGuests={nightly.forGuests}
                                 extraGuestNote={extraGuestNote(listing)}
                                 onChangeDate={(value) => setDateRange(value)}
                                 dateRange={dateRange}
@@ -138,8 +133,10 @@ const ListingClient: React.FC<ListingClientProps> = ({
                     minStay: listing.minStay,
                     includedGuests: listing.includedGuests,
                     extraGuestFee: listing.extraGuestFee,
+                    discounts: listing.discounts,
                 }}
                 dateRange={dateRange}
+                initialGuestCount={initialGuests}
             />
         </Container>
     )

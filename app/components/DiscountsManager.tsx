@@ -1,0 +1,130 @@
+'use client';
+
+import axios from 'axios';
+import { useState } from 'react';
+import { toast } from 'react-hot-toast';
+import { useRouter } from 'next/navigation';
+
+import Button from './Button';
+import { ListingDiscount, describeDiscount } from '@/app/libs/discounts';
+
+const inputClass = 'w-full min-h-[48px] rounded-xl border border-line bg-white px-4 py-3 text-base outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-70';
+
+type Kind = 'percent' | 'amount';
+const emptyForm = { label: '', kind: 'percent' as Kind, value: '', minNights: '', startDate: '', endDate: '' };
+
+interface DiscountsManagerProps {
+    listingId: string;
+    discounts: ListingDiscount[];
+}
+
+// Special offers for one home (e.g. 10% off a week, £50 off in January).
+// They show as separate lines on the price and come off before the 5%
+// direct booking discount. Saved straight away.
+const DiscountsManager: React.FC<DiscountsManagerProps> = ({ listingId, discounts: initial }) => {
+    const router = useRouter();
+    const [discounts, setDiscounts] = useState<ListingDiscount[]>(initial);
+    const [form, setForm] = useState(emptyForm);
+    const [saving, setSaving] = useState(false);
+
+    const update = (field: keyof typeof emptyForm) =>
+        (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+            setForm((current) => ({ ...current, [field]: event.target.value }));
+
+    const save = async (next: unknown[], done: string) => {
+        setSaving(true);
+        try {
+            const { data } = await axios.patch(`/api/listings/${listingId}`, { discounts: next });
+            setDiscounts(data.discounts ?? []);
+            toast.success(done);
+            router.refresh();
+            return true;
+        } catch (error) {
+            const message = axios.isAxiosError(error) ? error.response?.data?.error : null;
+            toast.error(message || "Couldn't save the discounts. Try again.");
+            return false;
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const add = async (event: React.FormEvent) => {
+        event.preventDefault();
+        const discount = {
+            label: form.label,
+            percent: form.kind === 'percent' ? form.value : null,
+            amount: form.kind === 'amount' ? form.value : null,
+            minNights: form.minNights,
+            startDate: form.startDate,
+            endDate: form.endDate,
+        };
+        if (await save([...discounts, discount], 'Discount added')) setForm(emptyForm);
+    };
+
+    return (
+        <div>
+            {discounts.length === 0 ? (
+                <p className="mt-4 rounded-xl bg-band px-4 py-3 text-sm text-slate-600">No discounts yet.</p>
+            ) : (
+                <ul className="mt-4 divide-y divide-line rounded-xl border border-line" aria-label="Discounts">
+                    {discounts.map((discount) => (
+                        <li key={discount.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                            <div>
+                                <p className="font-semibold text-ink">{discount.label}</p>
+                                <p className="text-sm text-slate-600">{describeDiscount(discount)}</p>
+                            </div>
+                            <button
+                                type="button"
+                                disabled={saving}
+                                onClick={() => save(discounts.filter((d) => d.id !== discount.id), 'Discount removed')}
+                                className="min-h-[44px] rounded-lg px-3 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                            >
+                                Remove
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            )}
+
+            <form onSubmit={add} className="mt-5 flex flex-col gap-4" aria-label="Add a discount">
+                <h3 className="font-bold text-ink">Add a discount</h3>
+                <label className="block text-sm">
+                    <span className="mb-1.5 block font-semibold text-ink">Name guests see</span>
+                    <input required maxLength={40} value={form.label} onChange={update('label')} placeholder="e.g. Week-long stay" disabled={saving} className={inputClass} />
+                </label>
+                <div className="grid gap-4 sm:grid-cols-2">
+                    <label className="block text-sm">
+                        <span className="mb-1.5 block font-semibold text-ink">Type</span>
+                        <select value={form.kind} onChange={update('kind')} disabled={saving} className={inputClass}>
+                            <option value="percent">Percentage off</option>
+                            <option value="amount">Amount off the stay (£)</option>
+                        </select>
+                    </label>
+                    <label className="block text-sm">
+                        <span className="mb-1.5 block font-semibold text-ink">{form.kind === 'percent' ? 'Percentage' : 'Amount (£)'}</span>
+                        <input required type="number" inputMode="decimal" min={0.01} max={form.kind === 'percent' ? 80 : undefined} step="0.01" value={form.value} onChange={update('value')} disabled={saving} className={inputClass} />
+                    </label>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-3">
+                    <label className="block text-sm">
+                        <span className="mb-1.5 block font-semibold text-ink">Minimum nights <span className="font-normal text-slate-500">(optional)</span></span>
+                        <input type="number" inputMode="numeric" min={1} step={1} value={form.minNights} onChange={update('minNights')} disabled={saving} className={inputClass} />
+                    </label>
+                    <label className="block text-sm">
+                        <span className="mb-1.5 block font-semibold text-ink">Check-in from <span className="font-normal text-slate-500">(optional)</span></span>
+                        <input type="date" value={form.startDate} onChange={update('startDate')} disabled={saving} className={inputClass} />
+                    </label>
+                    <label className="block text-sm">
+                        <span className="mb-1.5 block font-semibold text-ink">Check-in until <span className="font-normal text-slate-500">(optional)</span></span>
+                        <input type="date" value={form.endDate} onChange={update('endDate')} disabled={saving} className={inputClass} />
+                    </label>
+                </div>
+                <div>
+                    <Button small type="submit" label={saving ? 'Saving...' : 'Add discount'} disabled={saving} />
+                </div>
+            </form>
+        </div>
+    );
+};
+
+export default DiscountsManager;

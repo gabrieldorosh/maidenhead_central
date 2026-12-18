@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+
+import { applyOffers, describeDiscount, discountApplies, validateDiscounts } from './discounts';
+
+const week = { id: 'w', label: 'Week offer', percent: 10, minNights: 5 };
+const winter = { id: 'x', label: 'Winter', amount: 50, startDate: '2027-01-01', endDate: '2027-02-28' };
+
+describe('discountApplies', () => {
+    it('checks the minimum nights', () => {
+        expect(discountApplies(week, 4)).toBe(false);
+        expect(discountApplies(week, 5)).toBe(true);
+    });
+
+    it('checks the check-in date, inclusive', () => {
+        expect(discountApplies(winter, 2, '2027-01-01')).toBe(true);
+        expect(discountApplies(winter, 2, '2027-02-28')).toBe(true);
+        expect(discountApplies(winter, 2, '2027-03-01')).toBe(false);
+        expect(discountApplies(winter, 2, null)).toBe(false);
+    });
+});
+
+describe('applyOffers', () => {
+    it('stacks every offer that applies', () => {
+        expect(applyOffers(1000, 5, [week, winter], '2027-01-10')).toEqual([
+            { id: 'w', label: 'Week offer', amount: 100 },
+            { id: 'x', label: 'Winter', amount: 50 },
+        ]);
+        expect(applyOffers(1000, 3, [week, winter], '2027-01-10')).toEqual([{ id: 'x', label: 'Winter', amount: 50 }]);
+    });
+
+    it('never takes more than 80% off', () => {
+        const big = [{ id: 'a', label: 'A', percent: 60 }, { id: 'b', label: 'B', percent: 60 }];
+        expect(applyOffers(100, 2, big).map((o) => o.amount)).toEqual([60, 20]);
+    });
+
+    it('rounds to the penny and handles no discounts', () => {
+        expect(applyOffers(2466, 5, [{ id: 'a', label: 'A', percent: 13.89 }])[0].amount).toBe(342.53);
+        expect(applyOffers(500, 2, null)).toEqual([]);
+    });
+});
+
+describe('describeDiscount', () => {
+    it('reads naturally', () => {
+        expect(describeDiscount(week)).toBe('10% off, stays of 5+ nights');
+        expect(describeDiscount(winter)).toBe('£50 off, check-in 2027-01-01 to 2027-02-28');
+    });
+});
+
+describe('validateDiscounts', () => {
+    const id = () => 'new-id';
+
+    it('accepts and tidies a valid list', () => {
+        const result = validateDiscounts([{ label: ' Week offer ', percent: '10', minNights: '5', startDate: '', junk: 1 }], id);
+        expect(result).toEqual({ ok: true, discounts: [{ id: 'new-id', label: 'Week offer', percent: 10, amount: null, minNights: 5, startDate: null, endDate: null }] });
+    });
+
+    it('keeps existing ids', () => {
+        const result = validateDiscounts([{ id: 'abc-1', label: 'A', amount: '49.99' }], id);
+        expect(result.ok && result.discounts[0]).toMatchObject({ id: 'abc-1', amount: 49.99 });
+    });
+
+    it('refuses bad input', () => {
+        const bad: unknown[] = [
+            [{ label: '', percent: 10 }],
+            [{ label: 'A' }],
+            [{ label: 'A', percent: 10, amount: 5 }],
+            [{ label: 'A', percent: 90 }],
+            [{ label: 'A', amount: '1.234' }],
+            [{ label: 'A', percent: 10, minNights: 0 }],
+            [{ label: 'A', percent: 10, startDate: '1/1/2027' }],
+            [{ label: 'A', percent: 10, startDate: '2027-02-01', endDate: '2027-01-01' }],
+            'nope',
+            Array.from({ length: 11 }, () => ({ label: 'A', percent: 1 })),
+        ];
+        for (const input of bad) expect(validateDiscounts(input, id).ok).toBe(false);
+    });
+});

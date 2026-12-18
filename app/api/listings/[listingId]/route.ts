@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "@/app/libs/admin";
 import prisma from "@/app/libs/prismadb";
 import { parseMoney } from "@/app/libs/money";
+import { validateDiscounts } from "@/app/libs/discounts";
+import { randomUUID } from "crypto";
 
 interface IParams {
     listingId?: string;
@@ -70,6 +72,15 @@ export async function PATCH(
             }
             data.extraGuestFee = value || null; // 0 means no fee
         }
+    }
+
+    // Host discounts: the whole list is replaced each time
+    if (body.discounts !== undefined) {
+        const result = validateDiscounts(body.discounts, () => randomUUID());
+        if (!result.ok) {
+            return NextResponse.json({ error: result.error }, { status: 400 });
+        }
+        data.discounts = result.discounts;
     }
 
     for (const key of ["category", "locationValue", "title", "description"]) {

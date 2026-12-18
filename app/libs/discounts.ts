@@ -1,0 +1,107 @@
+// Host discounts (special offers) set on the manage page. Each is a percentage
+// or a fixed amount off the stay, optionally only for stays of a minimum
+// length or with check-in between two dates. Every discount that applies is
+// taken off (like Airbnb's stacked special offers), up to MAX_OFFER_SHARE of
+// the stay; the 5% direct booking discount then comes off what is left.
+import { roundMoney, parseMoney } from './money';
+
+export interface ListingDiscount {
+    id: string;
+    label: string;
+    percent?: number | null; // e.g. 10 for 10% off
+    amount?: number | null; // e.g. 50 for £50 off the stay
+    minNights?: number | null;
+    startDate?: string | null; // check-in on or after, YYYY-MM-DD
+    endDate?: string | null; // check-in on or before, YYYY-MM-DD
+}
+
+export interface AppliedOffer {
+    id: string;
+    label: string;
+    amount: number;
+}
+
+export const MAX_DISCOUNTS = 10;
+export const MAX_OFFER_SHARE = 0.8;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+export function discountApplies(discount: ListingDiscount, nights: number, checkIn?: string | null): boolean {
+    if (discount.minNights && nights < discount.minNights) return false;
+    if (discount.startDate || discount.endDate) {
+        if (!checkIn) return false;
+        if (discount.startDate && checkIn < discount.startDate) return false;
+        if (discount.endDate && checkIn > discount.endDate) return false;
+    }
+    return true;
+}
+
+// Offers for a stay, in the order the host listed them
+export function applyOffers(subtotal: number, nights: number, discounts: ListingDiscount[] | null | undefined, checkIn?: string | null): AppliedOffer[] {
+    const cap = roundMoney(subtotal * MAX_OFFER_SHARE);
+    let taken = 0;
+    const applied: AppliedOffer[] = [];
+    for (const discount of discounts ?? []) {
+        if (!discountApplies(discount, nights, checkIn)) continue;
+        const raw = discount.percent ? (subtotal * discount.percent) / 100 : discount.amount ?? 0;
+        const amount = roundMoney(Math.min(raw, cap - taken));
+        if (amount <= 0) continue;
+        taken = roundMoney(taken + amount);
+        applied.push({ id: discount.id, label: discount.label, amount });
+    }
+    return applied;
+}
+
+// How a discount reads to guests and hosts, e.g. "10% off stays of 5+ nights"
+export function describeDiscount(discount: ListingDiscount): string {
+    const off = discount.percent ? `${discount.percent}% off` : `£${discount.amount} off`;
+    const parts = [off];
+    if (discount.minNights && discount.minNights > 1) parts.push(`stays of ${discount.minNights}+ nights`);
+    if (discount.startDate && discount.endDate) parts.push(`check-in ${discount.startDate} to ${discount.endDate}`);
+    else if (discount.startDate) parts.push(`check-in from ${discount.startDate}`);
+    else if (discount.endDate) parts.push(`check-in until ${discount.endDate}`);
+    return parts.join(', ');
+}
+
+type Result = { ok: true; discounts: ListingDiscount[] } | { ok: false; error: string };
+
+// Checks the list the manage page sends. Unknown fields are dropped.
+export function validateDiscounts(input: unknown, makeId: () => string): Result {
+    if (!Array.isArray(input)) return { ok: false, error: 'Discounts must be a list' };
+    if (input.length > MAX_DISCOUNTS) return { ok: false, error: `Up to ${MAX_DISCOUNTS} discounts` };
+    const discounts: ListingDiscount[] = [];
+    for (const raw of input) {
+        if (!raw || typeof raw !== 'object') return { ok: false, error: 'Invalid discount' };
+        const item = raw as Record<string, unknown>;
+        const label = typeof item.label === 'string' ? item.label.trim() : '';
+        if (!label || label.length > 40) return { ok: false, error: 'Give each discount a name of up to 40 characters' };
+
+        const empty = (v: unknown) => v === undefined || v === null || v === '';
+        const percent = empty(item.percent) ? null : Number(item.percent);
+        const amount = empty(item.amount) ? null : parseMoney(item.amount);
+        if ((percent === null) === (amount === null)) {
+            return { ok: false, error: `"${label}": enter either a percentage or an amount` };
+        }
+        if (percent !== null && (!Number.isFinite(percent) || percent <= 0 || percent > 80 || roundMoney(percent) !== percent)) {
+            return { ok: false, error: `"${label}": the percentage must be between 0 and 80` };
+        }
+        if (amount !== null && (amount <= 0 || amount > 100_000)) {
+            return { ok: false, error: `"${label}": enter an amount like 50 or 49.99` };
+        }
+
+        const minNights = empty(item.minNights) ? null : Number(item.minNights);
+        if (minNights !== null && (!Number.isInteger(minNights) || minNights < 1 || minNights > 365)) {
+            return { ok: false, error: `"${label}": minimum nights must be a whole number from 1` };
+        }
+        const startDate = empty(item.startDate) ? null : String(item.startDate);
+        const endDate = empty(item.endDate) ? null : String(item.endDate);
+        if ((startDate && !DAY.test(startDate)) || (endDate && !DAY.test(endDate))) {
+            return { ok: false, error: `"${label}": dates must be YYYY-MM-DD` };
+        }
+        if (startDate && endDate && endDate < startDate) {
+            return { ok: false, error: `"${label}": the end date is before the start date` };
+        }
+        const id = typeof item.id === 'string' && /^[a-z0-9-]{1,40}$/i.test(item.id) ? item.id : makeId();
+        discounts.push({ id, label, percent, amount, minNights, startDate, endDate });
+    }
+    return { ok: true, discounts };
+}

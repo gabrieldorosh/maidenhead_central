@@ -78,6 +78,17 @@ model Account {
   @@unique([provider, providerAccountId])
 }
 
+// Host discount on a listing (special offer), set on the manage page
+type ListingDiscount {
+  id String
+  label String
+  percent Float?
+  amount Float?
+  minNights Int?
+  startDate String? // check-in on or after, YYYY-MM-DD
+  endDate String? // check-in on or before, YYYY-MM-DD
+}
+
 model Listing {
   id String @id @default(auto()) @map("_id") @db.ObjectId
   title String
@@ -101,6 +112,7 @@ model Listing {
   price Float // pounds, may include pence (e.g. 493.2)
   includedGuests Int? // guests the nightly price covers; with extraGuestFee (#89)
   extraGuestFee Float? // per extra guest, per night, in pounds
+  discounts ListingDiscount[] // host offers, applied before the direct booking discount
   icsUrl String?
   lastIcsSyncAt DateTime? // last successful sync
   lastIcsSyncSummary String? // e.g. "2 new, 1 changed, 0 removed" (#51)
@@ -206,6 +218,8 @@ model BookingRequest {
   nights Int
   totalPrice Float // calculated on the server, never taken from the client; after the discount
   discountAmount Float? // direct booking discount included in totalPrice (#52)
+  offersAmount Float? // host discounts included in totalPrice
+  offerSummary String? // their names, e.g. "Week offer, January"
   message String?
   // Guest ticked to accept the booking terms and house rules (#80)
   termsAcceptedAt DateTime?

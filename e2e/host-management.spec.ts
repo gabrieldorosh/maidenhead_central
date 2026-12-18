@@ -93,6 +93,15 @@ test.describe('host management journey', () => {
         await page.getByRole('button', { name: 'Save Changes' }).click();
         await expect(page.getByText('Listing updated successfully')).toBeVisible();
 
+        // A host discount: 10% off stays of 2+ nights
+        const addDiscount = page.getByRole('form', { name: 'Add a discount' });
+        await addDiscount.getByLabel('Name guests see').fill('Test offer');
+        await addDiscount.getByLabel('Percentage', { exact: true }).fill('10');
+        await addDiscount.getByLabel(/Minimum nights/).fill('2');
+        await addDiscount.getByRole('button', { name: 'Add discount' }).click();
+        await expect(page.getByText('Discount added')).toBeVisible();
+        await expect(page.getByRole('list', { name: 'Discounts' })).toContainText('10% off, stays of 2+ nights');
+
         // Hide it, check it leaves the homepage, then publish again
         await page.getByLabel(/^Hidden/).click();
         await expect(page.getByText('Listing is now hidden')).toBeVisible();
@@ -182,6 +191,19 @@ test.describe('host management journey', () => {
                 .first();
             await expect(cell).toHaveClass(/rdrDayDisabled/);
         }
+
+        // Prices: the host's offer, then the direct discount
+        const freeDays = page.locator('button.rdrDay:not(.rdrDayPassive):not(.rdrDayDisabled)');
+        await freeDays.filter({ has: page.locator('span.rdrDayNumber', { hasText: /^2$/ }) }).first().click();
+        await freeDays.filter({ has: page.locator('span.rdrDayNumber', { hasText: /^4$/ }) }).first().click();
+        // 2 × £175.50 = £351, less 10% (£35.10) = £315.90, less 5% (£15.80) = £300.10
+        await expect(page.getByText('Test offer')).toBeVisible();
+        await expect(page.getByText('−£35.10')).toBeVisible();
+        await expect(page.getByTestId('stay-total')).toHaveText('£300.10');
+
+        // Searching for 4 guests shows the 4-guest price (2 extra × £20)
+        await page.goto('/?guestCount=4');
+        await expect(listingCards(page).first()).toContainText('£215.50 a night for 4 guests');
     });
 
     test('non-admins cannot manage listings', async ({ page, request }) => {

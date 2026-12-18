@@ -1,6 +1,7 @@
 'use client';
 
 import { formatPounds } from '@/app/libs/money';
+import { nightlyPriceLabel } from '@/app/libs/pricing';
 import Link from "next/link";
 import { minStayLabel } from "@/app/libs/dateRange";
 
@@ -23,6 +24,7 @@ interface ListingCardProps {
     actionId?: string;
     actionDanger?: boolean;
     currentUser?: SafeUser | null;
+    guests?: number | null; // from a search: show the price for this many guests
 }
 
 const ListingCard: React.FC<ListingCardProps> = ({
@@ -34,6 +36,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
     actionId = "",
     actionDanger,
     currentUser,
+    guests,
 }) => {
     const handleCancel = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
         e.stopPropagation();
@@ -45,13 +48,8 @@ const ListingCard: React.FC<ListingCardProps> = ({
         onAction?.(actionId);
     }, [onAction, actionId, disabled]);
 
-    const price = useMemo(() => {
-        if (reservation) {
-            return reservation.totalPrice;
-        }
-
-        return data.price;
-    }, [reservation, data.price]);
+    const nightly = nightlyPriceLabel(data, guests);
+    const price = reservation ? reservation.totalPrice : nightly.amount;
 
     const reservationDate = useMemo(() => {
         if (!reservation) {
@@ -73,7 +71,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
     return (
         <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white transition hover:-translate-y-0.5 hover:shadow-[0_24px_48px_-32px_rgba(0,40,110,0.45)]">
             <Link
-                href={`/listings/${data.id}`}
+                href={`/listings/${data.id}${guests ? `?guests=${guests}` : ''}`}
                 className="absolute inset-0 z-10 rounded-2xl"
                 aria-label={`Open ${data.title}`}
             />
@@ -111,8 +109,10 @@ const ListingCard: React.FC<ListingCardProps> = ({
                 <p className="text-sm text-slate-600">{data.areaName ?? PROPERTY_AREA}</p>
                 {!(reservation && isSyncedReservation(reservation)) && (
                     <p className="mt-2 text-[0.95rem] text-ink">
+                        {!reservation && nightly.from && 'from '}
                         <span className="text-xl font-extrabold text-primary">{formatPounds(price)}</span>
                         {reservation ? ' total' : ' a night'}
+                        {!reservation && nightly.forGuests && ` for ${nightly.forGuests} guest${nightly.forGuests === 1 ? '' : 's'}`}
                     </p>
                 )}
             </div>

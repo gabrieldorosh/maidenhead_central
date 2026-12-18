@@ -5,31 +5,36 @@ import { Range } from 'react-date-range';
 import { isRealDate, minStayLabel } from "@/app/libs/dateRange";
 import Calendar from '../inputs/Calendar';
 import Button from '../Button';
-import { differenceInCalendarDays } from 'date-fns';
+import { differenceInCalendarDays, format } from 'date-fns';
+import { ListingDiscount } from '@/app/libs/discounts';
 import { DIRECT_BOOKING_DISCOUNT_PERCENT, quoteStay } from '@/app/libs/pricing';
 
 interface ListingReservationProps {
     price: number;
     dateRange: Range;
-    totalPrice: number;
     onChangeDate: (value: Range) => void;
     onSubmit: () => void;
     disabled?: boolean;
     disabledDates: Date[];
     minStay?: number;
+    discounts?: ListingDiscount[] | null; // host offers
+    priceFrom?: boolean; // price depends on guests and none were searched for
+    priceForGuests?: number | null; // price shown is for this many guests
     extraGuestNote?: string | null; // e.g. "Price for up to 6 guests, then £30 a night per extra guest"
 }
 
 const ListingReservation: React.FC<ListingReservationProps> = ({
     price,
     dateRange,
-    totalPrice,
     onChangeDate,
     onSubmit,
     disabled,
     disabledDates,
     minStay = 2, // default minimum stay
     extraGuestNote,
+    priceFrom,
+    priceForGuests,
+    discounts,
 }) => {
     const selectedNights = isRealDate(dateRange.startDate) && isRealDate(dateRange.endDate) 
         ? differenceInCalendarDays(dateRange.endDate, dateRange.startDate)
@@ -38,12 +43,16 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
     const meetsMinStay = selectedNights >= minStay;
     const hasSelectedDates = selectedNights > 0;
     const hasValidSelection = hasSelectedDates && meetsMinStay;
-    const quote = quoteStay(selectedNights, price);
+    const quote = quoteStay(selectedNights, price, {
+        discounts,
+        checkIn: isRealDate(dateRange.startDate) ? format(dateRange.startDate, 'yyyy-MM-dd') : null,
+    });
     return (
         <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-[0_24px_48px_-36px_rgba(0,40,110,0.5)]">
             <div className="flex items-baseline gap-1.5 px-5 pb-3 pt-5">
+                {priceFrom && <span className="text-slate-600">from</span>}
                 <span className="text-3xl font-extrabold text-ink">{formatPounds(price)}</span>
-                <span className="text-slate-600">a night</span>
+                <span className="text-slate-600">a night{priceForGuests ? ` for ${priceForGuests} guest${priceForGuests === 1 ? '' : 's'}` : ''}</span>
                 <span className="ml-auto text-sm text-slate-600">{minStayLabel(minStay)}</span>
             </div>
             {extraGuestNote && <p className="-mt-1 px-5 pb-3 text-sm text-slate-600">{extraGuestNote}</p>}
@@ -83,6 +92,12 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
                             </dt>
                             <dd className="text-slate-700">{formatPounds(quote.subtotal)}</dd>
                         </div>
+                        {quote.offers.map((offer) => (
+                            <div key={offer.id} className="flex justify-between py-0.5">
+                                <dt className="text-slate-700">{offer.label}</dt>
+                                <dd className="font-semibold text-emerald-700">−{formatPounds(offer.amount)}</dd>
+                            </div>
+                        ))}
                         {quote.discount > 0 && (
                             <div className="flex justify-between py-0.5">
                                 <dt className="text-slate-700">{DIRECT_BOOKING_DISCOUNT_PERCENT}% direct booking discount</dt>
@@ -90,8 +105,8 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
                             </div>
                         )}
                         <div className="mt-1 flex items-baseline justify-between border-t border-line pt-2">
-                            <dt className="font-bold text-ink">{extraGuestNote ? 'Total, before extra guests' : 'Total'}</dt>
-                            <dd className="text-xl font-extrabold text-ink" data-testid="stay-total">{formatPounds(totalPrice)}</dd>
+                            <dt className="font-bold text-ink">{priceFrom ? 'Total, before extra guests' : 'Total'}</dt>
+                            <dd className="text-xl font-extrabold text-ink" data-testid="stay-total">{formatPounds(quote.total)}</dd>
                         </div>
                     </dl>
                 )}

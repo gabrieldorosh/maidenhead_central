@@ -1,4 +1,5 @@
 import { formatPounds, roundMoney } from './money';
+import { AppliedOffer, ListingDiscount, applyOffers } from './discounts';
 
 // Website prices (#52): guests booking direct get a discount on the nightly
 // price, so the site is always cheaper than Airbnb. Shared by the listing
@@ -11,6 +12,8 @@ export interface StayQuote {
     nights: number;
     nightlyPrice: number;
     subtotal: number; // nights × nightly price
+    offers: AppliedOffer[]; // host discounts that apply, taken off first
+    offersTotal: number;
     discount: number; // direct booking discount, in pounds and pence
     total: number; // what the guest pays
 }
@@ -47,9 +50,37 @@ export function extraGuestNote(listing: GuestPricing): string | null {
     return `Price for up to ${included} guest${included === 1 ? '' : 's'}, then ${formatPounds(fee)} a night per extra guest`;
 }
 
-export function quoteStay(nights: number, nightlyPrice: number, discountPercent = DIRECT_BOOKING_DISCOUNT_PERCENT): StayQuote {
+// Nightly price on cards and the listing page. With a guest count (from a
+// search), the price for that many guests; without one, homes with an extra
+// guest fee say "from" the base price.
+export function nightlyPriceLabel(listing: GuestPricing, guests?: number | null): { amount: number; from: boolean; forGuests: number | null } {
+    const hasGuestPricing = (listing.includedGuests ?? 0) >= 1 && (listing.extraGuestFee ?? 0) > 0;
+    if (!hasGuestPricing) return { amount: listing.price, from: false, forGuests: null };
+    if (guests && guests >= 1) {
+        return { amount: nightlyPriceFor(listing, guests).nightlyPrice, from: false, forGuests: Math.floor(guests) };
+    }
+    return { amount: listing.price, from: true, forGuests: null };
+}
+
+// Reads ?guests= or ?guestCount= from a URL: a whole number from 1, else null
+export function guestsParam(value: unknown): number | null {
+    const n = Number(Array.isArray(value) ? value[0] : value);
+    return Number.isInteger(n) && n >= 1 && n <= 100 ? n : null;
+}
+
+export interface QuoteOptions {
+    discountPercent?: number; // direct booking discount, default 5
+    discounts?: ListingDiscount[] | null; // host's offers
+    checkIn?: string | null; // YYYY-MM-DD, for date-limited offers
+}
+
+export function quoteStay(nights: number, nightlyPrice: number, options: QuoteOptions = {}): StayQuote {
+    const { discountPercent = DIRECT_BOOKING_DISCOUNT_PERCENT, discounts, checkIn } = options;
     const safeNights = Math.max(0, Math.floor(nights));
     const subtotal = roundMoney(safeNights * nightlyPrice);
-    const discount = roundMoney((subtotal * discountPercent) / 100);
-    return { nights: safeNights, nightlyPrice, subtotal, discount, total: roundMoney(subtotal - discount) };
+    const offers = applyOffers(subtotal, safeNights, discounts, checkIn);
+    const offersTotal = roundMoney(offers.reduce((sum, offer) => sum + offer.amount, 0));
+    const afterOffers = roundMoney(subtotal - offersTotal);
+    const discount = roundMoney((afterOffers * discountPercent) / 100);
+    return { nights: safeNights, nightlyPrice, subtotal, offers, offersTotal, discount, total: roundMoney(afterOffers - discount) };
 }
