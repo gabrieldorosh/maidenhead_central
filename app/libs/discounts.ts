@@ -51,6 +51,35 @@ export function applyOffers(subtotal: number, nights: number, discounts: Listing
     return applied;
 }
 
+// Short headline for a discount, e.g. "10% off" or "£50 off"
+export function discountHeadline(discount: ListingDiscount): string {
+    return discount.percent ? `${discount.percent}% off` : `£${discount.amount} off`;
+}
+
+// When a discount applies, in plain words for guests, e.g. "5+ nights, check-in 1 Jan to 28 Feb"
+export function discountConditions(discount: ListingDiscount): string | null {
+    const day = (value: string) => {
+        const [y, m, d] = value.split('-').map(Number);
+        return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    };
+    const parts: string[] = [];
+    if (discount.minNights && discount.minNights > 1) parts.push(`${discount.minNights}+ nights`);
+    if (discount.startDate && discount.endDate) parts.push(`check-in ${day(discount.startDate)} to ${day(discount.endDate)}`);
+    else if (discount.startDate) parts.push(`check-in from ${day(discount.startDate)}`);
+    else if (discount.endDate) parts.push(`check-in until ${day(discount.endDate)}`);
+    if (!parts.length) return null;
+    const text = parts.join(', ');
+    return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+// The offer to feature on a card: the biggest percentage, else the biggest amount
+export function featuredOffer(discounts: ListingDiscount[]): ListingDiscount | null {
+    if (!discounts.length) return null;
+    const byPercent = discounts.filter((d) => d.percent).sort((a, b) => (b.percent ?? 0) - (a.percent ?? 0));
+    if (byPercent.length) return byPercent[0];
+    return [...discounts].sort((a, b) => (b.amount ?? 0) - (a.amount ?? 0))[0];
+}
+
 // How a discount reads to guests and hosts, e.g. "10% off stays of 5+ nights"
 export function describeDiscount(discount: ListingDiscount): string {
     const off = discount.percent ? `${discount.percent}% off` : `£${discount.amount} off`;
