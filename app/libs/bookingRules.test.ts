@@ -41,8 +41,8 @@ describe('validateBooking', () => {
         if (!result.ok) return;
         expect(result.booking).toMatchObject({
             nights: 3,
-            totalPrice: 427,
-            discountAmount: 23,
+            totalPrice: 427.5,
+            discountAmount: 22.5,
             guestCount: 2,
             guestName: 'Jane Guest',
             guestEmail: 'jane@example.com',
@@ -50,9 +50,17 @@ describe('validateBooking', () => {
         });
     });
 
+    it('adds the extra guest fee above the included guests', () => {
+        const big = { ...listing, guestCount: 16, includedGuests: 6, extraGuestFee: 30 };
+        const six = validateBooking(input({ guestCount: 6 }), big);
+        const seven = validateBooking(input({ guestCount: 7 }), big);
+        expect(six.ok && six.booking.totalPrice).toBe(427.5); // 3 × £150 less 5%
+        expect(seven.ok && seven.booking.totalPrice).toBe(513); // 3 × £180 = £540 less £27
+    });
+
     it('never trusts a price sent by the client', () => {
         const result = validateBooking({ ...input(), totalPrice: 0 } as BookingInput, listing);
-        expect(result.ok && result.booking.totalPrice).toBe(427);
+        expect(result.ok && result.booking.totalPrice).toBe(427.5);
     });
 
     it('counts nights correctly across the March clock change', () => {

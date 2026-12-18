@@ -46,10 +46,18 @@ test.describe('guest booking journey', () => {
         const days = page.locator('button.rdrDay:not(.rdrDayPassive):not(.rdrDayDisabled)');
         await days.filter({ has: page.locator('span.rdrDayNumber', { hasText: /^10$/ }) }).first().click();
         await days.filter({ has: page.locator('span.rdrDayNumber', { hasText: /^13$/ }) }).first().click();
-        // 3 × £150 = £450, less the 5% direct booking discount (£23) = £427
+        // House rules and times show; the private check-in details don't
+        await expect(page.getByRole('heading', { name: 'House rules' })).toBeVisible();
+        await expect(page.getByText('Check in after 15:00, check out before 10:00')).toBeVisible();
+        await expect(page.getByText(/Quiet hours 23:00 to 07:00/)).toBeVisible();
+        const html = await page.content();
+        expect(html).not.toContain('test-wifi-pass');
+        expect(html).not.toContain('1 Test Street');
+
+        // 3 × £150 = £450, less the 5% direct booking discount (£22.50) = £427.50
         await expect(page.getByText('£450').first()).toBeVisible();
-        await expect(page.getByText('−£23').first()).toBeVisible();
-        await expect(page.getByTestId('stay-total')).toHaveText('£427');
+        await expect(page.getByText('−£22.50').first()).toBeVisible();
+        await expect(page.getByTestId('stay-total')).toHaveText('£427.50');
 
         await page.getByRole('button', { name: 'Reserve' }).click();
         await page.locator('#name').fill(GUEST.name);
@@ -68,7 +76,7 @@ test.describe('guest booking journey', () => {
         // Host is told; guest gets a "received" email
         const hostEmail = await emailTo(HOST.email, 'Stonefield Park');
         expect(hostEmail.html).toContain(GUEST.name);
-        expect(hostEmail.html).toContain('£427');
+        expect(hostEmail.html).toContain('£427.50');
         const guestEmail = await emailTo(GUEST.email, '');
         expect(guestEmail.html).toContain('Direct booking discount');
     });

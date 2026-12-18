@@ -43,13 +43,14 @@ describe('check-in email', () => {
         checkInTime: '15:00',
         checkOutTime: '10:00',
         arrivalInstructions: 'Lockbox is by the back door',
+        houseRules: 'No pets\nQuiet hours 23:00 to 07:00',
         wifiName: 'HouseWiFi',
         wifiPassword: 'hunter2',
     };
 
     it('includes the code and all details', () => {
         const html = createCheckInEmail({ ...decision, doorCode: '4827', reference: 'MC-7K3P9Q', info });
-        for (const text of ['4827', '1 Example Road<br>Maidenhead', 'from 15:00', 'by 10:00', 'HouseWiFi', 'hunter2', 'Lockbox is by the back door', 'MC-7K3P9Q']) {
+        for (const text of ['4827', '1 Example Road<br>Maidenhead', 'from 15:00', 'by 10:00', 'HouseWiFi', 'hunter2', 'Lockbox is by the back door', 'MC-7K3P9Q', 'House rules', 'Quiet hours 23:00 to 07:00']) {
             expect(html).toContain(text);
         }
     });
@@ -58,6 +59,7 @@ describe('check-in email', () => {
         const html = createCheckInEmail({ ...decision, doorCode: '4827', info: null });
         expect(html).toContain('4827');
         expect(html).not.toContain('Wi-Fi');
+        expect(html).not.toContain('House rules');
     });
 
     it('escapes host-entered text', () => {
@@ -65,7 +67,7 @@ describe('check-in email', () => {
             ...decision,
             guestName: xss,
             doorCode: xss,
-            info: { ...info, address: xss, arrivalInstructions: xss, wifiPassword: xss },
+            info: { ...info, address: xss, arrivalInstructions: xss, houseRules: xss, wifiPassword: xss },
         });
         expect(html).not.toContain(xss);
     });

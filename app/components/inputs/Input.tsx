@@ -61,6 +61,9 @@ const Input: React.FC<InputProps> = ({
                         ...rules,
                     })}
                     type={type}
+                    // Prices can have pence
+                    step={formatPrice ? '0.01' : undefined}
+                    inputMode={formatPrice ? 'decimal' : undefined}
                     autoComplete={autoComplete}
                     aria-invalid={error ? true : undefined}
                     aria-describedby={describedBy}

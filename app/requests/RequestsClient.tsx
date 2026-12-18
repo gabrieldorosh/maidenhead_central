@@ -1,5 +1,6 @@
 'use client';
 
+import { formatPounds } from '@/app/libs/money';
 import axios from 'axios';
 import { useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -123,7 +124,7 @@ const RequestsClient: React.FC<RequestsClientProps> = ({ requests }) => {
             ['Check-out', formatStayDate(r.endDate)],
             ['Nights', r.nights],
             ['Guests', r.guestCount],
-            ['Total', <span key="t" className="font-extrabold text-primary">£{r.totalPrice}</span>],
+            ['Total', <span key="t" className="font-extrabold text-primary">{formatPounds(r.totalPrice)}</span>],
             ['Email', r.guestEmail],
             ['Phone', r.guestPhone],
             ['Requested', formatDate(r.createdAt)],
@@ -226,7 +227,7 @@ const RequestsClient: React.FC<RequestsClientProps> = ({ requests }) => {
                                     </div>
                                     <div>
                                         <div className="text-slate-600">Total</div>
-                                        <div className="font-medium">£{request.totalPrice}</div>
+                                        <div className="font-medium">{formatPounds(request.totalPrice)}</div>
                                     </div>
                                 </div>
 

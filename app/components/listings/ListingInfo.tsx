@@ -16,6 +16,14 @@ interface ListingInfoProps {
     roomCount: number,
     bathroomCount: number,
     minStay: number,
+    stayRules?: StayRules | null,
+}
+
+// Public part of the check-in details, set in listing settings
+export interface StayRules {
+    houseRules: string | null;
+    checkInTime: string | null;
+    checkOutTime: string | null;
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -27,6 +35,7 @@ const ListingInfo: React.FC<ListingInfoProps> = ({
     roomCount,
     bathroomCount,
     minStay,
+    stayRules,
 }) => {
     const facts = [
         { icon: IoPeopleOutline, label: `Up to ${plural(guestCount, 'guest')}` },
@@ -52,6 +61,21 @@ const ListingInfo: React.FC<ListingInfoProps> = ({
                     {description}
                 </p>
             </section>
+
+            {(stayRules?.houseRules || stayRules?.checkInTime || stayRules?.checkOutTime) && (
+                <section aria-labelledby="rules-heading">
+                    <h2 id="rules-heading" className="text-xl font-bold text-ink">House rules</h2>
+                    {(stayRules.checkInTime || stayRules.checkOutTime) && (
+                        <p className="mt-2 font-semibold text-ink">
+                            {[stayRules.checkInTime && `Check in after ${stayRules.checkInTime}`, stayRules.checkOutTime && `check out before ${stayRules.checkOutTime}`]
+                                .filter(Boolean).join(', ').replace(/^c/, 'C')}
+                        </p>
+                    )}
+                    {stayRules.houseRules && (
+                        <p className="mt-2 whitespace-pre-line leading-relaxed text-slate-700">{stayRules.houseRules}</p>
+                    )}
+                </section>
+            )}
 
             <section className="flex items-center gap-4 rounded-2xl border border-line p-5">
                 <Avatar large src={user?.image} name={user?.name} />

@@ -9,6 +9,7 @@ const FIELDS = {
     checkInTime: 20,
     checkOutTime: 20,
     arrivalInstructions: 5000,
+    houseRules: 5000,
     wifiName: 100,
     wifiPassword: 100,
 } as const;

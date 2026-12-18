@@ -8,6 +8,7 @@ import EmptyState from "@/app/components/EmptyState";
 import ListingClient from "./ListingClient";
 import getReservations from "@/app/actions/getReservations";
 import { isPubliclyVisible } from "@/app/libs/listingVisibility";
+import prisma from "@/app/libs/prismadb";
 
 interface IParams {
     listingId?: string;
@@ -75,12 +76,19 @@ const ListingPage = async ({ params }: { params: Promise<IParams> }) => {
     const reservations = (await getReservations({ listingId: listing.id }))
         .map(({ startDate, endDate }) => ({ startDate, endDate }));
 
+    // Only the public parts of the check-in details: never the address, Wi-Fi or arrival notes
+    const stayRules = await prisma.listingGuestInfo.findUnique({
+        where: { listingId: listing.id },
+        select: { houseRules: true, checkInTime: true, checkOutTime: true },
+    });
+
     return (
         <>
             <ListingClient
                 listing={listing}
                 reservations={reservations}
                 currentUser={currentUser}
+                stayRules={stayRules}
             />
         </>
     )

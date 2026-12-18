@@ -1,5 +1,6 @@
 'use client';
 
+import { formatPounds } from '@/app/libs/money';
 import Link from "next/link";
 
 import { SafeUser, SafeListing, SafeReservation } from "@/app/types";
@@ -105,7 +106,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
                 <p className="text-sm text-slate-600">{PROPERTY_AREA}</p>
                 {!(reservation && isSyncedReservation(reservation)) && (
                     <p className="mt-2 text-[0.95rem] text-ink">
-                        <span className="text-xl font-extrabold text-primary">£{price}</span>
+                        <span className="text-xl font-extrabold text-primary">{formatPounds(price)}</span>
                         {reservation ? ' total' : ' a night'}
                     </p>
                 )}

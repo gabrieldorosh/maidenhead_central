@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { parseMoney } from "@/app/libs/money";
 
 import prisma from "../../libs/prismadb";
 import { requireAdmin } from "@/app/libs/admin";
@@ -30,7 +31,7 @@ export async function POST(
         guestCount: parseInt(body.guestCount, 10),
         roomCount: parseInt(body.roomCount, 10),
         bathroomCount: parseInt(body.bathroomCount, 10),
-        price: parseInt(body.price, 10),
+        price: parseMoney(body.price) ?? NaN,
         minStay: parseInt(body.minStay ?? 2, 10),
     };
 

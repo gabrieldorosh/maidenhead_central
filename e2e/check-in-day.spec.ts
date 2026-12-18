@@ -57,6 +57,7 @@ test('the morning job sends the door code on check-in day, once', async ({ reque
     const checkIn = await emailTo(GUEST, 'check-in details');
     expect(checkIn.html).toContain('5937');
     expect(checkIn.html).toContain('1 Test Street, Maidenhead');
+    expect(checkIn.html).toContain('Quiet hours 23:00 to 07:00');
     await emailTo(HOST.email, 'Set the lockbox: Check-in Guest');
 
     const saved = await prisma.bookingRequest.findUniqueOrThrow({ where: { id: requestId } });

@@ -94,7 +94,9 @@ model Listing {
   guestCount Int
   locationValue String
   userId String @db.ObjectId
-  price Int
+  price Float // pounds, may include pence (e.g. 493.2)
+  includedGuests Int? // guests the nightly price covers; with extraGuestFee (#89)
+  extraGuestFee Float? // per extra guest, per night, in pounds
   icsUrl String?
   lastIcsSyncAt DateTime? // last successful sync
   lastIcsSyncSummary String? // e.g. "2 new, 1 changed, 0 removed" (#51)
@@ -144,6 +146,7 @@ model ListingGuestInfo {
   checkInTime String? // e.g. "15:00"
   checkOutTime String? // e.g. "10:00"
   arrivalInstructions String? // directions, parking, lockbox location, house notes
+  houseRules String? // shown on the listing page and in the check-in email
   wifiName String?
   wifiPassword String?
   updatedAt DateTime @updatedAt
@@ -157,7 +160,7 @@ model Reservation {
   listingId String @db.ObjectId
   startDate DateTime
   endDate DateTime
-  totalPrice Int
+  totalPrice Float
   createdAt DateTime @default(now())
   // "website", "ical", "manual" (booked directly, entered by an admin) or
   // "blocked" (dates closed by an admin). Missing on reservations made before
@@ -197,8 +200,8 @@ model BookingRequest {
   startDate DateTime
   endDate DateTime
   nights Int
-  totalPrice Int // calculated on the server, never taken from the client; after the discount
-  discountAmount Int? // direct booking discount included in totalPrice (#52)
+  totalPrice Float // calculated on the server, never taken from the client; after the discount
+  discountAmount Float? // direct booking discount included in totalPrice (#52)
   message String?
   // Guest ticked to accept the booking terms and house rules (#80)
   termsAcceptedAt DateTime?

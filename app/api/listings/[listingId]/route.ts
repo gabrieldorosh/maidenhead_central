@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { requireAdmin } from "@/app/libs/admin";
 import prisma from "@/app/libs/prismadb";
+import { parseMoney } from "@/app/libs/money";
 
 interface IParams {
     listingId?: string;
@@ -31,7 +32,6 @@ export async function PATCH(
         ["guestCount", "Maximum guests"],
         ["roomCount", "Bedrooms"],
         ["bathroomCount", "Bathrooms"],
-        ["price", "Price per night"],
         ["minStay", "Minimum stay"],
     ];
     for (const [key, label] of counts) {
@@ -42,6 +42,36 @@ export async function PATCH(
         }
         data[key] = value;
     }
+    // Prices may have pence, e.g. 493.20
+    if (body.price !== undefined) {
+        const price = parseMoney(body.price);
+        if (price === null || price < 1) {
+            return NextResponse.json({ error: "Price per night must be £1 or more, with up to 2 decimal places" }, { status: 400 });
+        }
+        data.price = price;
+    }
+
+    // Extra guest pricing (#89): both optional; empty clears them
+    const isEmpty = (value: unknown) => value === null || value === "";
+    if (body.includedGuests !== undefined) {
+        const value = isEmpty(body.includedGuests) ? null : Number(body.includedGuests);
+        if (value !== null && (!Number.isInteger(value) || value < 1)) {
+            return NextResponse.json({ error: "Guests included must be 1 or more, or empty" }, { status: 400 });
+        }
+        data.includedGuests = value;
+    }
+    if (body.extraGuestFee !== undefined) {
+        if (isEmpty(body.extraGuestFee)) {
+            data.extraGuestFee = null;
+        } else {
+            const value = parseMoney(body.extraGuestFee);
+            if (value === null) {
+                return NextResponse.json({ error: "Extra guest fee must be an amount like 30 or 30.50, or empty" }, { status: 400 });
+            }
+            data.extraGuestFee = value || null; // 0 means no fee
+        }
+    }
+
     for (const key of ["category", "locationValue", "title", "description"]) {
         if (body[key] === undefined) continue;
         if (typeof body[key] !== "string" || !body[key].trim()) {

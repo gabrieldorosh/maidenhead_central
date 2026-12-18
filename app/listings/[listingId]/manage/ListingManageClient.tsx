@@ -63,6 +63,8 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
             price: listing.price,
             minStay: listing.minStay || 2,
             badge: listing.badge ?? '',
+            includedGuests: listing.includedGuests ?? '',
+            extraGuestFee: listing.extraGuestFee ?? '',
             title: listing.title,
             description: listing.description
         }
@@ -81,6 +83,8 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                 price: data.price,
                 minStay: data.minStay,
                 badge: data.badge,
+                includedGuests: data.includedGuests === '' ? null : Number(data.includedGuests),
+                extraGuestFee: data.extraGuestFee === '' ? null : data.extraGuestFee,
                 title: data.title,
                 description: data.description
             });
@@ -157,6 +161,22 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                                 rules={atLeast(1, 'At least 1 bedroom')} register={register} errors={errors} disabled={isLoading} />
                             <Input id="bathroomCount" label="Bathrooms" type="number" required requiredMessage="Enter the number of bathrooms"
                                 rules={atLeast(1, 'At least 1 bathroom')} register={register} errors={errors} disabled={isLoading} />
+                        </div>
+                        <div className="mt-4 rounded-xl border border-line p-4">
+                            <h3 className="font-bold text-ink">Extra guests</h3>
+                            <p className="mt-1 text-sm text-slate-600">
+                                Optional. Charge more per night for bigger groups, like Airbnb&apos;s extra guest fee. Leave both empty to keep one price.
+                            </p>
+                            <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                                <Input id="includedGuests" label="Guests included in the price" type="number"
+                                    hint="e.g. 6: the nightly price covers up to 6 guests"
+                                    rules={{ validate: (v) => v === '' || (Number.isInteger(Number(v)) && Number(v) >= 1) || 'Enter 1 or more, or leave empty' }}
+                                    register={register} errors={errors} disabled={isLoading} />
+                                <Input id="extraGuestFee" label="Extra guest fee per night" type="number" formatPrice
+                                    hint="e.g. 30: each guest over the number above adds £30 a night"
+                                    rules={{ validate: (v) => v === '' || (/^\d+(\.\d{1,2})?$/.test(String(v))) || 'Enter an amount like 30 or 30.50, or leave empty' }}
+                                    register={register} errors={errors} disabled={isLoading} />
+                            </div>
                         </div>
                         <div className="mt-4 max-w-md">
                             <Input id="badge" label="Badge" hint='A short label on the photo, like "Most popular" or "New". Leave empty for none.'

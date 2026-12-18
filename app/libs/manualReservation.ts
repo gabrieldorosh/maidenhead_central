@@ -1,3 +1,4 @@
+import { parseMoney } from './money';
 // Manual bookings (#49) and blocked dates (#46), added by an admin from the
 // listing settings page. Pure validation, so it can be tested without a database.
 import { toStayDate } from './bookingRules';
@@ -67,9 +68,9 @@ export function validateManualEntry(input: Record<string, unknown>, now = new Da
     if (!guestName) {
         return { ok: false, error: "Enter the guest's name" };
     }
-    const rawPrice = input.totalPrice === '' || input.totalPrice == null ? 0 : Number(input.totalPrice);
-    if (!Number.isInteger(rawPrice) || rawPrice < 0 || rawPrice > MAX_PRICE_GBP) {
-        return { ok: false, error: 'Enter the total price in whole pounds, or leave it empty' };
+    const rawPrice = input.totalPrice === '' || input.totalPrice == null ? 0 : parseMoney(input.totalPrice);
+    if (rawPrice === null || rawPrice < 0 || rawPrice > MAX_PRICE_GBP) {
+        return { ok: false, error: 'Enter the total price, like 450 or 450.50, or leave it empty' };
     }
 
     return {

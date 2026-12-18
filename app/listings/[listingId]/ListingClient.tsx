@@ -1,12 +1,12 @@
 'use client';
 
-import { quoteStay } from '@/app/libs/pricing';
+import { extraGuestNote, quoteStay } from '@/app/libs/pricing';
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { PublicUser, SafeListing, BookedDates, SafeUser } from "@/app/types";
 import Container from "@/app/components/Container";
 import ListingHead from "@/app/components/listings/ListingHead";
-import ListingInfo from "@/app/components/listings/ListingInfo";
+import ListingInfo, { StayRules } from "@/app/components/listings/ListingInfo";
 import useBookingRequestModal from "@/app/hooks/useBookingRequestModal";
 import { differenceInCalendarDays, eachDayOfInterval } from "date-fns";
 import { toCalendarDay } from "@/app/libs/stayDates";
@@ -27,12 +27,14 @@ interface ListingClientProps {
         user: PublicUser;
     };
     currentUser?: SafeUser | null;
+    stayRules?: StayRules | null;
 }
 
 const ListingClient: React.FC<ListingClientProps> = ({
     reservations = [],
     listing,
     currentUser,
+    stayRules,
 }) => {
 
     const bookingRequestModal = useBookingRequestModal();
@@ -98,6 +100,7 @@ const ListingClient: React.FC<ListingClientProps> = ({
                             roomCount={listing.roomCount}
                             guestCount={listing.guestCount}
                             bathroomCount={listing.bathroomCount}
+                            stayRules={stayRules}
                         />
                         <div className="
                                 order-first
@@ -112,6 +115,7 @@ const ListingClient: React.FC<ListingClientProps> = ({
                             <ListingReservation
                                 price={listing.price}
                                 totalPrice={totalPrice}
+                                extraGuestNote={extraGuestNote(listing)}
                                 onChangeDate={(value) => setDateRange(value)}
                                 dateRange={dateRange}
                                 onSubmit={onCreateReservation}
@@ -131,10 +135,11 @@ const ListingClient: React.FC<ListingClientProps> = ({
                     title: listing.title,
                     price: listing.price,
                     guestCount: listing.guestCount,
-                    minStay: listing.minStay
+                    minStay: listing.minStay,
+                    includedGuests: listing.includedGuests,
+                    extraGuestFee: listing.extraGuestFee,
                 }}
                 dateRange={dateRange}
-                totalPrice={totalPrice}
             />
         </Container>
     )

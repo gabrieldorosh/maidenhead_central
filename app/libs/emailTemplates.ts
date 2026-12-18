@@ -1,3 +1,4 @@
+import { formatPounds } from './money';
 import { escapeHtml } from './bookingRules';
 
 interface BookingRequestEmailProps {
@@ -147,8 +148,8 @@ export function createBookingRequestEmail({
                                                     <td style="text-align: center;">
                                                         ${booking.meetsMinStay ? `
                                                         <div style="font-size: 12px; color: #ffffff; margin-bottom: 2px; font-weight: 500; opacity: 0.9;">Total payout</div>
-                                                        <div style="font-size: 28px; font-weight: 700; color: #ffffff; letter-spacing: -0.01em;">£${booking.totalPrice}</div>
-                                                        ${booking.discountAmount && booking.discountAmount > 0 ? `<div style="font-size: 12px; color: #ffffff; margin-top: 4px; opacity: 0.9;">After the £${booking.discountAmount} direct booking discount</div>` : ''}
+                                                        <div style="font-size: 28px; font-weight: 700; color: #ffffff; letter-spacing: -0.01em;">${formatPounds(booking.totalPrice)}</div>
+                                                        ${booking.discountAmount && booking.discountAmount > 0 ? `<div style="font-size: 12px; color: #ffffff; margin-top: 4px; opacity: 0.9;">After the ${formatPounds(booking.discountAmount)} direct booking discount</div>` : ''}
                                                         ` : `
                                                         <div style="font-size: 12px; color: #ffffff; margin-bottom: 2px; font-weight: 500; opacity: 0.9;">Pricing</div>
                                                         <div style="font-size: 20px; font-weight: 700; color: #ffffff; letter-spacing: -0.01em;">Special rates apply</div>
@@ -503,7 +504,7 @@ export function createBookingDecisionEmail({
             ${status === 'CANCELLED' && paidAmount ? `
             <tr>
                 <td style="padding: 0 40px 24px;">
-                    <div style="padding: 16px 20px; border: 1px solid #e3e8f1; border-radius: 12px; font-size: 15px; color: #2b3550;"><strong>About your payment:</strong> you paid £${paidAmount} for this booking. The host will contact you about your refund. Reply to this email if you have any questions.</div>
+                    <div style="padding: 16px 20px; border: 1px solid #e3e8f1; border-radius: 12px; font-size: 15px; color: #2b3550;"><strong>About your payment:</strong> you paid ${formatPounds(paidAmount)} for this booking. The host will contact you about your refund. Reply to this email if you have any questions.</div>
                 </td>
             </tr>` : ''}
             <tr>
@@ -516,8 +517,8 @@ export function createBookingDecisionEmail({
                         ${row('Check-out', escapeHtml(checkOutDate))}
                         ${row('Nights', String(nights))}
                         ${row('Guests', String(guestCount))}
-                        ${discountAmount && discountAmount > 0 ? row('Direct booking discount', `−£${discountAmount}`) : ''}
-                        ${row('Total', `£${totalPrice}`)}
+                        ${discountAmount && discountAmount > 0 ? row('Direct booking discount', `−${formatPounds(discountAmount)}`) : ''}
+                        ${row('Total', `${formatPounds(totalPrice)}`)}
                     </table>
                     </div>
                 </td>
@@ -549,13 +550,13 @@ function paymentBlock(
                         ${bank ? `
                         <p style="margin: 0 0 12px 0; font-size: 15px; color: #2b3550;">Please pay by bank transfer and use the reference below so we can match your payment. Your booking is confirmed once payment arrives.</p>
                         <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                            ${detailRow('Amount', `£${totalPrice}`)}
+                            ${detailRow('Amount', `${formatPounds(totalPrice)}`)}
                             ${detailRow('Reference', escapeHtml(payment.reference))}
                             ${detailRow('Account name', escapeHtml(bank.accountName))}
                             ${detailRow('Sort code', escapeHtml(bank.sortCode))}
                             ${detailRow('Account number', escapeHtml(bank.accountNumber))}
                         </table>` : `
-                        <p style="margin: 0; font-size: 15px; color: #2b3550;">The host will send you bank details shortly. Please use the reference <strong>${escapeHtml(payment.reference)}</strong> when you pay £${totalPrice}.</p>`}
+                        <p style="margin: 0; font-size: 15px; color: #2b3550;">The host will send you bank details shortly. Please use the reference <strong>${escapeHtml(payment.reference)}</strong> when you pay ${formatPounds(totalPrice)}.</p>`}
                         ${payment.dueBy ? `<p style="margin: 12px 0 0 0; font-size: 15px; color: #b45309;"><strong>Please pay by ${escapeHtml(payment.dueBy)}.</strong> If payment hasn't arrived by then, the booking will be cancelled and the dates released.</p>` : ''}
                     </div>
                 </td>
@@ -574,6 +575,7 @@ interface CheckInEmailProps {
     checkInTime?: string | null;
     checkOutTime?: string | null;
     arrivalInstructions?: string | null;
+    houseRules?: string | null;
     wifiName?: string | null;
     wifiPassword?: string | null;
   } | null;
@@ -639,6 +641,13 @@ export function createCheckInEmail({
                 <td style="padding: 0 40px 24px;">
                     <h2 style="margin: 0 0 8px 0; font-size: 18px;">Getting there and arriving</h2>
                     <div style="font-size: 15px; color: #2b3550; white-space: pre-line;">${escapeHtml(info.arrivalInstructions)}</div>
+                </td>
+            </tr>` : ''}
+            ${info?.houseRules ? `
+            <tr>
+                <td style="padding: 0 40px 24px;">
+                    <h2 style="margin: 0 0 8px 0; font-size: 18px;">House rules</h2>
+                    <div style="font-size: 15px; color: #2b3550; white-space: pre-line;">${escapeHtml(info.houseRules)}</div>
                 </td>
             </tr>` : ''}
             <tr>
@@ -763,7 +772,7 @@ export function createPaymentReceiptEmail({
   paidOn,
 }: PaymentReceiptEmailProps): string {
   const rows = [
-    detailRow('Amount received', `£${amount}`),
+    detailRow('Amount received', `${formatPounds(amount)}`),
     detailRow('Received on', escapeHtml(paidOn)),
     reference ? detailRow('Booking reference', escapeHtml(reference)) : '',
     detailRow('Property', escapeHtml(listingTitle)),

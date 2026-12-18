@@ -76,8 +76,11 @@ test.describe('host management journey', () => {
 
         // Change the price
         const price = page.getByRole('spinbutton', { name: 'Price per night' });
-        await price.fill('175');
+        await price.fill('175.50');
         await page.getByRole('textbox', { name: /^Badge/ }).fill('Most popular');
+        // Extra guest pricing (#89): £20 a night per guest over 2
+        await page.getByRole('spinbutton', { name: /Guests included/ }).fill('2');
+        await page.getByRole('spinbutton', { name: /Extra guest fee/ }).fill('20');
 
         // Leaving with unsaved changes asks first; cancelling stays on the page
         let warning = '';
@@ -85,7 +88,7 @@ test.describe('host management journey', () => {
         await page.getByRole('link', { name: /All listings/ }).click();
         await expect.poll(() => warning).toContain('unsaved changes');
         await expect(page).toHaveURL(/\/manage/);
-        await expect(price).toHaveValue('175');
+        await expect(price).toHaveValue('175.50');
 
         await page.getByRole('button', { name: 'Save Changes' }).click();
         await expect(page.getByText('Listing updated successfully')).toBeVisible();
@@ -101,7 +104,7 @@ test.describe('host management journey', () => {
         await expect(page.getByText('Listing is now published')).toBeVisible();
         await page.goto('/');
         await expect(listingCards(page)).toHaveCount(1);
-        await expect(page.getByText(/£\s*175/)).toBeVisible();
+        await expect(page.getByText('£175.50').first()).toBeVisible();
         await expect(page.getByText('Most popular').first()).toBeVisible();
     });
 
@@ -167,6 +170,7 @@ test.describe('host management journey', () => {
         // Guests can't pick those nights, and the public page doesn't leak the name or note
         await page.goto('/');
         await listingCards(page).getByRole('link').click();
+        await expect(page.getByText('Price for up to 2 guests, then £20 a night per extra guest')).toBeVisible();
         const html = await page.content();
         expect(html).not.toContain('Phone Guest');
         expect(html).not.toContain('Boiler service');

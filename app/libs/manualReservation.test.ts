@@ -49,7 +49,8 @@ describe('validateManualEntry', () => {
         expect(error({ kind: 'blocked', startDate: '2027-02-01', endDate: '2028-03-01' })).toMatch(/year or less/);
         expect(error({ kind: 'blocked', startDate: '2031-02-01', endDate: '2031-02-02' })).toMatch(/three years/);
         expect(error({ kind: 'manual', startDate: '2027-02-01', endDate: '2027-02-02', guestName: ' ' })).toMatch(/guest's name/);
-        expect(error({ kind: 'manual', startDate: '2027-02-01', endDate: '2027-02-02', guestName: 'A', totalPrice: '12.50' })).toMatch(/whole pounds/);
-        expect(error({ kind: 'manual', startDate: '2027-02-01', endDate: '2027-02-02', guestName: 'A', totalPrice: -1 })).toMatch(/whole pounds/);
+        expect(ok({ kind: 'manual', startDate: '2027-02-01', endDate: '2027-02-02', guestName: 'A', totalPrice: '12.50' }).totalPrice).toBe(12.5);
+        expect(error({ kind: 'manual', startDate: '2027-02-01', endDate: '2027-02-02', guestName: 'A', totalPrice: '12.505' })).toMatch(/like 450/);
+        expect(error({ kind: 'manual', startDate: '2027-02-01', endDate: '2027-02-02', guestName: 'A', totalPrice: -1 })).toMatch(/like 450/);
     });
 });

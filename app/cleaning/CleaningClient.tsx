@@ -1,5 +1,6 @@
 'use client';
 
+import { formatPounds } from '@/app/libs/money';
 import { format } from 'date-fns';
 
 import Container from '../components/Container';
@@ -32,12 +33,12 @@ const CleaningClient: React.FC<CleaningClientProps> = ({ turnovers, listingTitle
                     </div>
                     <div className="rounded-2xl bg-band p-4">
                         <p className="text-sm text-slate-600">Pay per clean</p>
-                        <p className="text-2xl font-extrabold text-ink">£{fee.amount}</p>
+                        <p className="text-2xl font-extrabold text-ink">{formatPounds(fee.amount)}</p>
                         {fee.isPlaceholder && <p className="text-sm text-amber-800">Placeholder, to be confirmed</p>}
                     </div>
                     <div className="rounded-2xl bg-band p-4">
                         <p className="text-sm text-slate-600">Estimated total</p>
-                        <p className="text-2xl font-extrabold text-primary">£{total}</p>
+                        <p className="text-2xl font-extrabold text-primary">{formatPounds(total)}</p>
                     </div>
                 </div>
 

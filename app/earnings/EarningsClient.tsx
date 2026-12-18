@@ -1,5 +1,6 @@
 'use client';
 
+import { formatPounds } from '@/app/libs/money';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { IoChevronBack, IoChevronForward } from 'react-icons/io5';
@@ -17,8 +18,7 @@ interface EarningsClientProps {
     serviceFeeRate: number;
 }
 
-const pounds = (value: number) =>
-    `£${value.toLocaleString('en-GB', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+const pounds = formatPounds;
 const percent = (value: number) => `${Math.round(value * 100)}%`;
 const monthName = (month: number) =>
     new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2000, month, 1)));

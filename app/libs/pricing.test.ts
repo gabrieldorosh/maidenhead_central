@@ -1,16 +1,21 @@
 import { describe, expect, it } from 'vitest';
 
-import { DIRECT_BOOKING_DISCOUNT_PERCENT, quoteStay } from './pricing';
+import { DIRECT_BOOKING_DISCOUNT_PERCENT, extraGuestNote, nightlyPriceFor, quoteStay } from './pricing';
 
 describe('quoteStay', () => {
     it('takes 5% off for booking direct', () => {
         expect(DIRECT_BOOKING_DISCOUNT_PERCENT).toBe(5);
-        expect(quoteStay(3, 150)).toEqual({ nights: 3, nightlyPrice: 150, subtotal: 450, discount: 23, total: 427 });
+        expect(quoteStay(3, 150)).toEqual({ nights: 3, nightlyPrice: 150, subtotal: 450, discount: 22.5, total: 427.5 });
     });
 
-    it('rounds the discount to whole pounds', () => {
-        expect(quoteStay(2, 175).discount).toBe(18); // 17.50 rounds up
-        expect(quoteStay(1, 109).discount).toBe(5); // 5.45
+    it('rounds to the penny', () => {
+        expect(quoteStay(1, 109.99).discount).toBe(5.5); // 5.4995
+        expect(quoteStay(3, 0.1).subtotal).toBe(0.3); // not 0.30000000000000004
+    });
+
+    it('matches the Airbnb example with pence', () => {
+        // Edith Road: 5 × £493.20 = £2,466, less 5% (£123.30) = £2,342.70
+        expect(quoteStay(5, 493.2)).toMatchObject({ subtotal: 2466, discount: 123.3, total: 2342.7 });
     });
 
     it('can be switched off', () => {
@@ -19,5 +24,36 @@ describe('quoteStay', () => {
 
     it('never goes negative for no nights', () => {
         expect(quoteStay(0, 150)).toMatchObject({ subtotal: 0, discount: 0, total: 0 });
+    });
+});
+
+describe('nightlyPriceFor', () => {
+    // Edith Road on Airbnb: £493.20 up to 6 guests, +£30 per guest per night
+    const edith = { price: 493.2, includedGuests: 6, extraGuestFee: 30 };
+
+    it('charges the base price up to the included guests', () => {
+        expect(nightlyPriceFor(edith, 1).nightlyPrice).toBe(493.2);
+        expect(nightlyPriceFor(edith, 6)).toEqual({ nightlyPrice: 493.2, extraGuests: 0, extraGuestFee: 30 });
+    });
+
+    it('adds the fee for each extra guest', () => {
+        expect(nightlyPriceFor(edith, 7)).toEqual({ nightlyPrice: 523.2, extraGuests: 1, extraGuestFee: 30 });
+        expect(nightlyPriceFor(edith, 16).nightlyPrice).toBe(793.2);
+    });
+
+    it('is flat without both settings', () => {
+        expect(nightlyPriceFor({ price: 150 }, 8).nightlyPrice).toBe(150);
+        expect(nightlyPriceFor({ price: 150, includedGuests: 4, extraGuestFee: null }, 8).nightlyPrice).toBe(150);
+        expect(nightlyPriceFor({ price: 150, includedGuests: null, extraGuestFee: 20 }, 8).nightlyPrice).toBe(150);
+    });
+
+    it('feeds the stay quote, discount included', () => {
+        const q = quoteStay(5, nightlyPriceFor(edith, 7).nightlyPrice);
+        expect(q).toMatchObject({ subtotal: 2616, discount: 130.8, total: 2485.2 }); // Airbnb's 7-guest nightly rate
+    });
+
+    it('describes the rule for guests', () => {
+        expect(extraGuestNote(edith)).toBe('Price for up to 6 guests, then £30 a night per extra guest');
+        expect(extraGuestNote({ price: 150 })).toBeNull();
     });
 });

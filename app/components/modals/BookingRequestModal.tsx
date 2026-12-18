@@ -1,6 +1,7 @@
 'use client';
 
-import { DIRECT_BOOKING_DISCOUNT_PERCENT, quoteStay } from '@/app/libs/pricing';
+import { formatPounds } from '@/app/libs/money';
+import { DIRECT_BOOKING_DISCOUNT_PERCENT, nightlyPriceFor, quoteStay } from '@/app/libs/pricing';
 import { useState, useCallback } from 'react';
 import { FieldValues, SubmitHandler, useForm } from 'react-hook-form';
 import { toast } from 'react-hot-toast';
@@ -23,9 +24,10 @@ interface BookingRequestModalProps {
         price: number;
         guestCount: number;
         minStay?: number;
+        includedGuests?: number | null;
+        extraGuestFee?: number | null;
     };
     dateRange: Range;
-    totalPrice: number;
 }
 
 const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
@@ -33,7 +35,6 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
     onClose,
     listing,
     dateRange,
-    totalPrice
 }) => {
     const [isLoading, setIsLoading] = useState(false);
     const [guestCount, setGuestCount] = useState(2);
@@ -106,7 +107,10 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
     const nights = dateRange.startDate && dateRange.endDate
         ? differenceInCalendarDays(dateRange.endDate, dateRange.startDate)
         : 0;
-    const quote = quoteStay(nights, listing.price);
+    // The price can depend on the party size (#89); the server works it out again
+    const nightly = nightlyPriceFor(listing, guestCount);
+    const quote = quoteStay(nights, nightly.nightlyPrice);
+    const totalPrice = quote.total;
 
     const summary = (
         <dl className="rounded-2xl border border-line bg-band p-4 text-sm">
@@ -125,18 +129,23 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
             {quote.discount > 0 && (
                 <>
                     <div className="mt-2 flex justify-between border-t border-line pt-3">
-                        <dt className="text-neutral-600">{nights} × £{listing.price}</dt>
-                        <dd className="font-semibold text-ink">£{quote.subtotal}</dd>
+                        <dt className="text-neutral-600">{nights} × {formatPounds(nightly.nightlyPrice)}</dt>
+                        <dd className="font-semibold text-ink">{formatPounds(quote.subtotal)}</dd>
                     </div>
+                    {nightly.extraGuests > 0 && (
+                        <p className="pb-1 text-xs text-neutral-600" data-testid="extra-guest-line">
+                            Includes {formatPounds(nightly.extraGuestFee)} a night for each of {nightly.extraGuests} extra guest{nightly.extraGuests === 1 ? '' : 's'}
+                        </p>
+                    )}
                     <div className="flex justify-between py-1">
                         <dt className="text-neutral-600">{DIRECT_BOOKING_DISCOUNT_PERCENT}% direct booking discount</dt>
-                        <dd className="font-semibold text-emerald-700">−£{quote.discount}</dd>
+                        <dd className="font-semibold text-emerald-700">−{formatPounds(quote.discount)}</dd>
                     </div>
                 </>
             )}
             <div className="mt-2 flex justify-between border-t border-line pt-3 text-base">
                 <dt className="font-bold text-ink">Total</dt>
-                <dd className="font-extrabold text-ink">£{totalPrice}</dd>
+                <dd className="font-extrabold text-ink">{formatPounds(totalPrice)}</dd>
             </div>
         </dl>
     );

@@ -70,6 +70,7 @@ export async function resetAndSeed(databaseUrl: string) {
                 address: '1 Test Street, Maidenhead',
                 checkInTime: '15:00',
                 checkOutTime: '10:00',
+                houseRules: 'No pets\nQuiet hours 23:00 to 07:00',
                 wifiName: 'TestWiFi',
                 wifiPassword: 'test-wifi-pass',
             },

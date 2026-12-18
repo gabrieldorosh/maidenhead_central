@@ -1,5 +1,6 @@
 'use client';
 
+import { formatPounds } from '@/app/libs/money';
 import { Range } from 'react-date-range';
 import Calendar from '../inputs/Calendar';
 import Button from '../Button';
@@ -15,6 +16,7 @@ interface ListingReservationProps {
     disabled?: boolean;
     disabledDates: Date[];
     minStay?: number;
+    extraGuestNote?: string | null; // e.g. "Price for up to 6 guests, then £30 a night per extra guest"
 }
 
 const ListingReservation: React.FC<ListingReservationProps> = ({
@@ -26,6 +28,7 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
     disabled,
     disabledDates,
     minStay = 2, // default minimum stay
+    extraGuestNote,
 }) => {
     const selectedNights = dateRange.startDate && dateRange.endDate 
         ? differenceInCalendarDays(dateRange.endDate, dateRange.startDate)
@@ -38,10 +41,11 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
     return (
         <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-[0_24px_48px_-36px_rgba(0,40,110,0.5)]">
             <div className="flex items-baseline gap-1.5 px-5 pb-3 pt-5">
-                <span className="text-3xl font-extrabold text-ink">£{price}</span>
+                <span className="text-3xl font-extrabold text-ink">{formatPounds(price)}</span>
                 <span className="text-slate-600">a night</span>
                 <span className="ml-auto text-sm text-slate-600">{minStay} night minimum</span>
             </div>
+            {extraGuestNote && <p className="-mt-1 px-5 pb-3 text-sm text-slate-600">{extraGuestNote}</p>}
             <div className="border-y border-line">
                 <Calendar
                     value={dateRange}
@@ -74,19 +78,19 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
                     <dl className="w-full rounded-xl bg-band px-4 py-3 text-sm">
                         <div className="flex justify-between py-0.5">
                             <dt className="text-slate-700">
-                                {selectedNights} night{selectedNights === 1 ? '' : 's'} × £{price}
+                                {selectedNights} night{selectedNights === 1 ? '' : 's'} × {formatPounds(price)}
                             </dt>
-                            <dd className="text-slate-700">£{quote.subtotal}</dd>
+                            <dd className="text-slate-700">{formatPounds(quote.subtotal)}</dd>
                         </div>
                         {quote.discount > 0 && (
                             <div className="flex justify-between py-0.5">
                                 <dt className="text-slate-700">{DIRECT_BOOKING_DISCOUNT_PERCENT}% direct booking discount</dt>
-                                <dd className="font-semibold text-emerald-700">−£{quote.discount}</dd>
+                                <dd className="font-semibold text-emerald-700">−{formatPounds(quote.discount)}</dd>
                             </div>
                         )}
                         <div className="mt-1 flex items-baseline justify-between border-t border-line pt-2">
-                            <dt className="font-bold text-ink">Total</dt>
-                            <dd className="text-xl font-extrabold text-ink" data-testid="stay-total">£{totalPrice}</dd>
+                            <dt className="font-bold text-ink">{extraGuestNote ? 'Total, before extra guests' : 'Total'}</dt>
+                            <dd className="text-xl font-extrabold text-ink" data-testid="stay-total">{formatPounds(totalPrice)}</dd>
                         </div>
                     </dl>
                 )}

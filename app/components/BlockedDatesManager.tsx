@@ -1,5 +1,6 @@
 'use client';
 
+import { formatPounds } from '@/app/libs/money';
 import axios from 'axios';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-hot-toast';
@@ -139,7 +140,7 @@ const BlockedDatesManager: React.FC<BlockedDatesManagerProps> = ({ listingId }) 
                         </label>
                         <label className="block text-sm">
                             <span className="mb-1.5 block font-semibold text-ink">Total price (£, optional)</span>
-                            <input type="number" inputMode="numeric" min={0} step={1} value={form.totalPrice} onChange={update('totalPrice')} disabled={disabled} className={inputClass} />
+                            <input type="number" inputMode="decimal" min={0} step="0.01" value={form.totalPrice} onChange={update('totalPrice')} disabled={disabled} className={inputClass} />
                         </label>
                     </div>
                 )}
@@ -173,7 +174,7 @@ const BlockedDatesManager: React.FC<BlockedDatesManagerProps> = ({ listingId }) 
                                             {entry.source === 'blocked' ? 'Blocked' : entry.guestName}
                                             <span className="font-normal text-slate-600"> · {nights} night{nights === 1 ? '' : 's'}</span>
                                             {entry.source === 'manual' && entry.totalPrice > 0 && (
-                                                <span className="font-normal text-slate-600"> · £{entry.totalPrice}</span>
+                                                <span className="font-normal text-slate-600"> · {formatPounds(entry.totalPrice)}</span>
                                             )}
                                         </p>
                                         <p className="text-sm text-slate-700">{label}</p>

@@ -11,6 +11,7 @@ type Info = {
     checkInTime: string;
     checkOutTime: string;
     arrivalInstructions: string;
+    houseRules: string;
     wifiName: string;
     wifiPassword: string;
 };
@@ -20,6 +21,7 @@ const empty: Info = {
     checkInTime: '',
     checkOutTime: '',
     arrivalInstructions: '',
+    houseRules: '',
     wifiName: '',
     wifiPassword: '',
 };
@@ -113,6 +115,19 @@ const GuestInfoManager: React.FC<GuestInfoManagerProps> = ({ listingId }) => {
                     value={info.arrivalInstructions}
                     onChange={update('arrivalInstructions')}
                     placeholder="Parking, where the lockbox is, how to get in, house notes"
+                    disabled={disabled}
+                    className={inputClass}
+                />
+            </label>
+
+            <label className="block text-sm">
+                <span className="mb-1.5 block font-semibold text-ink">House rules</span>
+                <span className="mb-1.5 block text-slate-600">Shown on the listing page and in the check-in email. One rule per line.</span>
+                <textarea
+                    rows={6}
+                    value={info.houseRules}
+                    onChange={update('houseRules')}
+                    placeholder={'No pets\nNo smoking, including vaping\nQuiet hours 23:00 to 07:00'}
                     disabled={disabled}
                     className={inputClass}
                 />

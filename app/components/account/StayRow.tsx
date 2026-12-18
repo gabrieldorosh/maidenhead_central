@@ -1,5 +1,6 @@
 'use client';
 
+import { formatPounds } from '@/app/libs/money';
 import Image from "next/image";
 import Link from "next/link";
 import { differenceInCalendarDays, format } from "date-fns";
@@ -59,7 +60,7 @@ const StayRow: React.FC<StayRowProps> = ({ reservation, showSource, actions }) =
                 <p className="text-sm text-slate-600">
                     {nights} night{nights === 1 ? '' : 's'}
                     {showSource && reservation.guestName && <> · {reservation.guestName}</>}
-                    {!synced && kind !== 'blocked' && reservation.totalPrice > 0 && <> · <span className="font-semibold text-ink">£{reservation.totalPrice}</span> total</>}
+                    {!synced && kind !== 'blocked' && reservation.totalPrice > 0 && <> · <span className="font-semibold text-ink">{formatPounds(reservation.totalPrice)}</span> total</>}
                 </p>
                 {showSource && reservation.note && <p className="text-sm text-slate-600">{reservation.note}</p>}
             </div>
