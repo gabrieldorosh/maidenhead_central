@@ -27,6 +27,8 @@ export default function GlobalError({ error, reset }: { error: Error; reset: () 
                         </p>
                         <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
                             <button type="button" onClick={reset} style={{ ...button, border: 0, background: "#0047ab", color: "#fff" }}>Try again</button>
+                            {/* A full page load is deliberate: the app shell has crashed. */}
+                            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
                             <a href="/" style={{ ...button, border: "1px solid #e3e8f1", color: "#0d1b3a" }}>Return home</a>
                         </div>
                     </div>
