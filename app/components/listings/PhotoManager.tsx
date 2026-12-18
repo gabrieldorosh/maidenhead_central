@@ -6,6 +6,9 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-hot-toast";
 import { CldUploadWidget, CloudinaryUploadWidgetResults } from "next-cloudinary";
+
+// The upload widget throws without a Cloudinary cloud name (e.g. in tests).
+const UPLOADS_CONFIGURED = Boolean(process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME);
 import { TbPhotoPlus } from "react-icons/tb";
 
 interface PhotoManagerProps {
@@ -75,6 +78,9 @@ const PhotoManager: React.FC<PhotoManagerProps> = ({ listingId, imageSrc, images
                         The first photo is the cover. Add 5 to 10 bright, wide photos: living room, kitchen, each bedroom, bathroom and outside.
                     </p>
                 </div>
+                {!UPLOADS_CONFIGURED ? (
+                    <p className="text-sm text-slate-600">Photo uploads aren&apos;t set up on this site yet.</p>
+                ) : (
                 <CldUploadWidget onSuccess={onUpload} onClose={onClose} options={{ multiple: true, maxFiles: 20, sources: ['local', 'camera'] }}>
                     {({ open }) => (
                         <button
@@ -88,6 +94,7 @@ const PhotoManager: React.FC<PhotoManagerProps> = ({ listingId, imageSrc, images
                         </button>
                     )}
                 </CldUploadWidget>
+                )}
             </div>
 
             <ul className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
