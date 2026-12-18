@@ -250,7 +250,10 @@ test.describe('host management journey', () => {
         await page.goto('/?guestCount=4');
         await expect(listingCards(page).first()).toContainText('£215.50 / night for 4 guests');
         // The host's offer shows on the card
-        await expect(listingCards(page).first()).toContainText('Test offer: 10% off, stays of 2+ nights');
+        const card = listingCards(page).first();
+        await expect(card).toContainText('10% off');
+        await expect(card).toContainText('Test offer');
+        await expect(card).toContainText('2+ nights');
     });
 
     test('non-admins cannot manage listings', async ({ page, request }) => {

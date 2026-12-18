@@ -14,7 +14,7 @@ import Image from "next/image";
 import FavouriteButton from "../FavouriteButton";
 import Button from "../Button";
 import { isSyncedReservation } from "@/app/libs/reservationSource";
-import { currentOffers, describeDiscount } from "@/app/libs/discounts";
+import { currentOffers, discountConditions, discountHeadline, featuredOffer } from "@/app/libs/discounts";
 
 interface ListingCardProps {
     data: SafeListing;
@@ -52,6 +52,8 @@ const ListingCard: React.FC<ListingCardProps> = ({
     const nightly = nightlyPriceLabel(data, guests);
     const price = reservation ? reservation.totalPrice : nightly.amount;
     const offers = useMemo(() => currentOffers(data.discounts), [data.discounts]);
+    const offer = reservation ? null : featuredOffer(offers);
+    const offerConditions = offer ? discountConditions(offer) : null;
 
     const reservationDate = useMemo(() => {
         if (!reservation) {
@@ -93,6 +95,11 @@ const ListingCard: React.FC<ListingCardProps> = ({
                         <span className="truncate">{data.badge}</span>
                     </span>
                 )}
+                {offer && (
+                    <span className="absolute bottom-3 left-3 inline-flex h-8 items-center rounded-lg bg-gold px-2.5 text-sm font-extrabold text-ink shadow-[0_6px_16px_-8px_rgba(0,30,80,0.5)]">
+                        {discountHeadline(offer)}
+                    </span>
+                )}
                 <div className="absolute right-3 top-3 z-20">
                     <FavouriteButton
                         listingId={data.id}
@@ -117,15 +124,19 @@ const ListingCard: React.FC<ListingCardProps> = ({
                         {!reservation && nightly.forGuests && ` for ${nightly.forGuests} guest${nightly.forGuests === 1 ? '' : 's'}`}
                     </p>
                 )}
-                {!reservation && offers.length > 0 && (
-                    <ul className="mt-2 flex flex-col gap-1" aria-label="Offers">
-                        {offers.slice(0, 2).map((offer) => (
-                            <li key={offer.id} className="inline-flex items-start gap-1.5 text-sm font-semibold text-emerald-800">
-                                <span aria-hidden="true" className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-emerald-100 text-[0.65rem]">%</span>
-                                <span>{offer.label}: {describeDiscount(offer)}</span>
-                            </li>
-                        ))}
-                    </ul>
+                {offer && (
+                    <div className="mt-auto pt-3">
+                    <div className="flex items-start gap-2.5 rounded-xl bg-band px-3 py-2.5">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-primary">
+                            <path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z" fill="currentColor" />
+                        </svg>
+                        <p className="text-sm leading-snug text-slate-700">
+                            <span className="font-bold text-ink">{offer.label}</span>
+                            {offerConditions && <span className="block">{offerConditions}</span>}
+                            {offers.length > 1 && <span className="mt-0.5 block font-semibold text-primary">+{offers.length - 1} more offer{offers.length > 2 ? 's' : ''}</span>}
+                        </p>
+                    </div>
+                    </div>
                 )}
             </div>
             {onAction && actionLabel && (
