@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { BiSearch } from 'react-icons/bi';
 
 import Container from '../Container';
+import { DIRECT_BOOKING_DISCOUNT_PERCENT } from '@/app/libs/pricing';
 import ListingCard from '../listings/ListingCard';
 import useSearchModal from '@/app/hooks/useSearchModal';
 import { SafeListing, SafeUser } from '@/app/types';
@@ -70,6 +71,10 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
                                     Check availability
                                 </span>
                             </button>
+                            <p className="home-fade-up mt-4 inline-flex items-center gap-2 text-[0.95rem] font-semibold text-ink">
+                                <Sparkle className="h-4 w-4 shrink-0 text-primary" />
+                                {DIRECT_BOOKING_DISCOUNT_PERCENT}% off every stay when you book direct with us
+                            </p>
                         </div>
 
                         {featured && (
