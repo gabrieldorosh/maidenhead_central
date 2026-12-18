@@ -53,7 +53,7 @@ const ManageListingCard: React.FC<ManageListingCardProps> = ({
             <div className="min-w-0 flex-1">
                 <h2 className="text-lg font-bold text-ink">{data.title}</h2>
                 <p className="text-slate-700">
-                    <span className="font-semibold text-ink">{formatPounds(data.price)}</span> a night · {minStayLabel(data.minStay)} · {data.guestCount} guests
+                    <span className="font-semibold text-ink">{formatPounds(data.price)}</span> / night · {minStayLabel(data.minStay)} · {data.guestCount} guests
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
                     {visibility === 'published' ? (

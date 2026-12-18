@@ -1,3 +1,4 @@
+import { getNotificationEmails } from '@/app/libs/notificationEmails.server';
 import { NextResponse } from 'next/server';
 import { createMailer } from '@/app/libs/mailer';
 import { BookingRequestStatus, Prisma } from '@prisma/client';
@@ -160,7 +161,7 @@ export async function PATCH(
             const emailData = await resend.emails.send({
                 from: `${process.env.EMAIL_FROM_NAME} <${process.env.EMAIL_FROM_ADDRESS}>`,
                 to: [updated.guestEmail],
-                replyTo: currentUser.email ? [currentUser.email] : undefined,
+                replyTo: await getNotificationEmails(currentUser.email),
                 subject: `Booking request ${updated.status.toLowerCase()} - ${updated.listing.title}`,
                 html: createBookingDecisionEmail({
                     guestName: updated.guestName,

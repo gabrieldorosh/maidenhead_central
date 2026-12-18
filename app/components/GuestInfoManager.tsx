@@ -76,8 +76,8 @@ const GuestInfoManager: React.FC<GuestInfoManagerProps> = ({ listingId }) => {
             <div>
                 <h2 className="mb-1 text-xl font-bold text-ink">Check-in details</h2>
                 <p className="text-sm text-slate-600">
-                    Sent to guests with their door code 30 minutes before the check-in time, once they have paid.
-                    Never shown on the website.
+                    The address, times, directions and house rules go to guests with their payment receipt. The Wi-Fi
+                    details go with the door code 30 minutes before check-in. The address is never shown on the website.
                 </p>
             </div>
 

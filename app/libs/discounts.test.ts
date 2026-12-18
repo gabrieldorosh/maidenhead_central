@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { applyOffers, describeDiscount, discountApplies, validateDiscounts } from './discounts';
+import { applyOffers, currentOffers, describeDiscount, discountApplies, validateDiscounts } from './discounts';
 
 const week = { id: 'w', label: 'Week offer', percent: 10, minNights: 5 };
 const winter = { id: 'x', label: 'Winter', amount: 50, startDate: '2027-01-01', endDate: '2027-02-28' };
@@ -73,5 +73,17 @@ describe('validateDiscounts', () => {
             Array.from({ length: 11 }, () => ({ label: 'A', percent: 1 })),
         ];
         for (const input of bad) expect(validateDiscounts(input, id).ok).toBe(false);
+    });
+});
+
+describe('currentOffers', () => {
+    it('drops offers whose last check-in date has passed', () => {
+        const offers = [
+            { id: 'a', label: 'Always', percent: 10 },
+            { id: 'b', label: 'Ended', percent: 10, endDate: '2026-12-01' },
+            { id: 'c', label: 'Today', amount: 20, endDate: '2026-12-18' },
+        ];
+        expect(currentOffers(offers, '2026-12-18').map((o) => o.id)).toEqual(['a', 'c']);
+        expect(currentOffers(null, '2026-12-18')).toEqual([]);
     });
 });

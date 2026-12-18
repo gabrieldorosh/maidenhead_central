@@ -22,7 +22,7 @@ export interface ChosenExtra {
 export const MAX_EXTRAS = 10;
 
 export function extraPriceLabel(extra: Pick<ListingExtra, 'price' | 'per'>, format: (n: number) => string): string {
-    return `${format(extra.price)} ${extra.per === 'night' ? 'a night' : 'per stay'}`;
+    return `${format(extra.price)} ${extra.per === 'night' ? '/ night' : 'per stay'}`;
 }
 
 // The guest's ticked extras, priced for the stay. Unknown ids are ignored.

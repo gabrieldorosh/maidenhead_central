@@ -11,7 +11,7 @@ export const InfoSection: React.FC<{ title: string; children: React.ReactNode }>
 const InfoPage: React.FC<{ title: string; intro: string; children: React.ReactNode }> = ({ title, intro, children }) => (
     <Container>
         <article className="mx-auto max-w-[68ch] py-10">
-            <h1 className="section-title text-ink">{title}</h1>
+            <h1 className="section-title text-3xl leading-tight text-ink md:text-4xl">{title}</h1>
             <p className="mt-3 text-lg text-neutral-600">{intro}</p>
             {children}
         </article>

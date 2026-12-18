@@ -105,3 +105,10 @@ export function validateDiscounts(input: unknown, makeId: () => string): Result 
     }
     return { ok: true, discounts };
 }
+
+const ukToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+
+// Offers still open to new bookings (not past their last check-in date), for listing cards
+export function currentOffers(discounts: ListingDiscount[] | null | undefined, today = ukToday()): ListingDiscount[] {
+    return (discounts ?? []).filter((discount) => !discount.endDate || discount.endDate >= today);
+}

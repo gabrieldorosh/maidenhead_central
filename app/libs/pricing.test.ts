@@ -53,7 +53,7 @@ describe('nightlyPriceFor', () => {
     });
 
     it('describes the rule for guests', () => {
-        expect(extraGuestNote(edith)).toBe('Price for up to 6 guests, then £30 a night per extra guest');
+        expect(extraGuestNote(edith)).toBe('Price for up to 6 guests, then £30 / night per extra guest');
         expect(extraGuestNote({ price: 150 })).toBeNull();
     });
 });

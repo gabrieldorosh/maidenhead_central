@@ -8,15 +8,18 @@ const CheckInPage = () => (
     <InfoPage title="Check-in help" intro="Everything you need to get into your home on arrival day.">
         <InfoSection title="Your check-in email">
             <p>
-                Thirty minutes before check-in, we email you the address, directions, check-in and check-out times, the
-                Wi-Fi details and your door code. It goes to the email address on your booking.
+                As soon as your payment reaches us, we email your receipt with the address, directions and check-in and
+                check-out times.
             </p>
-            <p>It&apos;s only sent once your payment has reached us.</p>
+            <p>
+                Thirty minutes before check-in, we email your door code and the Wi-Fi details. Both emails go to the email
+                address on your booking.
+            </p>
         </InfoSection>
         <InfoSection title="Can't find it?">
             <p>Check your spam or junk folder, and search your inbox for &quot;Maidenhead Central&quot;.</p>
             <p>
-                Still nothing by midday? Reply to any email from us, or{' '}
+                Still nothing at check-in time? Reply to any email we've sent about your booking (it comes straight to us), or{' '}
                 <Link href="/contact" className="font-semibold text-primary underline">contact us</Link>.
             </p>
         </InfoSection>

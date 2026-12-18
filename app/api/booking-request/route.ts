@@ -172,7 +172,7 @@ export async function POST(request: NextRequest) {
             const guestEmail = await resend.emails.send({
                 from: `${process.env.EMAIL_FROM_NAME} <${process.env.EMAIL_FROM_ADDRESS}>`,
                 to: [booking.guestEmail],
-                replyTo: listing.user.email ? [listing.user.email] : undefined,
+                replyTo: await getNotificationEmails(listing.user.email),
                 subject: `Booking request received - ${listing.title}`,
                 html: createBookingDecisionEmail({
                     guestName: booking.guestName,

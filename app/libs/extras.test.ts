@@ -24,7 +24,7 @@ describe('extraPriceLabel', () => {
     it('says per stay or a night', () => {
         const f = (n: number) => `£${n}`;
         expect(extraPriceLabel(cot, f)).toBe('£15 per stay');
-        expect(extraPriceLabel(room, f)).toBe('£40 a night');
+        expect(extraPriceLabel(room, f)).toBe('£40 / night');
     });
 });
 

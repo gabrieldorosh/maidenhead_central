@@ -8,6 +8,7 @@ import Container from '../Container';
 import ListingCard from '../listings/ListingCard';
 import HeroSlideshow, { heroSlides } from './HeroSlideshow';
 import useSearchModal from '@/app/hooks/useSearchModal';
+import { DIRECT_BOOKING_DISCOUNT_PERCENT } from '@/app/libs/pricing';
 import { SafeListing, SafeUser } from '@/app/types';
 
 interface HomeShowcaseProps {
@@ -62,6 +63,15 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
                                     Check availability
                                 </span>
                             </button>
+                            <p className="home-fade-up mt-4 inline-flex items-center gap-2 text-[0.95rem] font-semibold text-ink">
+                                <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 shrink-0 text-gold">
+                                    <path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z" fill="currentColor" />
+                                </svg>
+                                <span>
+                                    <span className="bg-[linear-gradient(transparent_60%,rgba(242,179,61,0.45)_60%)] px-0.5">{DIRECT_BOOKING_DISCOUNT_PERCENT}% off every stay</span>{' '}
+                                    when you book direct with us
+                                </span>
+                            </p>
                         </div>
 
                         <HeroSlideshow slides={slides} />

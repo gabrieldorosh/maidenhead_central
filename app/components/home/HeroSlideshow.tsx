@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { IoChevronBack, IoChevronForward } from 'react-icons/io5';
 
 import { SafeListing } from '@/app/types';
 
@@ -14,19 +15,24 @@ export interface HeroSlide {
 }
 
 export const SLIDE_INTERVAL_MS = 5000;
-const PHOTOS_PER_HOME = 3;
 
-// A few photos from each home, taking turns between homes so the first
-// slides show different places. The first card already shows each cover,
-// so gallery photos come first when there are any.
-export function heroSlides(listings: SafeListing[], perHome = PHOTOS_PER_HOME): HeroSlide[] {
-    const perListing = listings.map((listing) => {
-        const gallery = (listing.images ?? []).filter((src) => src && src !== listing.imageSrc);
-        const photos = [...gallery, listing.imageSrc].filter(Boolean).slice(0, perHome);
-        return photos.map((src) => ({ src, listingId: listing.id, title: listing.title, badge: listing.badge }));
+// The photos each host ticked "Show on homepage" for, taking turns between
+// homes so the first slides show different places. Until any are ticked,
+// each home's cover is used.
+export function heroSlides(listings: SafeListing[]): HeroSlide[] {
+    const slideFor = (listing: SafeListing, src: string): HeroSlide =>
+        ({ src, listingId: listing.id, title: listing.title, badge: listing.badge });
+    let perListing = listings.map((listing) => {
+        const photos = new Set([listing.imageSrc, ...(listing.images ?? [])].filter(Boolean));
+        const picked = Array.from(new Set(listing.slideshowImages ?? [])).filter((src) => photos.has(src));
+        return picked.map((src) => slideFor(listing, src));
     });
+    if (perListing.every((photos) => photos.length === 0)) {
+        perListing = listings.filter((listing) => listing.imageSrc).map((listing) => [slideFor(listing, listing.imageSrc)]);
+    }
     const slides: HeroSlide[] = [];
-    for (let round = 0; round < perHome; round++) {
+    const rounds = Math.max(0, ...perListing.map((photos) => photos.length));
+    for (let round = 0; round < rounds; round++) {
         for (const photos of perListing) {
             if (photos[round]) slides.push(photos[round]);
         }
@@ -64,10 +70,12 @@ const HeroSlideshow: React.FC<{ slides: HeroSlide[] }> = ({ slides }) => {
 
     if (slides.length === 0) return null;
     const current = slides[index % slides.length];
+    const go = (step: number) => setIndex((i) => (i + step + slides.length) % slides.length);
+    const arrow = "absolute top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink shadow-md transition hover:bg-white focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/60 md:opacity-0 md:group-hover:opacity-100";
 
     return (
         <div
-            className="home-fade-up relative aspect-[5/4] overflow-hidden rounded-3xl bg-band"
+            className="group home-fade-up relative aspect-[5/4] overflow-hidden rounded-3xl bg-band"
             onMouseEnter={() => setPaused(true)}
             onMouseLeave={() => setPaused(false)}
             onFocus={() => setPaused(true)}
@@ -102,21 +110,38 @@ const HeroSlideshow: React.FC<{ slides: HeroSlide[] }> = ({ slides }) => {
                 </span>
             )}
 
+            {/* Which home this photo is from */}
+            <span
+                className="pointer-events-none absolute bottom-10 left-4 max-w-[calc(100%-2rem)] truncate rounded-lg bg-ink/75 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur-sm"
+                aria-live="polite"
+                data-testid="slide-home"
+            >
+                {current.title}
+            </span>
+
             {slides.length > 1 && (
-                <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
-                    {slides.map((slide, i) => (
-                        <button
-                            key={slide.src + i}
-                            type="button"
-                            onClick={() => setIndex(i)}
-                            aria-label={`Show photo ${i + 1} of ${slides.length}`}
-                            aria-current={i === index ? 'true' : undefined}
-                            className="grid h-6 w-6 place-items-center"
-                        >
-                            <span className={`block h-2 rounded-full bg-white shadow transition-all ${i === index ? 'w-5' : 'w-2 opacity-70'}`} />
-                        </button>
-                    ))}
-                </div>
+                <>
+                    <button type="button" onClick={() => go(-1)} aria-label="Previous photo" className={`${arrow} left-3`}>
+                        <IoChevronBack size={22} aria-hidden="true" />
+                    </button>
+                    <button type="button" onClick={() => go(1)} aria-label="Next photo" className={`${arrow} right-3`}>
+                        <IoChevronForward size={22} aria-hidden="true" />
+                    </button>
+                    <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
+                        {slides.map((slide, i) => (
+                            <button
+                                key={slide.src + i}
+                                type="button"
+                                onClick={() => setIndex(i)}
+                                aria-label={`Show photo ${i + 1} of ${slides.length}`}
+                                aria-current={i === index ? 'true' : undefined}
+                                className="grid h-6 w-6 place-items-center"
+                            >
+                                <span className={`block h-2 rounded-full bg-white shadow transition-all ${i === index ? 'w-5' : 'w-2 opacity-70'}`} />
+                            </button>
+                        ))}
+                    </div>
+                </>
             )}
         </div>
     );

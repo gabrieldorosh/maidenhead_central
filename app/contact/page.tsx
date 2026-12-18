@@ -1,22 +1,51 @@
+import Link from 'next/link';
+
 import InfoPage, { InfoSection } from '../components/InfoPage';
 import { CONTACT_EMAIL, CONTACT_PHONE } from '../libs/contact';
+import { publicListingWhere } from '../libs/listingVisibility';
+import prisma from '../libs/prismadb';
+import EnquiryForm from './EnquiryForm';
 
 export const metadata = { title: 'Contact us | Maidenhead Central' };
+export const dynamic = 'force-dynamic';
 
 const link = 'font-semibold text-primary underline';
 
-const ContactPage = () => (
-    <InfoPage title="Contact us" intro="We're a small family business. Get in touch and we'll get back to you.">
-        <InfoSection title="Already booked or sent a request?">
-            <p>Reply to any email from us. It comes straight to us.</p>
-        </InfoSection>
-        {(CONTACT_EMAIL || CONTACT_PHONE) && (
-            <InfoSection title="Email or call">
-                {CONTACT_EMAIL && <p>Email: <a className={link} href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>}
-                {CONTACT_PHONE && <p>Phone: <a className={link} href={`tel:${CONTACT_PHONE.replace(/\s/g, '')}`}>{CONTACT_PHONE}</a></p>}
+async function getHomes() {
+    try {
+        return await prisma.listing.findMany({
+            where: publicListingWhere,
+            select: { id: true, title: true },
+            orderBy: { createdAt: 'asc' },
+        });
+    } catch (error) {
+        console.error('Contact page: could not load homes', error);
+        return [];
+    }
+}
+
+const ContactPage = async ({ searchParams }: { searchParams: Promise<{ home?: string }> }) => {
+    const [homes, { home }] = await Promise.all([getHomes(), searchParams]);
+
+    return (
+        <InfoPage title="Contact us" intro="Questions about a home, dates or a booking? Send us a message and we'll reply by email, usually within a day.">
+            <InfoSection title="Send us a message">
+                <EnquiryForm homes={homes} defaultListingId={homes.some((h) => h.id === home) ? home : undefined} />
             </InfoSection>
-        )}
-    </InfoPage>
-);
+            {(CONTACT_EMAIL || CONTACT_PHONE) && (
+                <InfoSection title="Email or call">
+                    {CONTACT_EMAIL && <p>Email: <a className={link} href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>}
+                    {CONTACT_PHONE && <p>Phone: <a className={link} href={`tel:${CONTACT_PHONE.replace(/\s/g, '')}`}>{CONTACT_PHONE}</a></p>}
+                </InfoSection>
+            )}
+            <InfoSection title="Already booked?">
+                <p>
+                    You can also reply to any email we&apos;ve sent about your booking. Replies go straight to us. Have your booking
+                    reference (it starts MC-) to hand. For arrival day, see <Link href="/check-in" className={link}>check-in help</Link>.
+                </p>
+            </InfoSection>
+        </InfoPage>
+    );
+};
 
 export default ContactPage;

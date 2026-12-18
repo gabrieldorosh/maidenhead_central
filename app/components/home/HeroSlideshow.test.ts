@@ -3,20 +3,28 @@ import { describe, expect, it } from 'vitest';
 import { heroSlides } from './HeroSlideshow';
 import { SafeListing } from '@/app/types';
 
-const listing = (id: string, imageSrc: string, images: string[], badge: string | null = null) =>
-    ({ id, title: id, imageSrc, images, badge }) as unknown as SafeListing;
+const listing = (id: string, imageSrc: string, images: string[], badge: string | null = null, slideshowImages: string[] = []) =>
+    ({ id, title: id, imageSrc, images, badge, slideshowImages }) as unknown as SafeListing;
 
 describe('heroSlides', () => {
-    it('takes turns between homes, gallery photos first', () => {
+    it('shows only the photos picked for the homepage, taking turns between homes', () => {
         const slides = heroSlides([
-            listing('a', 'a0', ['a1', 'a2', 'a3']),
-            listing('b', 'b0', ['b1']),
+            listing('a', 'a0', ['a1', 'a2', 'a3'], null, ['a2', 'a0', 'a3']),
+            listing('b', 'b0', ['b1'], null, ['b1']),
         ]);
-        expect(slides.map((s) => s.src)).toEqual(['a1', 'b1', 'a2', 'b0', 'a3']);
+        expect(slides.map((s) => s.src)).toEqual(['a2', 'b1', 'a0', 'a3']);
     });
 
-    it('uses the cover when there is no gallery, and skips duplicates of it', () => {
-        expect(heroSlides([listing('a', 'a0', ['a0'])]).map((s) => s.src)).toEqual(['a0']);
+    it('skips a home with nothing picked, and picked photos that were since removed', () => {
+        const slides = heroSlides([
+            listing('a', 'a0', ['a1'], null, ['gone', 'a1']),
+            listing('b', 'b0', ['b1']),
+        ]);
+        expect(slides.map((s) => s.src)).toEqual(['a1']);
+    });
+
+    it("uses each home's cover until any photo is picked", () => {
+        expect(heroSlides([listing('a', 'a0', ['a1']), listing('b', 'b0', [])]).map((s) => s.src)).toEqual(['a0', 'b0']);
     });
 
     it('keeps each slide linked to its home and badge', () => {

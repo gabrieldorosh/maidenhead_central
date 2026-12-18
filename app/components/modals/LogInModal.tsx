@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import { AiFillGithub } from 'react-icons/ai';
 import { FcGoogle } from 'react-icons/fc';
 import { signIn } from 'next-auth/react';
@@ -91,6 +93,9 @@ const LogInModal = () => {
                 errors={errors}
                 required
             />
+            <Link href="/forgot-password" onClick={logInModal.onClose} className="-mt-1 self-start text-sm font-semibold text-primary hover:underline">
+                Forgot your password?
+            </Link>
         </div>
     )
 

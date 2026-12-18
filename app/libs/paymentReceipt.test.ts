@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({ findUnique: vi.fn(), updateMany: vi.fn(), send: vi.fn() }));
 vi.mock('./prismadb', () => ({ default: { bookingRequest: { findUnique: mocks.findUnique, updateMany: mocks.updateMany } } }));
 vi.mock('resend', () => ({ Resend: class { emails = { send: mocks.send }; } }));
+vi.mock('./notificationEmails.server', () => ({ getNotificationEmails: async (fallback?: string | null) => (fallback ? [fallback] : []) }));
 
 import { sendPaymentReceipt } from './paymentReceipt';
 
@@ -21,7 +22,7 @@ const request = {
     guestCount: 2,
     totalPrice: 450,
     paymentReference: 'MC-7K3P9Q',
-    listing: { title: 'Stonefield Park', user: { email: 'host@example.test' } },
+    listing: { title: 'Stonefield Park', guestInfo: { address: '1 Test Road\nMaidenhead SL6 1AA', checkInTime: '16:00', checkOutTime: '10:00', arrivalInstructions: null, houseRules: 'No parties' }, user: { email: 'host@example.test' } },
 };
 
 describe('sendPaymentReceipt', () => {
@@ -43,6 +44,11 @@ describe('sendPaymentReceipt', () => {
         expect(email.replyTo).toEqual(['host@example.test']);
         expect(email.subject).toBe('Payment received - Stonefield Park');
         expect(email.html).toContain('£450');
+        // The address and times go with the receipt; the door code doesn't
+        expect(email.html).toContain('1 Test Road<br>Maidenhead SL6 1AA');
+        expect(email.html).toContain('from 16:00');
+        expect(email.html).toContain('No parties');
+        expect(email.html).not.toMatch(/lockbox code/i);
     });
 
     it('sends only once per booking', async () => {

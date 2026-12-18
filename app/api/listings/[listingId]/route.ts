@@ -143,6 +143,12 @@ export async function PATCH(
         }
         data.images = body.images;
     }
+    if (body.slideshowImages !== undefined) {
+        if (!Array.isArray(body.slideshowImages) || body.slideshowImages.length > 41 || !body.slideshowImages.every(isPhotoUrl)) {
+            return NextResponse.json({ error: "Slideshow photos must be uploaded images" }, { status: 400 });
+        }
+        data.slideshowImages = Array.from(new Set(body.slideshowImages as string[]));
+    }
 
     if (Object.keys(data).length === 0) {
         return NextResponse.json({ error: "Nothing to update" }, { status: 400 });

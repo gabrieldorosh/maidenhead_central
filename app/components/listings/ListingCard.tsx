@@ -14,6 +14,7 @@ import Image from "next/image";
 import FavouriteButton from "../FavouriteButton";
 import Button from "../Button";
 import { isSyncedReservation } from "@/app/libs/reservationSource";
+import { currentOffers, describeDiscount } from "@/app/libs/discounts";
 
 interface ListingCardProps {
     data: SafeListing;
@@ -50,6 +51,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
 
     const nightly = nightlyPriceLabel(data, guests);
     const price = reservation ? reservation.totalPrice : nightly.amount;
+    const offers = useMemo(() => currentOffers(data.discounts), [data.discounts]);
 
     const reservationDate = useMemo(() => {
         if (!reservation) {
@@ -111,9 +113,19 @@ const ListingCard: React.FC<ListingCardProps> = ({
                     <p className="mt-2 text-[0.95rem] text-ink">
                         {!reservation && nightly.from && 'from '}
                         <span className="text-xl font-extrabold text-primary">{formatPounds(price)}</span>
-                        {reservation ? ' total' : ' a night'}
+                        {reservation ? ' total' : ' / night'}
                         {!reservation && nightly.forGuests && ` for ${nightly.forGuests} guest${nightly.forGuests === 1 ? '' : 's'}`}
                     </p>
+                )}
+                {!reservation && offers.length > 0 && (
+                    <ul className="mt-2 flex flex-col gap-1" aria-label="Offers">
+                        {offers.slice(0, 2).map((offer) => (
+                            <li key={offer.id} className="inline-flex items-start gap-1.5 text-sm font-semibold text-emerald-800">
+                                <span aria-hidden="true" className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-emerald-100 text-[0.65rem]">%</span>
+                                <span>{offer.label}: {describeDiscount(offer)}</span>
+                            </li>
+                        ))}
+                    </ul>
                 )}
             </div>
             {onAction && actionLabel && (

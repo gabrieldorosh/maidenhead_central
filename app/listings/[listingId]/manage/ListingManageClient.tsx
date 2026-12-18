@@ -159,7 +159,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
 
             <div className="flex flex-col gap-6">
                 <section id="photos" className="scroll-mt-40">
-                    <PhotoManager listingId={listing.id} imageSrc={listing.imageSrc} images={listing.images ?? []} />
+                    <PhotoManager listingId={listing.id} imageSrc={listing.imageSrc} images={listing.images ?? []} slideshowImages={listing.slideshowImages ?? []} />
                 </section>
 
                 <section id="basics" className={card} aria-labelledby="basics-heading">

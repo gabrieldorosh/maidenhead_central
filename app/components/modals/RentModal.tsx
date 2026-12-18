@@ -106,7 +106,7 @@ const RentModal = () => {
     if (step === STEPS.ADDRESS) {
         bodyContent = (
             <div className="flex flex-col gap-5">
-                <div>{stepLabel}<Heading title="Name and address" subtitle="The address is private. Guests only get it in their check-in email." /></div>
+                <div>{stepLabel}<Heading title="Name and address" subtitle="The address is private. Guests only get it once they've paid." /></div>
                 <Input id="title" label="Name shown to guests" hint="For example, Stonefield Park" required requiredMessage="Enter a name for the property"
                     register={register} errors={errors} disabled={isLoading} />
                 <Input id="addressLine1" label="Address line 1" required requiredMessage="Enter the first line of the address" autoComplete="address-line1"

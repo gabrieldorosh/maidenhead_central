@@ -774,6 +774,53 @@ export function createVerifyEmailEmail({ name, verifyUrl, expiresInHours }: Veri
   `;
 }
 
+interface PasswordResetEmailProps {
+  name?: string | null;
+  resetUrl: string;
+  expiresInMinutes: number;
+}
+
+export function createPasswordResetEmail({ name, resetUrl, expiresInMinutes }: PasswordResetEmailProps): string {
+  const url = escapeHtml(resetUrl);
+  return `
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Reset your password</title>
+    </head>
+    <body style="margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #0d1b3a;">
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 600px; margin: 0 auto;">
+            <tr>
+                <td style="padding: 40px 40px 24px; text-align: center;">
+                    <img src="${emailLogoUrl()}" alt="Maidenhead Central" width="150" style="display: block; border: 0; margin: 0 auto; max-width: 100%; height: auto;">
+                </td>
+            </tr>
+            <tr>
+                <td style="padding: 0 40px 24px;">
+                    <h1 style="margin: 0 0 12px 0; font-size: 26px; font-weight: 800; line-height: 1.25; color: #0d1b3a; letter-spacing: -0.02em;">Reset your password</h1>
+                    <p style="margin: 0; font-size: 16px;">Hi${name ? ` ${escapeHtml(name)}` : ''}, someone asked to reset the password for your Maidenhead Central account. Choose a new one below.</p>
+                </td>
+            </tr>
+            <tr>
+                <td style="padding: 0 40px 24px; text-align: center;">
+                    <a href="${url}" style="display: inline-block; padding: 14px 28px; background: #0d1b3a; color: #ffffff; text-decoration: none; border-radius: 10px; font-size: 16px; font-weight: 600;">Choose a new password</a>
+                </td>
+            </tr>
+            <tr>
+                <td style="padding: 0 40px 40px; font-size: 14px; color: #5b6475;">
+                    This link works once, for ${expiresInMinutes} minutes. If the button doesn't work, copy this link into your browser:<br>
+                    <a href="${url}" style="color: #5b6475; word-break: break-all;">${url}</a><br><br>
+                    If you didn't ask for this, you can ignore this email. Your password won't change.
+                </td>
+            </tr>
+        </table>
+    </body>
+    </html>
+  `;
+}
+
 interface PaymentReceiptEmailProps {
   guestName: string;
   listingTitle: string;
@@ -784,6 +831,14 @@ interface PaymentReceiptEmailProps {
   amount: number;
   reference?: string | null;
   paidOn: string;
+  // Where and when: sent with the receipt so guests can plan; the door code and Wi-Fi come 30 minutes before check-in
+  stay?: {
+    address?: string | null;
+    checkInTime?: string | null;
+    checkOutTime?: string | null;
+    arrivalInstructions?: string | null;
+    houseRules?: string | null;
+  } | null;
 }
 
 // Sent to the guest when the host marks their bank transfer as received (#60).
@@ -797,14 +852,16 @@ export function createPaymentReceiptEmail({
   amount,
   reference,
   paidOn,
+  stay,
 }: PaymentReceiptEmailProps): string {
   const rows = [
     detailRow('Amount received', `${formatPounds(amount)}`),
     detailRow('Received on', escapeHtml(paidOn)),
     reference ? detailRow('Booking reference', escapeHtml(reference)) : '',
     detailRow('Property', escapeHtml(listingTitle)),
-    detailRow('Check-in', escapeHtml(checkInDate)),
-    detailRow('Check-out', escapeHtml(checkOutDate)),
+    stay?.address ? detailRow('Address', escapeHtml(stay.address).replace(/\n/g, '<br>')) : '',
+    detailRow('Check-in', `${escapeHtml(checkInDate)}${stay?.checkInTime ? ` from ${escapeHtml(stay.checkInTime)}` : ''}`),
+    detailRow('Check-out', `${escapeHtml(checkOutDate)}${stay?.checkOutTime ? ` by ${escapeHtml(stay.checkOutTime)}` : ''}`),
     detailRow('Nights', String(nights)),
     detailRow('Guests', String(guestCount)),
   ].join('');
@@ -828,7 +885,7 @@ export function createPaymentReceiptEmail({
                 <td style="padding: 0 40px 24px;">
                     <h1 style="margin: 0 0 12px 0; font-size: 26px; font-weight: 800; line-height: 1.25; color: #0d1b3a; letter-spacing: -0.02em;">Payment received: your booking is confirmed</h1>
                     <p style="margin: 0 0 8px 0; font-size: 16px;">Hi ${escapeHtml(guestName)},</p>
-                    <p style="margin: 0; font-size: 16px; color: #2b3550;">Thank you, we have received your payment. Keep this email as your receipt. Thirty minutes before check-in we will email your door code and arrival details.</p>
+                    <p style="margin: 0; font-size: 16px; color: #2b3550;">Thank you, we have received your payment. Keep this email as your receipt. Below are the address and times for your stay. Thirty minutes before check-in we will email your door code and the Wi-Fi details.</p>
                 </td>
             </tr>
             <tr>
@@ -838,6 +895,20 @@ export function createPaymentReceiptEmail({
                     </table>
                 </td>
             </tr>
+            ${stay?.arrivalInstructions ? `
+            <tr>
+                <td style="padding: 0 40px 24px;">
+                    <h2 style="margin: 0 0 8px 0; font-size: 18px;">Getting there and arriving</h2>
+                    <div style="font-size: 15px; color: #2b3550; white-space: pre-line;">${escapeHtml(stay.arrivalInstructions)}</div>
+                </td>
+            </tr>` : ''}
+            ${stay?.houseRules ? `
+            <tr>
+                <td style="padding: 0 40px 24px;">
+                    <h2 style="margin: 0 0 8px 0; font-size: 18px;">House rules</h2>
+                    <div style="font-size: 15px; color: #2b3550; white-space: pre-line;">${escapeHtml(stay.houseRules)}</div>
+                </td>
+            </tr>` : ''}
             <tr>
                 <td style="padding: 0 40px 40px; font-size: 14px; color: #5b6475;">
                     Reply to this email if anything about your booking needs to change.

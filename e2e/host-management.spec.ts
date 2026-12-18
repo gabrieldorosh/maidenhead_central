@@ -176,6 +176,15 @@ test.describe('host management journey', () => {
         await page.getByRole('button', { name: 'Add booking' }).click();
         await expect(page.getByText('Booking added')).toBeVisible();
 
+        // Hand-added entries can be edited
+        await page.getByRole('button', { name: /^Edit Phone Guest/ }).click();
+        await expect(page.getByLabel('Guest name')).toHaveValue('Phone Guest');
+        await expect(page.getByLabel('Check-in', { exact: true })).toHaveValue(day(25));
+        await page.getByLabel(/^Note/).fill('Paid by transfer');
+        await page.getByRole('button', { name: 'Update booking' }).click();
+        await expect(page.getByText('Booking updated')).toBeVisible();
+        await expect(page.getByText('Paid by transfer')).toBeVisible();
+
         // Both show on Reservations with their labels
         await page.goto('/reservations');
         await expect(page.getByText('Blocked', { exact: true })).toBeVisible();
@@ -202,7 +211,7 @@ test.describe('host management journey', () => {
         // Guests can't pick those nights, and the public page doesn't leak the name or note
         await page.goto('/');
         await listingCards(page).getByRole('link').click();
-        await expect(page.getByText('Price for up to 2 guests, then £20 a night per extra guest')).toBeVisible();
+        await expect(page.getByText('Price for up to 2 guests, then £20 / night per extra guest')).toBeVisible();
         const html = await page.content();
         expect(html).not.toContain('Phone Guest');
         expect(html).not.toContain('Boiler service');
@@ -224,7 +233,12 @@ test.describe('host management journey', () => {
         await expect(page.getByText('−£35.10')).toBeVisible();
         await expect(page.getByText('Cleaning fee').first()).toBeVisible();
         await expect(page.getByTestId('stay-total')).toHaveText('£460.10');
-        await expect(page.getByRole('heading', { name: 'Cancellation policy' })).toBeVisible();
+        // The cancellation policy is a small box that opens the full policy
+        await page.getByRole('button', { name: /Cancellation policy/ }).click();
+        const policy = page.getByRole('dialog', { name: 'Cancellation policy' });
+        await expect(policy).toContainText('at least 6 weeks before check-in for a full refund');
+        await policy.getByRole('button', { name: 'Close' }).click();
+        await expect(policy).toBeHidden();
 
         // Ticking the cot in the booking form adds £15
         await page.getByRole('button', { name: 'Reserve' }).click();
@@ -234,7 +248,9 @@ test.describe('host management journey', () => {
 
         // Searching for 4 guests shows the 4-guest price (2 extra × £20)
         await page.goto('/?guestCount=4');
-        await expect(listingCards(page).first()).toContainText('£215.50 a night for 4 guests');
+        await expect(listingCards(page).first()).toContainText('£215.50 / night for 4 guests');
+        // The host's offer shows on the card
+        await expect(listingCards(page).first()).toContainText('Test offer: 10% off, stays of 2+ nights');
     });
 
     test('non-admins cannot manage listings', async ({ page, request }) => {

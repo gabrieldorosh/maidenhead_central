@@ -31,10 +31,39 @@ model User {
   reservations Reservation[]
   cleanerScheduleSnapshot CleanerScheduleSnapshot?
   emailVerificationTokens EmailVerificationToken[]
+  passwordResetTokens PasswordResetToken[]
 }
 
 // Links emailed to confirm an email address. Only a hash of the token is
 // stored, so a database leak can't be used to verify accounts.
+// "Forgot password" links. Only a hash of the token is stored.
+model PasswordResetToken {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  userId String @db.ObjectId
+  tokenHash String @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// Messages sent from the contact page. Kept so the hosts have a record and
+// so the form can be rate-limited.
+model Enquiry {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  name String
+  email String
+  phone String?
+  message String
+  listingId String? @db.ObjectId
+  createdAt DateTime @default(now())
+
+  @@index([email, createdAt])
+  @@index([createdAt])
+}
+
 model EmailVerificationToken {
   id String @id @default(auto()) @map("_id") @db.ObjectId
   userId String @db.ObjectId
@@ -137,6 +166,7 @@ model Listing {
   imageSrc String // cover photo
   // More photos for the listing page gallery, after the cover
   images String[] @default([])
+  slideshowImages String[] @default([]) // photos the host picked for the homepage slideshow (new photos start off it)
   // Optional short label set by the host, e.g. "Most popular"
   badge String?
   // Approximate area for the public map, from the postcode (never the exact address)

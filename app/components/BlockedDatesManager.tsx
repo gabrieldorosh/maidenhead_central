@@ -23,6 +23,10 @@ type Kind = Entry['source'];
 
 const inputClass = 'w-full min-h-[48px] rounded-xl border border-line bg-white px-4 py-3 text-base outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-70';
 
+// Stay dates are stored as midnight UTC; round in case an old one is a little off
+const DAY_MS = 24 * 60 * 60 * 1000;
+const dayInput = (value: string) => new Date(Math.round(new Date(value).getTime() / DAY_MS) * DAY_MS).toISOString().slice(0, 10);
+
 const emptyForm = { startDate: '', endDate: '', guestName: '', totalPrice: '', note: '' };
 
 interface BlockedDatesManagerProps {
@@ -42,6 +46,25 @@ const BlockedDatesManager: React.FC<BlockedDatesManagerProps> = ({ listingId }) 
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
     const [removingId, setRemovingId] = useState('');
+    const [editingId, setEditingId] = useState<string | null>(null);
+
+    const startEdit = (entry: Entry) => {
+        setEditingId(entry.id);
+        setKind(entry.source);
+        setForm({
+            startDate: dayInput(entry.startDate),
+            endDate: dayInput(entry.endDate),
+            guestName: entry.guestName ?? '',
+            totalPrice: entry.source === 'manual' && entry.totalPrice > 0 ? String(entry.totalPrice) : '',
+            note: entry.note ?? '',
+        });
+        document.getElementById(`blocked-form-${listingId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+
+    const cancelEdit = () => {
+        setEditingId(null);
+        setForm(emptyForm);
+    };
 
     const fetchEntries = useCallback(
         () => axios.get<Entry[]>(`/api/listings/${listingId}/blocked-dates`).then(({ data }) => data),
@@ -66,8 +89,14 @@ const BlockedDatesManager: React.FC<BlockedDatesManagerProps> = ({ listingId }) 
         if (isSaving) return;
         setIsSaving(true);
         try {
-            await axios.post(`/api/listings/${listingId}/blocked-dates`, { kind, ...form });
-            toast.success(kind === 'blocked' ? 'Dates blocked' : 'Booking added');
+            if (editingId) {
+                await axios.patch(`/api/listings/${listingId}/blocked-dates/${editingId}`, { kind, ...form });
+                toast.success(kind === 'blocked' ? 'Blocked dates updated' : 'Booking updated');
+            } else {
+                await axios.post(`/api/listings/${listingId}/blocked-dates`, { kind, ...form });
+                toast.success(kind === 'blocked' ? 'Dates blocked' : 'Booking added');
+            }
+            setEditingId(null);
             setForm(emptyForm);
             setEntries(await fetchEntries());
             router.refresh();
@@ -84,6 +113,7 @@ const BlockedDatesManager: React.FC<BlockedDatesManagerProps> = ({ listingId }) 
             await axios.delete(`/api/listings/${listingId}/blocked-dates/${entry.id}`);
             toast.success(entry.source === 'blocked' ? 'Dates opened up again' : 'Booking removed');
             setEntries((current) => current.filter((e) => e.id !== entry.id));
+            if (editingId === entry.id) cancelEdit();
             router.refresh();
         } catch (error) {
             toast.error(errorMessage(error, "Couldn't remove that. Try again."));
@@ -115,7 +145,8 @@ const BlockedDatesManager: React.FC<BlockedDatesManagerProps> = ({ listingId }) 
                 </p>
             </div>
 
-            <form onSubmit={save} className="space-y-4">
+            <form id={`blocked-form-${listingId}`} onSubmit={save} className="space-y-4" aria-label={editingId ? 'Edit blocked dates' : 'Block dates or add a booking'}>
+                {editingId && <p className="font-semibold text-ink">Editing {kind === 'blocked' ? 'blocked dates' : 'a booking'}</p>}
                 <div role="radiogroup" aria-label="What are you adding?" className="flex gap-1 rounded-xl bg-band p-1 sm:max-w-md">
                     {tab('blocked', 'Block dates')}
                     {tab('manual', 'Add a booking')}
@@ -152,8 +183,12 @@ const BlockedDatesManager: React.FC<BlockedDatesManagerProps> = ({ listingId }) 
                         disabled={disabled} className={inputClass} />
                 </label>
 
-                <div className="sm:max-w-xs">
-                    <Button small type="submit" label={isSaving ? 'Saving…' : kind === 'blocked' ? 'Block these dates' : 'Add booking'} disabled={disabled} />
+                <div className="flex gap-2 sm:max-w-md">
+                    <Button
+                        small type="submit" disabled={disabled}
+                        label={isSaving ? 'Saving…' : editingId ? (kind === 'blocked' ? 'Update blocked dates' : 'Update booking') : kind === 'blocked' ? 'Block these dates' : 'Add booking'}
+                    />
+                    {editingId && <Button small outline label="Cancel" onClick={cancelEdit} disabled={isSaving} />}
                 </div>
             </form>
 
@@ -180,14 +215,24 @@ const BlockedDatesManager: React.FC<BlockedDatesManagerProps> = ({ listingId }) 
                                         <p className="text-sm text-slate-700">{label}</p>
                                         {entry.note && <p className="text-sm text-slate-600">{entry.note}</p>}
                                     </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => remove(entry)}
-                                        disabled={removingId === entry.id}
-                                        className="min-h-[44px] shrink-0 rounded-xl border border-line px-4 text-sm font-semibold text-slate-700 transition hover:bg-band disabled:opacity-60"
-                                    >
-                                        {entry.source === 'blocked' ? 'Unblock' : 'Remove'}
-                                    </button>
+                                    <div className="flex shrink-0 gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => startEdit(entry)}
+                                            aria-label={`Edit ${entry.source === 'blocked' ? 'blocked dates' : entry.guestName ?? 'booking'}, ${label}`}
+                                            className="min-h-[44px] rounded-xl border border-line px-4 text-sm font-semibold text-slate-700 transition hover:bg-band"
+                                        >
+                                            Edit
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => remove(entry)}
+                                            disabled={removingId === entry.id}
+                                            className="min-h-[44px] rounded-xl border border-line px-4 text-sm font-semibold text-slate-700 transition hover:bg-band disabled:opacity-60"
+                                        >
+                                            {entry.source === 'blocked' ? 'Unblock' : 'Remove'}
+                                        </button>
+                                    </div>
                                 </li>
                             );
                         })}

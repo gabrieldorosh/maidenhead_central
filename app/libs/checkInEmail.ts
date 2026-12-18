@@ -18,7 +18,7 @@ export type SendResult =
     | { sent: false; reason: CheckInBlocker | 'not-found' | 'email-failed' };
 
 /**
- * Sends the guest their check-in email (door code, address, Wi-Fi) if it's
+ * Sends the guest their check-in email (door code, Wi-Fi; the address went with the payment receipt) if it's
  * due: from 30 minutes before the home's check-in time. With `resend`, sends
  * again even if it already went out (host's "Resend" button) and at any time
  * on check-in day, but still never before that day or before payment.
@@ -56,7 +56,7 @@ export async function sendCheckInEmailIfDue(
         const { error } = await resend.emails.send({
             from: from(),
             to: [request.guestEmail],
-            replyTo: request.listing.user.email ? [request.listing.user.email] : undefined,
+            replyTo: await getNotificationEmails(request.listing.user.email),
             subject: `Your check-in details - ${request.listing.title}`,
             html: createCheckInEmail({
                 guestName: request.guestName,

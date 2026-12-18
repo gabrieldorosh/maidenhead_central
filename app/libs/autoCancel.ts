@@ -61,7 +61,7 @@ export async function autoCancelIfOverdue(requestId: string, now = new Date()): 
         await resend.emails.send({
             from: from(),
             to: [cancelled.guestEmail],
-            replyTo: cancelled.listing.user.email ? [cancelled.listing.user.email] : undefined,
+            replyTo: await getNotificationEmails(cancelled.listing.user.email),
             subject: `Booking cancelled - ${cancelled.listing.title}`,
             html: createBookingDecisionEmail(details),
         });

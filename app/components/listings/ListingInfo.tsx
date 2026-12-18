@@ -8,7 +8,7 @@ import { PublicUser } from "@/app/types";
 import { PROPERTY_AREA, PROPERTY_AREA_LATLNG } from "@/app/libs/siteLocation";
 import Avatar from "../Avatar";
 import Markdown from "@/app/components/Markdown";
-import { CANCELLATION_POLICY_LINES } from "@/app/libs/cancellation";
+import CancellationPolicyBox from "./CancellationPolicyBox";
 
 const Map = dynamic(() => import("../Map"), { ssr: false });
 
@@ -69,8 +69,9 @@ const ListingInfo: React.FC<ListingInfoProps> = ({
                 <Markdown className="mt-2 text-[1.05rem] leading-relaxed text-slate-700">{description}</Markdown>
             </section>
 
+            <section className="flex flex-col gap-4">
             {(stayRules?.houseRules || stayRules?.checkInTime || stayRules?.checkOutTime) && (
-                <section aria-labelledby="rules-heading">
+                <div>
                     <h2 id="rules-heading" className="text-xl font-bold text-ink">House rules</h2>
                     {(stayRules.checkInTime || stayRules.checkOutTime) && (
                         <p className="mt-2 font-semibold text-ink">
@@ -81,14 +82,11 @@ const ListingInfo: React.FC<ListingInfoProps> = ({
                     {stayRules.houseRules && (
                         <p className="mt-2 whitespace-pre-line leading-relaxed text-slate-700">{stayRules.houseRules}</p>
                     )}
-                </section>
+                </div>
             )}
-
-            <section aria-labelledby="cancel-heading">
-                <h2 id="cancel-heading" className="text-xl font-bold text-ink">Cancellation policy</h2>
-                <ul className="mt-2 list-disc space-y-1 pl-5 text-slate-700">
-                    {CANCELLATION_POLICY_LINES.map((line) => <li key={line}>{line}</li>)}
-                </ul>
+                <div className="sm:max-w-md">
+                    <CancellationPolicyBox />
+                </div>
             </section>
 
             <section className="flex items-center gap-4 rounded-2xl border border-line p-5">
@@ -101,7 +99,7 @@ const ListingInfo: React.FC<ListingInfoProps> = ({
 
             <section aria-labelledby="where-heading">
                 <h2 id="where-heading" className="text-xl font-bold text-ink">Where you&apos;ll be</h2>
-                <p className="mt-1 text-slate-600">{areaName ?? PROPERTY_AREA}. The map shows the area roughly; the exact address comes in your check-in email, 30 minutes before check-in.</p>
+                <p className="mt-1 text-slate-600">{areaName ?? PROPERTY_AREA}. The map shows the area roughly; we email the exact address as soon as your payment reaches us.</p>
                 <div className="mt-3 overflow-hidden rounded-2xl border border-line">
                     {typeof areaLat === 'number' && typeof areaLng === 'number'
                         ? <Map center={[areaLat, areaLng]} zoom={14} radius={600} />

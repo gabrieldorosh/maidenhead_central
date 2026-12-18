@@ -1,3 +1,4 @@
+import { getNotificationEmails } from '@/app/libs/notificationEmails.server';
 import { createMailer } from '@/app/libs/mailer';
 
 import prisma from './prismadb';
@@ -18,7 +19,7 @@ export type ReceiptResult =
 export async function sendPaymentReceipt(requestId: string, now = new Date()): Promise<ReceiptResult> {
     const request = await prisma.bookingRequest.findUnique({
         where: { id: requestId },
-        include: { listing: { select: { title: true, user: { select: { email: true } } } } },
+        include: { listing: { select: { title: true, guestInfo: { select: { address: true, checkInTime: true, checkOutTime: true, arrivalInstructions: true, houseRules: true } }, user: { select: { email: true } } } } },
     });
     if (!request) return { sent: false, reason: 'not-found' };
     if (request.status !== 'ACCEPTED' || !isPaid(request)) return { sent: false, reason: 'not-paid' };
@@ -37,7 +38,7 @@ export async function sendPaymentReceipt(requestId: string, now = new Date()): P
         const { error } = await resend.emails.send({
             from: `${process.env.EMAIL_FROM_NAME} <${process.env.EMAIL_FROM_ADDRESS}>`,
             to: [request.guestEmail],
-            replyTo: request.listing.user.email ? [request.listing.user.email] : undefined,
+            replyTo: await getNotificationEmails(request.listing.user.email),
             subject: `Payment received - ${request.listing.title}`,
             html: createPaymentReceiptEmail({
                 guestName: request.guestName,
@@ -49,6 +50,7 @@ export async function sendPaymentReceipt(requestId: string, now = new Date()): P
                 amount: request.totalPrice,
                 reference: request.paymentReference,
                 paidOn: formatUkDate(request.paidAt ?? now),
+                stay: request.listing.guestInfo,
             }),
         });
         if (error) throw error;

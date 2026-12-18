@@ -46,12 +46,12 @@ export function nightlyPriceFor(listing: GuestPricing, guests: number): GuestNig
     return { nightlyPrice: roundMoney(listing.price + extraGuests * fee), extraGuests, extraGuestFee: fee };
 }
 
-// Short line for the listing page, e.g. "Price for up to 6 guests, then £30 a night per extra guest"
+// Short line for the listing page, e.g. "Price for up to 6 guests, then £30 / night per extra guest"
 export function extraGuestNote(listing: GuestPricing): string | null {
     const included = listing.includedGuests ?? 0;
     const fee = listing.extraGuestFee ?? 0;
     if (included < 1 || fee <= 0) return null;
-    return `Price for up to ${included} guest${included === 1 ? '' : 's'}, then ${formatPounds(fee)} a night per extra guest`;
+    return `Price for up to ${included} guest${included === 1 ? '' : 's'}, then ${formatPounds(fee)} / night per extra guest`;
 }
 
 // Nightly price on cards and the listing page. With a guest count (from a

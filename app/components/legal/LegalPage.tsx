@@ -28,7 +28,7 @@ const LegalPage: React.FC<{ title: string; updated: string; children: React.Reac
                     Draft: this document has not been finalised yet.
                 </div>
             )}
-            <h1 className="section-title text-ink">{title}</h1>
+            <h1 className="section-title text-3xl leading-tight text-ink md:text-4xl">{title}</h1>
             <p className="text-sm text-neutral-500 mt-2">Last updated: {updated}</p>
             {children}
         </article>
