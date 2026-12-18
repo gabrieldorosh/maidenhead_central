@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 
 import Container from "../components/Container";
-import Heading from "../components/Heading";
+import PageHeader from "../components/account/PageHeader";
+import useRentModal from "../hooks/useRentModal";
 import ManageListingCard from "../components/listings/ManageListingCard";
 import Modal from "../components/modals/Modal";
 
@@ -20,6 +21,7 @@ const ListingsClient: React.FC<ListingsClientProps> = ({
     listings,
 }) => {
     const router = useRouter();
+    const rentModal = useRentModal();
     const [deletingId, setDeletingId] = useState('');
     const [showConfirmModal, setShowConfirmModal] = useState(false);
     const [listingToDelete, setListingToDelete] = useState<SafeListing | null>(null);
@@ -68,47 +70,42 @@ const ListingsClient: React.FC<ListingsClientProps> = ({
                 Delete <span className="font-semibold text-slate-800">{listingToDelete?.title}</span>?
             </p>
             <p className="mt-2 text-sm">
-                This action permanently removes the listing and cannot be undone.
+                This removes the listing and its bookings for good. To take it off the website for now, hide it instead.
             </p>
         </div>
     );
 
     return (
         <Container>
-            <section className="mt-4 surface-card p-6 md:mt-6 md:p-8">
-                <Heading
-                    level={1}
-                    title="My Listings"
-                    subtitle="Manage your properties, rates, and calendar sync settings."
-                />
-                <div className="
-                    mt-8
-                    grid
-                    grid-cols-1
-                    gap-6
-                    sm:grid-cols-2
-                    xl:grid-cols-3
-                ">
-                    {listings.map((listing) => (
-                        <ManageListingCard
-                            key={listing.id}
-                            data={listing}
-                            onDelete={requestDelete}
-                            disabled={deletingId === listing.id}
-                        />
-                    ))}
-                </div>
-            </section>
+            <PageHeader
+                title="Manage listings"
+                subtitle="Prices, visibility, calendar sync and check-in details for each home."
+                actions={
+                    <button type="button" onClick={rentModal.onOpen} className="min-h-[44px] rounded-xl bg-primary px-4 text-sm font-bold text-white transition hover:bg-primary-deep">
+                        Add a property
+                    </button>
+                }
+            />
+            <div className="space-y-3">
+                {listings.map((listing) => (
+                    <ManageListingCard
+                        key={listing.id}
+                        data={listing}
+                        onDelete={requestDelete}
+                        disabled={deletingId === listing.id}
+                    />
+                ))}
+            </div>
 
             <Modal
                 isOpen={showConfirmModal}
                 onClose={handleCloseConfirmModal}
                 onSubmit={handleConfirmDelete}
-                title="Delete Listing"
+                title="Delete this listing?"
                 body={deleteBody}
-                actionLabel={deletingId ? "Deleting..." : "Yes, Delete Listing"}
+                actionLabel={deletingId ? "Deleting..." : "Delete listing"}
                 secondaryAction={handleCloseConfirmModal}
-                secondaryActionLabel="Keep Listing"
+                secondaryActionLabel="Keep listing"
                 disabled={!!deletingId}
                 danger
             />

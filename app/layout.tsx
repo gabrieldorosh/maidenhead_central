@@ -12,6 +12,7 @@ import LogInModal from "./components/modals/LogInModal";
 import RentModal from "./components/modals/RentModal";
 import SearchModal from "./components/modals/SearchModal";
 import Container from "./components/Container";
+import AccountFrame from "./components/account/AccountFrame";
 
 import ToasterProvider from "./providers/ToasterProvider";
 import getCurrentUser from "./actions/getCurrentUser";
@@ -76,7 +77,9 @@ export default async function RootLayout({
         <Navbar currentUser={currentUser} />
         <main className="site-shell flex flex-1 flex-col pt-[69px]">
           <div className="flex-1">
-            {children}
+            <AccountFrame currentUser={currentUser}>
+              {children}
+            </AccountFrame>
           </div>
 
           <footer className="mt-20 border-t border-line bg-band py-10">

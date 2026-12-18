@@ -9,7 +9,7 @@ import { toCalendarDay } from '@/app/libs/stayDates';
 
 import type { SafeBookingRequest } from '../actions/getBookingRequests';
 import Container from '../components/Container';
-import Heading from '../components/Heading';
+import PageHeader from '../components/account/PageHeader';
 import Modal from '../components/modals/Modal';
 import BookingPaymentPanel from './BookingPaymentPanel';
 
@@ -24,10 +24,17 @@ const tabs: { status: Status; label: string }[] = [
 ];
 
 const statusStyles: Record<Status, string> = {
-    PENDING: 'bg-amber-50 text-amber-700 border-amber-200',
-    ACCEPTED: 'bg-green-50 text-green-700 border-green-200',
-    DECLINED: 'bg-neutral-100 text-neutral-600 border-neutral-200',
-    CANCELLED: 'bg-red-50 text-red-700 border-red-200',
+    PENDING: 'bg-amber-50 text-amber-800 border-amber-200',
+    ACCEPTED: 'bg-band text-primary border-[#d5e2f7]',
+    DECLINED: 'bg-slate-100 text-slate-700 border-slate-200',
+    CANCELLED: 'bg-red-50 text-red-800 border-red-200',
+};
+
+const statusLabels: Record<Status, string> = {
+    PENDING: 'Waiting for you',
+    ACCEPTED: 'Accepted',
+    DECLINED: 'Declined',
+    CANCELLED: 'Cancelled',
 };
 
 const actionCopy: Record<Action, { title: string; label: string; done: string; body: string }> = {
@@ -107,47 +114,73 @@ const RequestsClient: React.FC<RequestsClientProps> = ({ requests }) => {
         }
     }, [pending, hostMessage, router]);
 
-    const modalBody = pending && (
-        <div className="flex flex-col gap-4">
-            <p className="text-neutral-600">
-                <span className="font-semibold text-neutral-900">{pending.request.guestName}</span>,{' '}
-                {formatStayDate(pending.request.startDate)} to {formatStayDate(pending.request.endDate)} at{' '}
-                {pending.request.listing.title}.
-            </p>
-            <p className="text-sm text-neutral-500">{actionCopy[pending.action].body}</p>
-            <div>
-                <label htmlFor="hostMessage" className="block text-sm font-medium text-neutral-700 mb-2">
-                    Message to the guest (optional)
-                </label>
-                <textarea
-                    id="hostMessage"
-                    value={hostMessage}
-                    onChange={(event) => setHostMessage(event.target.value)}
-                    disabled={isLoading}
-                    rows={3}
-                    maxLength={2000}
-                    className="w-full p-3 border border-neutral-300 rounded-md outline-none transition focus:border-black resize-none disabled:opacity-70"
-                />
+    // Everything needed to decide, so the host doesn't have to close the dialog to check
+    const modalBody = pending && (() => {
+        const r = pending.request;
+        const rows: [string, React.ReactNode][] = [
+            ['Home', r.listing.title],
+            ['Check-in', formatStayDate(r.startDate)],
+            ['Check-out', formatStayDate(r.endDate)],
+            ['Nights', r.nights],
+            ['Guests', r.guestCount],
+            ['Total', <span key="t" className="font-extrabold text-primary">£{r.totalPrice}</span>],
+            ['Email', r.guestEmail],
+            ['Phone', r.guestPhone],
+            ['Requested', formatDate(r.createdAt)],
+        ];
+        return (
+            <div className="flex flex-col gap-5">
+                <div>
+                    <p className="text-xl font-bold text-ink">{r.guestName}</p>
+                    <p className="text-slate-600">{actionCopy[pending.action].body}</p>
+                </div>
+                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 rounded-2xl bg-band p-4 text-[0.95rem]">
+                    {rows.map(([label, value]) => (
+                        <div key={label} className="contents">
+                            <dt className="text-slate-600">{label}</dt>
+                            <dd className="break-words text-right font-semibold text-ink">{value}</dd>
+                        </div>
+                    ))}
+                </dl>
+                {r.message && (
+                    <div>
+                        <p className="mb-1 text-sm font-semibold text-ink">Their message</p>
+                        <p className="whitespace-pre-line rounded-xl border border-line p-3 text-slate-700">{r.message}</p>
+                    </div>
+                )}
+                <div>
+                    <label htmlFor="hostMessage" className="mb-1.5 block text-sm font-semibold text-ink">
+                        Message to the guest <span className="font-normal text-slate-500">(optional)</span>
+                    </label>
+                    <textarea
+                        id="hostMessage"
+                        value={hostMessage}
+                        onChange={(event) => setHostMessage(event.target.value)}
+                        disabled={isLoading}
+                        rows={3}
+                        maxLength={2000}
+                        className="w-full resize-none rounded-xl border border-line p-3 text-base outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-70"
+                    />
+                </div>
             </div>
-        </div>
-    );
+        );
+    })();
 
     return (
         <Container>
-            <section className="mt-4 surface-card p-6 md:mt-6 md:p-8">
-                <Heading level={1} title="Booking requests" subtitle="Accept or decline requests from guests" />
+                <PageHeader title="Booking requests" subtitle="Accept or decline requests from guests, then track payment and door codes." />
 
-                <div className="mt-6 flex flex-wrap gap-2" role="tablist">
+                <div className="flex flex-wrap gap-2" role="tablist">
                     {tabs.map((tab) => (
                         <button
                             key={tab.status}
                             role="tab"
                             aria-selected={activeTab === tab.status}
                             onClick={() => setActiveTab(tab.status)}
-                            className={`px-4 py-2 rounded-full text-sm font-medium border transition ${
+                            className={`min-h-[44px] rounded-full border px-4 text-sm font-semibold transition ${
                                 activeTab === tab.status
-                                    ? 'bg-neutral-900 text-white border-neutral-900'
-                                    : 'bg-white text-neutral-700 border-neutral-200 hover:border-neutral-400'
+                                    ? 'border-primary bg-primary text-white'
+                                    : 'border-line bg-white text-slate-700 hover:border-primary/40'
                             }`}
                         >
                             {tab.label} ({counts[tab.status]})
@@ -155,9 +188,9 @@ const RequestsClient: React.FC<RequestsClientProps> = ({ requests }) => {
                     ))}
                 </div>
 
-                <div className="mt-6 mb-16 flex flex-col gap-4">
+                <div className="mt-6 flex flex-col gap-4">
                     {visible.length === 0 && (
-                        <p className="text-neutral-500 py-10 text-center">
+                        <p className="text-slate-600 py-10 text-center">
                             No {activeTab.toLowerCase()} requests.
                         </p>
                     )}
@@ -165,50 +198,50 @@ const RequestsClient: React.FC<RequestsClientProps> = ({ requests }) => {
                     {visible.map((request) => (
                         <div
                             key={request.id}
-                            className="border border-neutral-200 rounded-xl p-5 flex flex-col md:flex-row md:items-start gap-4"
+                            className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5 md:flex-row md:items-start"
                         >
                             <div className="flex-1 min-w-0">
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <span className="font-semibold text-lg">{request.guestName}</span>
-                                    <span className={`text-xs px-2 py-0.5 rounded-full border ${statusStyles[request.status]}`}>
-                                        {request.status.toLowerCase()}
+                                    <span className="text-lg font-bold text-ink">{request.guestName}</span>
+                                    <span className={`rounded-md border px-2 py-0.5 text-xs font-semibold ${statusStyles[request.status]}`}>
+                                        {statusLabels[request.status]}
                                     </span>
                                 </div>
-                                <div className="text-sm text-neutral-500 mt-1">
+                                <div className="text-sm text-slate-600 mt-1">
                                     {request.listing.title} · received {formatDate(request.createdAt)}
                                 </div>
 
                                 <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
                                     <div>
-                                        <div className="text-neutral-500">Check-in</div>
+                                        <div className="text-slate-600">Check-in</div>
                                         <div className="font-medium">{formatStayDate(request.startDate)}</div>
                                     </div>
                                     <div>
-                                        <div className="text-neutral-500">Check-out</div>
+                                        <div className="text-slate-600">Check-out</div>
                                         <div className="font-medium">{formatStayDate(request.endDate)}</div>
                                     </div>
                                     <div>
-                                        <div className="text-neutral-500">Guests / nights</div>
+                                        <div className="text-slate-600">Guests / nights</div>
                                         <div className="font-medium">{request.guestCount} / {request.nights}</div>
                                     </div>
                                     <div>
-                                        <div className="text-neutral-500">Total</div>
+                                        <div className="text-slate-600">Total</div>
                                         <div className="font-medium">£{request.totalPrice}</div>
                                     </div>
                                 </div>
 
                                 <div className="mt-3 text-sm flex flex-wrap gap-x-4 gap-y-1">
-                                    <a href={`mailto:${request.guestEmail}`} className="underline">{request.guestEmail}</a>
-                                    <a href={`tel:${request.guestPhone.replace(/[^\d+]/g, '')}`} className="underline">{request.guestPhone}</a>
+                                    <a href={`mailto:${request.guestEmail}`} className="font-medium text-primary underline underline-offset-2">{request.guestEmail}</a>
+                                    <a href={`tel:${request.guestPhone.replace(/[^\d+]/g, '')}`} className="font-medium text-primary underline underline-offset-2">{request.guestPhone}</a>
                                 </div>
 
                                 {request.message && (
-                                    <p className="mt-3 text-sm text-neutral-700 bg-neutral-50 rounded-lg p-3 whitespace-pre-line">
+                                    <p className="mt-3 text-sm text-slate-700 bg-band rounded-lg p-3 whitespace-pre-line">
                                         {request.message}
                                     </p>
                                 )}
                                 {request.hostMessage && (
-                                    <p className="mt-2 text-sm text-neutral-500 whitespace-pre-line">
+                                    <p className="mt-2 text-sm text-slate-600 whitespace-pre-line">
                                         Your reply: {request.hostMessage}
                                     </p>
                                 )}
@@ -220,13 +253,13 @@ const RequestsClient: React.FC<RequestsClientProps> = ({ requests }) => {
                                     <>
                                         <button
                                             onClick={() => openAction(request, 'accept')}
-                                            className="flex-1 px-4 py-2 rounded-lg bg-neutral-900 text-white text-sm font-semibold hover:opacity-80 transition"
+                                            className="min-h-[44px] flex-1 rounded-xl bg-primary px-4 text-sm font-bold text-white transition hover:bg-primary-deep"
                                         >
                                             Accept
                                         </button>
                                         <button
                                             onClick={() => openAction(request, 'decline')}
-                                            className="flex-1 px-4 py-2 rounded-lg border border-neutral-300 text-sm font-semibold hover:border-neutral-900 transition"
+                                            className="min-h-[44px] flex-1 rounded-xl border border-line px-4 text-sm font-semibold text-ink transition hover:bg-band"
                                         >
                                             Decline
                                         </button>
@@ -235,7 +268,7 @@ const RequestsClient: React.FC<RequestsClientProps> = ({ requests }) => {
                                 {request.status === 'ACCEPTED' && (
                                     <button
                                         onClick={() => openAction(request, 'cancel')}
-                                        className="flex-1 px-4 py-2 rounded-lg border border-red-300 text-red-700 text-sm font-semibold hover:border-red-600 transition"
+                                        className="min-h-[44px] flex-1 rounded-xl border border-red-200 px-4 text-sm font-semibold text-red-700 transition hover:bg-red-50"
                                     >
                                         Cancel booking
                                     </button>
@@ -251,12 +284,11 @@ const RequestsClient: React.FC<RequestsClientProps> = ({ requests }) => {
                     onSubmit={confirmAction}
                     title={pending ? actionCopy[pending.action].title : ''}
                     body={modalBody || undefined}
-                    actionLabel={isLoading ? 'Saving...' : pending ? actionCopy[pending.action].label : ''}
+                    actionLabel={isLoading ? 'Saving…' : pending ? actionCopy[pending.action].label : ''}
                     secondaryAction={closeAction}
                     secondaryActionLabel="Back"
                     disabled={isLoading}
                 />
-            </section>
         </Container>
     );
 };

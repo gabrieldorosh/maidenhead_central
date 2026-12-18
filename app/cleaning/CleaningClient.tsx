@@ -3,7 +3,7 @@
 import { format } from 'date-fns';
 
 import Container from '../components/Container';
-import Heading from '../components/Heading';
+import PageHeader from '../components/account/PageHeader';
 import type { Turnover } from '../libs/cleaningSchedule';
 
 const formatKey = (dateKey: string) => format(new Date(`${dateKey}T12:00:00`), 'EEE d MMM');
@@ -20,41 +20,40 @@ const CleaningClient: React.FC<CleaningClientProps> = ({ turnovers, listingTitle
 
     return (
         <Container>
-            <section className="mt-4 surface-card p-6 md:mt-6 md:p-8">
-                <Heading level={1}
-                    title="Cleaning schedule"
-                    subtitle={`Cleans after each check-out over the next ${daysAhead} days`}
-                />
+            <PageHeader
+                title="Cleaning schedule"
+                subtitle={`A clean after each guest checks out, for the next ${daysAhead} days.`}
+            />
 
-                <div className="mt-6 p-4 rounded-xl bg-neutral-50 text-sm flex flex-wrap gap-x-8 gap-y-2">
-                    <div>
-                        <span className="text-neutral-500">Cleans: </span>
-                        <span className="font-semibold">{turnovers.length}</span>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div className="rounded-2xl bg-band p-4">
+                        <p className="text-sm text-slate-600">Cleans</p>
+                        <p className="text-2xl font-extrabold text-ink">{turnovers.length}</p>
                     </div>
-                    <div>
-                        <span className="text-neutral-500">Pay per clean: </span>
-                        <span className="font-semibold">£{fee.amount}</span>
-                        {fee.isPlaceholder && <span className="text-amber-700"> (placeholder, to be confirmed)</span>}
+                    <div className="rounded-2xl bg-band p-4">
+                        <p className="text-sm text-slate-600">Pay per clean</p>
+                        <p className="text-2xl font-extrabold text-ink">£{fee.amount}</p>
+                        {fee.isPlaceholder && <p className="text-sm text-amber-800">Placeholder, to be confirmed</p>}
                     </div>
-                    <div>
-                        <span className="text-neutral-500">Estimated total: </span>
-                        <span className="font-semibold">£{total}</span>
+                    <div className="rounded-2xl bg-band p-4">
+                        <p className="text-sm text-slate-600">Estimated total</p>
+                        <p className="text-2xl font-extrabold text-primary">£{total}</p>
                     </div>
                 </div>
 
-                <div className="mt-6 mb-16 flex flex-col gap-3">
+                <div className="mt-6 flex flex-col gap-3">
                     {turnovers.length === 0 && (
-                        <p className="text-neutral-500 py-10 text-center">No check-outs in the next {daysAhead} days.</p>
+                        <p className="text-slate-600 py-10 text-center">No check-outs in the next {daysAhead} days.</p>
                     )}
                     {turnovers.map((t) => (
                         <div
                             key={`${t.listingId}-${t.checkOut}`}
-                            className="border border-neutral-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6"
+                            className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-4 sm:flex-row sm:items-center sm:gap-6"
                         >
-                            <div className="sm:w-32 font-semibold">{formatKey(t.checkOut)}</div>
+                            <div className="font-bold text-primary sm:w-36">{formatKey(t.checkOut)}</div>
                             <div className="flex-1">
-                                <div className="font-medium">{listingTitles[t.listingId] ?? 'Property'}</div>
-                                <div className="text-sm text-neutral-500">
+                                <div className="font-bold text-ink">{listingTitles[t.listingId] ?? 'Property'}</div>
+                                <div className="text-sm text-slate-600">
                                     {t.sameDay
                                         ? 'Next guests arrive the same day'
                                         : t.nextCheckIn
@@ -70,7 +69,6 @@ const CleaningClient: React.FC<CleaningClientProps> = ({ turnovers, listingTitle
                         </div>
                     ))}
                 </div>
-            </section>
         </Container>
     );
 };

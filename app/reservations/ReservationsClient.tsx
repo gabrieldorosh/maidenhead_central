@@ -10,9 +10,9 @@ import { SafeReservation, SafeUser } from "../types";
 import { isSyncedReservation } from "../libs/reservationSource";
 
 // Components
-import Heading from "../components/Heading";
+import PageHeader from "../components/account/PageHeader";
+import StayRow, { stayDates } from "../components/account/StayRow";
 import Container from "../components/Container";
-import ListingCard from "../components/listings/ListingCard";
 import Modal from "../components/modals/Modal";
 
 interface ReservationsClientProps {
@@ -22,7 +22,6 @@ interface ReservationsClientProps {
 
 const ReservationsClient: React.FC<ReservationsClientProps> = ({
     reservations,
-    currentUser,
 }) => {
     const router = useRouter();
     const [deletingId, setDeletingId] = useState('');
@@ -70,59 +69,64 @@ const ReservationsClient: React.FC<ReservationsClientProps> = ({
     const bodyContent = (
         <div className="text-center">
             <p className="text-neutral-600">
-                Are you sure you want to cancel this guest&apos;s reservation? This action cannot be undone.
+                The dates will open up again on the website. Let the guest know yourself: this doesn&apos;t email them. You can&apos;t undo this.
             </p>
         </div>
     );
 
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const upcoming = reservations.filter((r) => stayDates(r).end >= today);
+    const past = reservations.filter((r) => stayDates(r).end < today).reverse();
+
+    const section = (title: string, list: SafeReservation[], canCancel: boolean) => list.length > 0 && (
+        <section className="mt-8 first:mt-0">
+            <h2 className="mb-3 text-lg font-bold text-ink">{title} <span className="font-medium text-slate-500">({list.length})</span></h2>
+            <ul className="space-y-3">
+                {list.map((reservation) => {
+                    const isImported = isSyncedReservation(reservation);
+                    return (
+                        <StayRow
+                            key={reservation.id}
+                            reservation={reservation}
+                            showSource
+                            actions={canCancel && (isImported ? (
+                                <span className="text-sm text-slate-600">Change this on Airbnb</span>
+                            ) : (
+                                <button
+                                    type="button"
+                                    onClick={() => onCancel(reservation.id)}
+                                    disabled={deletingId === reservation.id}
+                                    className="min-h-[44px] rounded-xl border border-red-200 px-4 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60"
+                                >
+                                    Cancel booking
+                                </button>
+                            ))}
+                        />
+                    );
+                })}
+            </ul>
+        </section>
+    );
+
     return (
         <Container>
-            <section className="mt-4 surface-card p-6 md:mt-6 md:p-8">
-                <Heading
-                    level={1}
-                    title="Reservations"
-                    subtitle="Bookings currently associated with your homes."
-                />
-
-                {reservations.some(isSyncedReservation) && (
-                    <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3">
-                        <p className="text-sm text-amber-800">
-                            <span className="font-semibold">Imported reservations</span> cannot be cancelled here.
-                            Please use the original platform to modify these bookings.
-                        </p>
-                    </div>
-                )}
-
-                <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
-                    {reservations.map((reservation) => {
-                        const isImported = isSyncedReservation(reservation);
-
-                        return (
-                            <ListingCard
-                                key={reservation.id}
-                                data={reservation.listing}
-                                reservation={reservation}
-                                actionId={reservation.id}
-                                onAction={onCancel}
-                                disabled={deletingId === reservation.id || isImported}
-                                actionLabel={isImported ? "Imported Reservation" : "Cancel Guest's Reservation"}
-                                actionDanger={!isImported}
-                                currentUser={currentUser}
-                            />
-                        );
-                    })}
-                </div>
-            </section>
+            <PageHeader
+                title="Reservations"
+                subtitle="Every booked stay across your homes, from the website and from Airbnb."
+            />
+            {section('Upcoming', upcoming, true)}
+            {section('Past', past, false)}
 
             <Modal
                 isOpen={showConfirmModal}
                 onClose={handleCancelModal}
                 onSubmit={handleConfirmCancel}
-                title="Cancel Reservation"
+                title="Cancel this booking?"
                 body={bodyContent}
-                actionLabel={!!deletingId ? "Cancelling..." : "Yes, Cancel Reservation"}
+                actionLabel={!!deletingId ? "Cancelling..." : "Cancel booking"}
                 secondaryAction={handleCancelModal}
-                secondaryActionLabel="Keep Reservation"
+                secondaryActionLabel="Keep booking"
                 disabled={!!deletingId}
                 danger
             />

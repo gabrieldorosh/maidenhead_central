@@ -3,10 +3,8 @@
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { SafeListing } from "@/app/types";
-import { PROPERTY_AREA } from "@/app/libs/siteLocation";
 import { useCallback } from "react";
 import Image from "next/image";
-import Button from "../Button";
 import { LISTING_VISIBILITY_LABELS, visibilityOf } from "@/app/libs/listingVisibility";
 
 interface ManageListingCardProps {
@@ -32,89 +30,41 @@ const ManageListingCard: React.FC<ManageListingCardProps> = ({
         onDelete?.(data.id);
     }, [onDelete, data.id, disabled]);
 
+    const visibility = visibilityOf(data);
+    const badge = "rounded-md px-2 py-0.5 text-xs font-semibold";
+
     return (
-        <article className="col-span-1 group">
-            <div className="surface-card relative flex h-full cursor-pointer flex-col overflow-hidden transition-all duration-500 group-hover:-translate-y-1 group-hover:shadow-[0_24px_42px_-30px_rgba(17,36,46,0.8)]">
-                <Link
-                    href={`/listings/${data.id}`}
-                    className="absolute inset-0 z-10 rounded-3xl"
-                    aria-label={`Open ${data.title}`}
-                />
-
-                <div
-                    className="
-                        aspect-[4/3]
-                        w-full
-                        relative
-                        overflow-hidden
-                    "
-                >
-                    <Image
-                        fill
-                        alt="listing"
-                        src={data.imageSrc}
-                        className="
-                            object-cover
-                            h-full
-                            w-full
-                            group-hover:scale-105
-                            transition duration-700
-                        "
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
-                </div>
-                
-                <div className="flex flex-1 flex-col gap-2 p-4 md:p-5">
-                    <p className="eyebrow">Managed home</p>
-                    <h2 className="property-title text-2xl font-semibold leading-tight md:text-[1.7rem]">
-                        {data.title}
-                    </h2>
-                    <div className="text-sm text-slate-600">
-                        {PROPERTY_AREA}
-                    </div>
-
-                    <div className="text-sm text-slate-500">
-                        {data.category}
-                    </div>
-
-                    <div className="flex flex-row items-end gap-1 text-slate-800">
-                        <div className="text-xl font-semibold">£{data.price}</div>
-                        <div className="pb-[2px] text-sm text-slate-600">/ night</div>
-                    </div>
-
-                    {data.icsUrl ? (
-                        <div className="w-fit rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
-                            Calendar sync enabled
-                        </div>
+        <article className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-4 sm:flex-row sm:items-center">
+            <Link href={`/listings/${data.id}`} className="relative block aspect-[4/3] w-full shrink-0 overflow-hidden rounded-xl bg-band sm:w-36" aria-label={`Open ${data.title}`}>
+                <Image fill alt="" src={data.imageSrc} sizes="(max-width: 640px) 100vw, 144px" className="object-cover" />
+            </Link>
+            <div className="min-w-0 flex-1">
+                <h2 className="text-lg font-bold text-ink">{data.title}</h2>
+                <p className="text-slate-700">
+                    <span className="font-semibold text-ink">£{data.price}</span> a night · {data.minStay} night minimum · {data.guestCount} guests
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                    {visibility === 'published' ? (
+                        <span className={`${badge} bg-emerald-50 text-emerald-800`}>Published</span>
                     ) : (
-                        <div className="w-fit rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">
-                            Calendar sync disabled
-                        </div>
+                        <span className={`${badge} bg-slate-100 text-slate-700`}>
+                            {LISTING_VISIBILITY_LABELS[visibility]}: not shown on the website
+                        </span>
                     )}
-
-                    {visibilityOf(data) !== 'published' && (
-                        <div className="w-fit rounded-full bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-700">
-                            {LISTING_VISIBILITY_LABELS[visibilityOf(data)]}: not shown on the website
-                        </div>
+                    {data.icsUrl ? (
+                        <span className={`${badge} bg-band text-primary`}>Airbnb calendar synced</span>
+                    ) : (
+                        <span className={`${badge} bg-amber-50 text-amber-800`}>No calendar sync</span>
                     )}
                 </div>
-
-                <div className="relative z-20 flex flex-col gap-2 px-4 pb-4 pt-1 md:px-5 md:pb-5">
-                    <Button 
-                        small
-                        label="Manage Listing"
-                        onClick={handleManage}
-                        outline
-                    />
-                    <Button 
-                        small
-                        label={disabled ? "Deleting..." : "Delete Listing"}
-                        onClick={handleDelete}
-                        outline
-                        danger
-                        disabled={disabled}
-                    />
-                </div>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-2 sm:flex-col sm:items-stretch">
+                <button type="button" onClick={handleManage} className="min-h-[44px] rounded-xl bg-primary px-4 text-sm font-bold text-white transition hover:bg-primary-deep">
+                    Manage listing
+                </button>
+                <button type="button" onClick={handleDelete} disabled={disabled} className="min-h-[44px] rounded-xl border border-red-200 px-4 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60">
+                    {disabled ? "Deleting…" : "Delete listing"}
+                </button>
             </div>
         </article>
     );

@@ -5,14 +5,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-hot-toast';
 
 import Container from '../components/Container';
-import Heading from '../components/Heading';
+import PageHeader from '../components/account/PageHeader';
 import { Role, ROLE_LABELS } from '../libs/roles';
 
 type Member = { id: string; name: string | null; email: string | null; role: Role | null; cleanerListingIds: string[] };
 type Listing = { id: string; title: string };
 
-const inputClass = 'w-full p-2 border border-neutral-300 rounded-md outline-none focus:border-black disabled:opacity-70';
-const buttonClass = 'px-4 py-2 rounded-lg text-sm font-semibold transition disabled:opacity-60 disabled:cursor-not-allowed';
+const inputClass = 'w-full min-h-[48px] rounded-xl border border-line bg-white px-4 text-base outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-70';
+const buttonClass = 'min-h-[44px] px-4 rounded-xl text-sm font-semibold transition disabled:opacity-60 disabled:cursor-not-allowed';
 
 const errorMessage = (error: unknown, fallback: string): string =>
     (axios.isAxiosError(error) && error.response?.data?.error) || fallback;
@@ -85,41 +85,43 @@ const TeamClient = () => {
 
     return (
         <Container>
-            <section className="mt-4 surface-card p-6 md:mt-6 md:p-8">
-                <Heading level={1} title="Team" subtitle="Admins manage everything. Cleaners see the cleaning schedule for their properties." />
-
-                <form onSubmit={onAdd} className="mt-6 p-4 border rounded-xl flex flex-col gap-4 max-w-xl">
-                    <h2 className="font-semibold">Add or update someone</h2>
-                    <p className="text-sm text-neutral-500">They need to sign up on the website first, using this email.</p>
+            <PageHeader title="Team" subtitle="Admins manage everything. Cleaners see the cleaning schedule for the homes they look after." />
+            <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_380px] xl:items-start">
+                <form onSubmit={onAdd} className="order-first flex flex-col gap-4 rounded-2xl border border-line bg-band p-5 xl:order-last">
+                    <h2 className="text-lg font-bold text-ink">Add or change someone</h2>
+                    <p className="text-sm text-slate-600">They need to sign up on the website first, with this email.</p>
+                    <label htmlFor="team-email" className="-mb-2 text-sm font-semibold text-ink">Email address</label>
                     <input
                         type="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="Email address"
+                        id="team-email"
+                        autoComplete="off"
                         required
                         disabled={isSaving}
                         className={inputClass}
                     />
-                    <div className="flex gap-4 text-sm">
+                    <fieldset className="flex flex-wrap gap-2 text-sm"><legend className="mb-2 text-sm font-semibold text-ink">Role</legend>
                         {(['cleaner', 'admin'] as Role[]).map((r) => (
-                            <label key={r} className="flex items-center gap-2">
-                                <input type="radio" name="role" checked={role === r} onChange={() => setRole(r)} disabled={isSaving} />
+                            <label key={r} className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-line bg-white px-4 font-semibold has-[:checked]:border-primary has-[:checked]:text-primary">
+                                <input type="radio" name="role" checked={role === r} onChange={() => setRole(r)} disabled={isSaving} className="accent-[#0047ab]" />
                                 {ROLE_LABELS[r]}
                             </label>
                         ))}
-                    </div>
+                    </fieldset>
                     {role === 'cleaner' && (
                         <fieldset className="text-sm">
-                            <legend className="font-medium mb-2">Properties they clean</legend>
-                            {listings.length === 0 && <p className="text-neutral-500">No properties yet.</p>}
+                            <legend className="mb-2 font-semibold text-ink">Homes they clean</legend>
+                            {listings.length === 0 && <p className="text-slate-600">No properties yet.</p>}
                             <div className="flex flex-col gap-1">
                                 {listings.map((l) => (
-                                    <label key={l.id} className="flex items-center gap-2">
+                                    <label key={l.id} className="flex min-h-[40px] items-center gap-2">
                                         <input
                                             type="checkbox"
                                             checked={listingIds.includes(l.id)}
                                             onChange={() => toggleListing(l.id)}
                                             disabled={isSaving}
+                                            className="h-4 w-4 accent-[#0047ab]"
                                         />
                                         {l.title}
                                     </label>
@@ -127,30 +129,30 @@ const TeamClient = () => {
                             </div>
                         </fieldset>
                     )}
-                    <button type="submit" disabled={isSaving || !email.trim()} className={`${buttonClass} bg-neutral-900 text-white self-start`}>
-                        {isSaving ? 'Saving...' : 'Save'}
+                    <button type="submit" disabled={isSaving || !email.trim()} className={`${buttonClass} bg-primary text-white hover:bg-primary-deep`}>
+                        {isSaving ? 'Saving…' : 'Save team member'}
                     </button>
                 </form>
 
-                <div className="mt-8 mb-16 flex flex-col gap-3 max-w-3xl">
-                    {isLoading && <p className="text-neutral-500">Loading...</p>}
+                <div className="flex flex-col gap-3">
+                    {isLoading && <p className="text-slate-600">Loading...</p>}
                     {!isLoading && members.length === 0 && (
-                        <p className="text-neutral-500">
+                        <p className="text-slate-600">
                             Nobody has a role yet. Admins set with the ADMIN_EMAILS setting don&apos;t appear here.
                         </p>
                     )}
                     {members.map((member) => (
-                        <div key={member.id} className="border border-neutral-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                        <div key={member.id} className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4 sm:flex-row sm:items-center">
                             <div className="flex-1 min-w-0">
-                                <div className="font-medium">
+                                <div className="font-bold text-ink">
                                     {member.name || member.email}{' '}
-                                    <span className="text-xs px-2 py-0.5 rounded-full border border-neutral-200 text-neutral-600">
+                                    <span className="ml-1 rounded-md bg-band px-2 py-0.5 text-xs font-semibold text-primary">
                                         {member.role ? ROLE_LABELS[member.role] : 'No role'}
                                     </span>
                                 </div>
-                                <div className="text-sm text-neutral-500 truncate">{member.email}</div>
+                                <div className="text-sm text-slate-600 truncate">{member.email}</div>
                                 {member.role === 'cleaner' && (
-                                    <div className="text-sm text-neutral-600 mt-1">
+                                    <div className="text-sm text-slate-600 mt-1">
                                         {member.cleanerListingIds.length
                                             ? member.cleanerListingIds.map(titleOf).join(', ')
                                             : 'No properties assigned'}
@@ -158,13 +160,13 @@ const TeamClient = () => {
                                 )}
                             </div>
                             <div className="flex gap-2">
-                                <button onClick={() => edit(member)} disabled={isSaving} className={`${buttonClass} border border-neutral-300`}>Edit</button>
-                                <button onClick={() => remove(member)} disabled={isSaving} className={`${buttonClass} border border-red-300 text-red-700`}>Remove</button>
+                                <button onClick={() => edit(member)} disabled={isSaving} className={`${buttonClass} border border-line hover:bg-band`}>Edit</button>
+                                <button onClick={() => remove(member)} disabled={isSaving} className={`${buttonClass} border border-red-200 text-red-700 hover:bg-red-50`}>Remove</button>
                             </div>
                         </div>
                     ))}
                 </div>
-            </section>
+            </div>
         </Container>
     );
 };

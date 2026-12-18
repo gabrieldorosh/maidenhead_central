@@ -17,7 +17,7 @@ const checkInStatus: Record<string, string> = {
 };
 
 const buttonClass =
-    'px-3 py-1.5 rounded-lg border border-neutral-300 text-xs font-semibold hover:border-neutral-900 transition disabled:opacity-60 disabled:cursor-not-allowed';
+    'min-h-[40px] px-3 rounded-xl border border-line bg-white text-sm font-semibold text-ink hover:bg-band hover:border-primary/40 transition disabled:opacity-60 disabled:cursor-not-allowed';
 
 const errorMessage = (error: unknown, fallback: string): string =>
     (axios.isAxiosError(error) && error.response?.data?.error) || fallback;
@@ -92,21 +92,21 @@ const BookingPaymentPanel: React.FC<BookingPaymentPanelProps> = ({ request }) =>
     const canSendCheckIn = request.checkInEmailBlocker === null || request.checkInEmailBlocker === 'already-sent';
 
     return (
-        <div className="mt-4 grid gap-3 sm:grid-cols-3 text-sm border-t border-neutral-100 pt-4">
+        <div className="mt-4 grid gap-3 rounded-2xl bg-band p-4 text-sm sm:grid-cols-3">
             <div>
-                <div className="text-neutral-500">Payment</div>
-                <div className="font-medium">
+                <div className="text-slate-600">Payment</div>
+                <div className="font-semibold text-ink">
                     {paid
                         ? `Paid${request.paidAt ? ` ${format(new Date(request.paidAt), 'd MMM')}` : ''}`
                         : 'Awaiting bank transfer'}
                 </div>
                 {!paid && request.paymentDueAt && (
-                    <div className="text-amber-700">
+                    <div className="text-amber-800">
                         Due by {format(new Date(request.paymentDueAt), 'd MMM')}, then cancelled automatically
                     </div>
                 )}
                 {request.paymentReference && (
-                    <div className="text-neutral-500">Ref <span className="font-mono">{request.paymentReference}</span></div>
+                    <div className="text-slate-600">Ref <span className="font-mono">{request.paymentReference}</span></div>
                 )}
                 <button onClick={togglePaid} disabled={busy} className={`${buttonClass} mt-2`}>
                     {paid ? 'Mark as not paid' : 'Mark as paid'}
@@ -114,11 +114,11 @@ const BookingPaymentPanel: React.FC<BookingPaymentPanelProps> = ({ request }) =>
             </div>
 
             <div>
-                <div className="text-neutral-500">Door code</div>
+                <div className="text-slate-600">Door code</div>
                 {request.hasDoorCode || code ? (
                     <div className="font-medium font-mono tracking-widest">{code ?? '••••'}</div>
                 ) : (
-                    <div className="font-medium text-amber-700">Not set</div>
+                    <div className="font-medium text-amber-800">Not set</div>
                 )}
                 {editing ? (
                     <form
@@ -134,7 +134,7 @@ const BookingPaymentPanel: React.FC<BookingPaymentPanelProps> = ({ request }) =>
                             placeholder="Lockbox code"
                             maxLength={16}
                             autoFocus
-                            className="w-28 px-2 py-1 border border-neutral-300 rounded-md font-mono"
+                            className="w-28 min-h-[40px] rounded-xl border border-line bg-white px-3 font-mono outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
                         />
                         <button type="submit" disabled={busy || !codeInput.trim()} className={buttonClass}>Save</button>
                     </form>
@@ -154,8 +154,8 @@ const BookingPaymentPanel: React.FC<BookingPaymentPanelProps> = ({ request }) =>
             </div>
 
             <div>
-                <div className="text-neutral-500">Check-in email</div>
-                <div className="font-medium">
+                <div className="text-slate-600">Check-in email</div>
+                <div className="font-semibold text-ink">
                     {request.checkInEmailSentAt
                         ? `Sent ${format(new Date(request.checkInEmailSentAt), 'd MMM, HH:mm')}`
                         : request.checkInEmailBlocker === null

@@ -1,5 +1,5 @@
 import Container from "../components/Container";
-import Heading from "../components/Heading";
+import PageHeader from "../components/account/PageHeader";
 import ListingCard from "../components/listings/ListingCard";
 import { SafeListing, SafeUser } from "../types";
 
@@ -14,13 +14,8 @@ const FavouritesClient: React.FC<FavouritesClientProps> = ({
 }) => {
     return (
         <Container>
-            <section className="mt-4 surface-card p-6 md:mt-6 md:p-8">
-                <Heading
-                    level={1}
-                    title="Favourites"
-                    subtitle="Homes you've saved for a closer look."
-                />
-                <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+            <PageHeader title="Saved homes" subtitle="Homes you've saved for later. Tap the heart again to remove one." />
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
                     {listings.map((listing) => (
                         <ListingCard
                             key={listing.id}
@@ -28,8 +23,7 @@ const FavouritesClient: React.FC<FavouritesClientProps> = ({
                             currentUser={currentUser}
                         />
                     ))}
-                </div>
-            </section>
+            </div>
         </Container>
     )
 }
