@@ -78,10 +78,12 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
                                     className="object-cover"
                                     sizes="(max-width: 1024px) 100vw, 45vw"
                                 />
-                                <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-ink">
-                                    <Sparkle className="h-3.5 w-3.5 text-primary" />
-                                    {featured.title}
-                                </span>
+                                {featured.badge && (
+                                    <span className="absolute left-4 top-4 inline-flex max-w-[calc(100%-2rem)] items-center gap-1.5 overflow-hidden rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-ink">
+                                        <Sparkle className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                                        <span className="truncate">{featured.badge}</span>
+                                    </span>
+                                )}
                             </div>
                         )}
                     </div>

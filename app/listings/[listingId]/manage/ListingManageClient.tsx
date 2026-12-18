@@ -26,7 +26,7 @@ interface ListingManageClientProps {
 
 const SECTIONS = [
     { id: 'photos', label: 'Photos' },
-    { id: 'basics', label: 'Price and rooms' },
+    { id: 'basics', label: 'Details and price' },
     { id: 'visibility', label: 'Visibility' },
     { id: 'calendar', label: 'Calendars' },
     { id: 'check-in', label: 'Check-in details' },
@@ -56,7 +56,10 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
             roomCount: listing.roomCount,
             bathroomCount: listing.bathroomCount,
             price: listing.price,
-            minStay: listing.minStay || 2
+            minStay: listing.minStay || 2,
+            badge: listing.badge ?? '',
+            title: listing.title,
+            description: listing.description
         }
     });
 
@@ -69,7 +72,10 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                 roomCount: data.roomCount,
                 bathroomCount: data.bathroomCount,
                 price: data.price,
-                minStay: data.minStay
+                minStay: data.minStay,
+                badge: data.badge,
+                title: data.title,
+                description: data.description
             });
             toast.success('Listing updated successfully');
             reset(data);
@@ -117,9 +123,22 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                 </section>
 
                 <section id="basics" className={card} aria-labelledby="basics-heading">
-                    <h2 id="basics-heading" className="text-xl font-bold text-ink">Price and rooms</h2>
-                    <p className="mt-1 text-sm text-slate-600">What guests see on the listing and pay per night.</p>
+                    <h2 id="basics-heading" className="text-xl font-bold text-ink">Details and price</h2>
+                    <p className="mt-1 text-sm text-slate-600">The name, description, price and rooms guests see, and an optional badge.</p>
                     <form onSubmit={handleSubmit(onSubmit)} className="mt-5">
+                        <div className="mb-4 flex flex-col gap-4">
+                            <Input id="title" label="Name" hint='Keep it short, like "Stonefield Park". It shows on cards, the listing page and emails.'
+                                required requiredMessage="Enter a name for this home"
+                                rules={{ maxLength: { value: 60, message: 'Keep the name to 60 characters or fewer' } }}
+                                register={register} errors={errors} disabled={isLoading} />
+                            <div>
+                                <label htmlFor="description" className="mb-1.5 block text-sm font-semibold text-ink">Description</label>
+                                <textarea id="description" rows={5} disabled={isLoading}
+                                    {...register('description', { required: 'Enter a description' })}
+                                    className="w-full rounded-xl border border-line p-3 outline-none transition focus:border-primary disabled:cursor-not-allowed disabled:opacity-70" />
+                                {errors.description && <p className="mt-1.5 text-sm text-rose-600">{String(errors.description.message)}</p>}
+                            </div>
+                        </div>
                         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                             <Input id="price" label="Price per night" type="number" formatPrice required requiredMessage="Enter the price per night"
                                 rules={atLeast(1, 'The price must be at least £1')} register={register} errors={errors} disabled={isLoading} />
@@ -131,6 +150,11 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                                 rules={atLeast(1, 'At least 1 bedroom')} register={register} errors={errors} disabled={isLoading} />
                             <Input id="bathroomCount" label="Bathrooms" type="number" required requiredMessage="Enter the number of bathrooms"
                                 rules={atLeast(1, 'At least 1 bathroom')} register={register} errors={errors} disabled={isLoading} />
+                        </div>
+                        <div className="mt-4 max-w-md">
+                            <Input id="badge" label="Badge" hint='A short label on the photo, like "Most popular" or "New". Leave empty for none.'
+                                rules={{ maxLength: { value: 24, message: 'Keep the badge to 24 characters or fewer' } }}
+                                register={register} errors={errors} disabled={isLoading} />
                         </div>
                         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                             <p className="text-sm text-slate-600">

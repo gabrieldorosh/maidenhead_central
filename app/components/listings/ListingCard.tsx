@@ -83,6 +83,11 @@ const ListingCard: React.FC<ListingCardProps> = ({
                     sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
                     className="object-cover transition duration-700 group-hover:scale-[1.03]"
                 />
+                {data.badge && (
+                    <span className="absolute left-3 top-3 max-w-[calc(100%-5rem)] truncate rounded-lg bg-white px-2.5 py-1 text-sm font-semibold text-ink">
+                        {data.badge}
+                    </span>
+                )}
                 <div className="absolute right-3 top-3 z-20">
                     <FavouriteButton
                         listingId={data.id}

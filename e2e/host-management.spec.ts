@@ -68,6 +68,7 @@ test.describe('host management journey', () => {
         // Change the price
         const price = page.getByRole('spinbutton', { name: 'Price per night' });
         await price.fill('175');
+        await page.getByRole('textbox', { name: /^Badge/ }).fill('Most popular');
         await page.getByRole('button', { name: 'Save Changes' }).click();
         await expect(page.getByText('Listing updated successfully')).toBeVisible();
 
@@ -83,6 +84,7 @@ test.describe('host management journey', () => {
         await page.goto('/');
         await expect(listingCards(page)).toHaveCount(1);
         await expect(page.getByText(/£\s*175/)).toBeVisible();
+        await expect(page.getByText('Most popular').first()).toBeVisible();
     });
 
     test('non-admins cannot manage listings', async ({ page, request }) => {

@@ -49,6 +49,21 @@ export async function PATCH(
         }
         data[key] = body[key].trim();
     }
+    if (typeof data.title === "string" && data.title.length > 60) {
+        return NextResponse.json({ error: "Keep the name to 60 characters or fewer" }, { status: 400 });
+    }
+
+    // Optional badge; an empty value removes it
+    if (body.badge !== undefined) {
+        if (body.badge !== null && typeof body.badge !== "string") {
+            return NextResponse.json({ error: "The badge must be text" }, { status: 400 });
+        }
+        const badge = (body.badge ?? "").trim();
+        if (badge.length > 24) {
+            return NextResponse.json({ error: "Keep the badge to 24 characters or fewer" }, { status: 400 });
+        }
+        data.badge = badge || null;
+    }
 
     // Photos: imageSrc is the cover, images are the rest of the gallery
     const isPhotoUrl = (value: unknown) => typeof value === "string" && /^https:\/\//.test(value);

@@ -85,6 +85,8 @@ model Listing {
   imageSrc String // cover photo
   // More photos for the listing page gallery, after the cover
   images String[] @default([])
+  // Optional short label set by the host, e.g. "Most popular"
+  badge String?
   createdAt DateTime @default(now())
   category String
   roomCount Int
