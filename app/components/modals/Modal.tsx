@@ -148,6 +148,11 @@ const Modal: React.FC<ModalProps> = ({
                     <div
                         className={`
                             translate
+                            flex
+                            h-full
+                            flex-col
+                            md:h-auto
+                            md:max-h-[90vh]
                             duration-300
                             ${showModal ? 'translate-y-0' : 'translate-y-full'}
                             ${showModal ? 'opacity-100' : 'opacity-0'}
@@ -156,7 +161,8 @@ const Modal: React.FC<ModalProps> = ({
                         <div
                             className="
                                 translate
-                                h-full
+                                min-h-0
+                                flex-1
                                 md:h-auto
                                 md:max-h-[90vh]
                                 border-0
@@ -214,7 +220,7 @@ const Modal: React.FC<ModalProps> = ({
                                 </div>
                             </header>
                             {/* Body */}
-                            <div className="relative flex-1 overflow-y-auto p-6 md:p-7">
+                            <div className="relative min-h-0 flex-1 overflow-y-auto p-6 md:p-7">
                                 {body}
                             </div>
                             {/* Footer */}

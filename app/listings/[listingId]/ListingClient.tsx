@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { emptyRange, isRealDate } from "@/app/libs/dateRange";
 
 import { PublicUser, SafeListing, SafeReservation, SafeUser } from "@/app/types";
 import Container from "@/app/components/Container";
@@ -13,11 +14,6 @@ import ListingReservation from "@/app/components/listings/ListingReservation";
 import BookingRequestModal from "@/app/components/modals/BookingRequestModal";
 import { Range } from "react-date-range";
 
-const initialDateRange = {
-    startDate: new Date(),
-    endDate: new Date(),
-    key: 'selection',
-}
 
 interface ListingClientProps {
     reservations?: SafeReservation[];
@@ -57,7 +53,7 @@ const ListingClient: React.FC<ListingClientProps> = ({
 
     // States
     const [ totalPrice, setTotalPrice ] = useState(listing.price);
-    const [ dateRange, setDateRange ] = useState<Range>(initialDateRange);
+    const [ dateRange, setDateRange ] = useState<Range>(emptyRange);
 
     // Open booking request modal
     const onCreateReservation = useCallback(() => {
@@ -66,7 +62,7 @@ const ListingClient: React.FC<ListingClientProps> = ({
 
     // Calculate total price
     useEffect(() => {
-        if (dateRange.startDate && dateRange.endDate) {
+        if (isRealDate(dateRange.startDate) && isRealDate(dateRange.endDate)) {
             const dayCount = differenceInCalendarDays(dateRange.endDate, dateRange.startDate);
             if (dayCount && listing.price) {
                 setTotalPrice(dayCount * listing.price);

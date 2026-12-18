@@ -1,7 +1,8 @@
 import { withAuth, type NextRequestWithAuth } from "next-auth/middleware";
 import type { NextFetchEvent } from "next/server";
 
-const authProxy = withAuth({});
+// Signed-out visitors go to /login, which opens the log-in dialog and returns them here
+const authProxy = withAuth({ pages: { signIn: "/login" } });
 
 export function proxy(request: NextRequestWithAuth, event: NextFetchEvent) {
     return authProxy(request, event);

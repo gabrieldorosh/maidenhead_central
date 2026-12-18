@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from "next/dynamic";
+import { minStayLabel } from "@/app/libs/dateRange";
 import { IoBedOutline, IoMoonOutline, IoPeopleOutline, IoWaterOutline } from "react-icons/io5";
 
 import { PublicUser } from "@/app/types";
@@ -32,7 +33,7 @@ const ListingInfo: React.FC<ListingInfoProps> = ({
         { icon: IoPeopleOutline, label: `Up to ${plural(guestCount, 'guest')}` },
         { icon: IoBedOutline, label: plural(roomCount, 'bedroom') },
         { icon: IoWaterOutline, label: plural(bathroomCount, 'bathroom') },
-        { icon: IoMoonOutline, label: `${plural(minStay, 'night')} minimum` },
+        { icon: IoMoonOutline, label: minStayLabel(minStay) },
     ];
 
     return (

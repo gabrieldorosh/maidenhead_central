@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter, useSearchParams } from "next/navigation";
+import { emptyRange, isRealDate } from "@/app/libs/dateRange";
 import { useCallback, useMemo, useState } from "react";
 import { Range } from "react-date-range";
 import { formatISO } from "date-fns";
@@ -28,11 +29,7 @@ const SearchModal = () => {
     const [guestCount, setGuestCount] = useState(1);
     const [roomCount, setRoomCount] = useState(1);
     const [bathroomCount, setBathroomCount] = useState(1);
-    const [dateRange, setDateRange] = useState<Range>({
-        startDate: new Date(),
-        endDate: new Date(),
-        key: "selection",
-    });
+    const [dateRange, setDateRange] = useState<Range>(emptyRange);
 
     const onBack = useCallback(() => {
         setStep((value) => value - 1);
@@ -62,11 +59,11 @@ const SearchModal = () => {
 
         delete updatedQuery.locationValue;
 
-        if (dateRange.startDate) {
+        if (isRealDate(dateRange.startDate)) {
             updatedQuery.startDate = formatISO(dateRange.startDate);
         }
 
-        if (dateRange.endDate) {
+        if (isRealDate(dateRange.endDate)) {
             updatedQuery.endDate = formatISO(dateRange.endDate);
         }
 
