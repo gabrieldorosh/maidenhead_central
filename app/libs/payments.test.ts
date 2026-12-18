@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     computePaymentDueAt,
     generatePaymentReference,
+    referencePropertyCode,
     getBankDetails,
     getPaymentDeadlineDays,
     isPaid,
@@ -10,17 +11,30 @@ import {
 } from './payments';
 
 describe('generatePaymentReference', () => {
-    it('looks like MC-XXXXXX with no ambiguous characters', () => {
+    const checkIn = new Date('2027-03-15T00:00:00Z');
+
+    it('is MC, postcode end, check-in MMDD and a short code', () => {
         for (let i = 0; i < 200; i++) {
-            const reference = generatePaymentReference();
-            expect(reference).toMatch(/^MC-[2-9A-HJKMNP-Z]{6}$/);
+            const reference = generatePaymentReference('5DY', checkIn);
+            expect(reference).toMatch(/^MC-5DY-0315-[2-9A-HJKMNP-Z]{2}$/);
             expect(reference.length).toBeLessThanOrEqual(18); // UK bank reference limit
         }
     });
 
-    it('is practically unique', () => {
-        const references = new Set(Array.from({ length: 1000 }, generatePaymentReference));
-        expect(references.size).toBeGreaterThan(995);
+    it('pads single-digit months and days', () => {
+        expect(generatePaymentReference('5DY', new Date('2027-01-05T00:00:00Z'))).toMatch(/^MC-5DY-0105-/);
+    });
+});
+
+describe('referencePropertyCode', () => {
+    it('takes the inward part of the postcode', () => {
+        expect(referencePropertyCode('1 Edith Road\nMaidenhead\nSL6 5DY', 'Edith Road')).toBe('5DY');
+        expect(referencePropertyCode('sl65dy', 'x')).toBe('5DY');
+    });
+
+    it('falls back to the first letters of the name', () => {
+        expect(referencePropertyCode(null, 'Stonefield Park')).toBe('STO');
+        expect(referencePropertyCode('', 'A')).toBe('AXX');
     });
 });
 

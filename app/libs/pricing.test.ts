@@ -5,7 +5,7 @@ import { DIRECT_BOOKING_DISCOUNT_PERCENT, extraGuestNote, guestsParam, nightlyPr
 describe('quoteStay', () => {
     it('takes 5% off for booking direct', () => {
         expect(DIRECT_BOOKING_DISCOUNT_PERCENT).toBe(5);
-        expect(quoteStay(3, 150)).toEqual({ nights: 3, nightlyPrice: 150, subtotal: 450, offers: [], offersTotal: 0, discount: 22.5, total: 427.5 });
+        expect(quoteStay(3, 150)).toEqual({ nights: 3, nightlyPrice: 150, subtotal: 450, offers: [], offersTotal: 0, discount: 22.5, cleaningFee: 0, extras: [], extrasTotal: 0, total: 427.5 });
     });
 
     it('rounds to the penny', () => {
@@ -99,5 +99,18 @@ describe('quoteStay with host offers', () => {
 
     it('skips offers that do not apply', () => {
         expect(quoteStay(2, 200, { discounts: offers, checkIn: '2027-03-01' })).toMatchObject({ offersTotal: 0, total: 380 });
+    });
+});
+
+describe('quoteStay with cleaning fee and extras', () => {
+    it('adds them after the discounts, undiscounted', () => {
+        const extras = [{ id: 'cot', name: 'Cot', price: 15, per: 'stay' as const, amount: 15 }];
+        const q = quoteStay(2, 100, { cleaningFee: 160, extras });
+        // £200 less 5% = £190, + £160 cleaning + £15 cot = £365
+        expect(q).toMatchObject({ discount: 10, cleaningFee: 160, extrasTotal: 15, total: 365 });
+    });
+
+    it('charges nothing for no nights', () => {
+        expect(quoteStay(0, 100, { cleaningFee: 160 })).toMatchObject({ cleaningFee: 0, total: 0 });
     });
 });

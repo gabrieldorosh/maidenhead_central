@@ -58,6 +58,13 @@ describe('validateBooking', () => {
         expect(seven.ok && seven.booking.totalPrice).toBe(513); // 3 × £180 = £540 less £27
     });
 
+    it('adds the cleaning fee and ticked extras, ignoring unknown ones', () => {
+        const withExtras = { ...listing, cleaningFee: 160, extras: [{ id: 'cot', name: 'Cot', price: 15, per: 'stay' as const }, { id: 'room', name: 'Room', price: 40, per: 'night' as const }] };
+        const result = validateBooking(input({ extraIds: ['room', 'made-up'] }), withExtras);
+        // 3 × £150 = £450 less 5% = £427.50, + £160 + 3 × £40 = £707.50
+        expect(result.ok && result.booking).toMatchObject({ totalPrice: 707.5, cleaningFee: 160, extras: [{ id: 'room', amount: 120 }] });
+    });
+
     it('never trusts a price sent by the client', () => {
         const result = validateBooking({ ...input(), totalPrice: 0 } as BookingInput, listing);
         expect(result.ok && result.booking.totalPrice).toBe(427.5);

@@ -1,4 +1,5 @@
 import { formatPounds } from './money';
+import { CANCELLATION_POLICY_SHORT } from './cancellation';
 import { escapeHtml } from './bookingRules';
 
 interface BookingRequestEmailProps {
@@ -21,6 +22,7 @@ interface BookingRequestEmailProps {
     totalPrice: number;
     discountAmount?: number | null;
     offersAmount?: number | null;
+    extras?: { name: string; amount: number }[];
     guestCount: number;
     meetsMinStay: boolean;
   };
@@ -222,6 +224,12 @@ export function createBookingRequestEmail({
                             </td>
                         </tr>
                         
+                        ${booking.extras && booking.extras.length > 0 ? `
+                        <tr>
+                            <td style="padding: 0 40px 24px; font-size: 15px; color: #0d1b3a;">
+                                <strong>Extras requested:</strong> ${booking.extras.map((extra) => escapeHtml(extra.name)).join(', ')}
+                            </td>
+                        </tr>` : ''}
                         ${message ? `
                         <!-- Message Section -->
                         <tr>
@@ -421,6 +429,8 @@ interface BookingDecisionEmailProps {
   discountAmount?: number | null;
   offersAmount?: number | null; // host offers included in totalPrice
   offerSummary?: string | null;
+  cleaningFee?: number | null; // included in totalPrice
+  extras?: { name: string; amount: number }[] | null; // included in totalPrice
   status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED';
   hostMessage?: string | null;
   // On a cancellation after the guest paid (#60): what they paid. The refund
@@ -465,6 +475,8 @@ export function createBookingDecisionEmail({
   discountAmount,
   offersAmount,
   offerSummary,
+  cleaningFee,
+  extras,
   status,
   hostMessage,
   payment,
@@ -506,6 +518,12 @@ export function createBookingDecisionEmail({
                 </td>
             </tr>` : ''}
             ${payment ? paymentBlock(payment, totalPrice) : ''}
+            ${status === 'PENDING' || status === 'ACCEPTED' ? `
+            <tr>
+                <td style="padding: 0 40px 24px; font-size: 14px; color: #5b6475;">
+                    <strong>Cancellation policy:</strong> ${CANCELLATION_POLICY_SHORT} No refund after that.
+                </td>
+            </tr>` : ''}
             ${status === 'CANCELLED' && paidAmount ? `
             <tr>
                 <td style="padding: 0 40px 24px;">
@@ -524,6 +542,8 @@ export function createBookingDecisionEmail({
                         ${row('Guests', String(guestCount))}
                         ${offersAmount && offersAmount > 0 ? row(offerSummary ? escapeHtml(offerSummary) : 'Offers', `−${formatPounds(offersAmount)}`) : ''}
                         ${discountAmount && discountAmount > 0 ? row('Direct booking discount', `−${formatPounds(discountAmount)}`) : ''}
+                        ${cleaningFee && cleaningFee > 0 ? row('Cleaning fee', formatPounds(cleaningFee)) : ''}
+                        ${(extras ?? []).map((extra) => row(escapeHtml(extra.name), formatPounds(extra.amount))).join('')}
                         ${row('Total', `${formatPounds(totalPrice)}`)}
                     </table>
                     </div>

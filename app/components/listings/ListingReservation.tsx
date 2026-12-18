@@ -18,6 +18,7 @@ interface ListingReservationProps {
     disabledDates: Date[];
     minStay?: number;
     discounts?: ListingDiscount[] | null; // host offers
+    cleaningFee?: number | null;
     priceFrom?: boolean; // price depends on guests and none were searched for
     priceForGuests?: number | null; // price shown is for this many guests
     extraGuestNote?: string | null; // e.g. "Price for up to 6 guests, then £30 a night per extra guest"
@@ -35,6 +36,7 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
     priceFrom,
     priceForGuests,
     discounts,
+    cleaningFee,
 }) => {
     const selectedNights = isRealDate(dateRange.startDate) && isRealDate(dateRange.endDate) 
         ? differenceInCalendarDays(dateRange.endDate, dateRange.startDate)
@@ -46,6 +48,7 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
     const quote = quoteStay(selectedNights, price, {
         discounts,
         checkIn: isRealDate(dateRange.startDate) ? format(dateRange.startDate, 'yyyy-MM-dd') : null,
+        cleaningFee,
     });
     return (
         <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-[0_24px_48px_-36px_rgba(0,40,110,0.5)]">
@@ -102,6 +105,12 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
                             <div className="flex justify-between py-0.5">
                                 <dt className="text-slate-700">{DIRECT_BOOKING_DISCOUNT_PERCENT}% direct booking discount</dt>
                                 <dd className="font-semibold text-emerald-700">−{formatPounds(quote.discount)}</dd>
+                            </div>
+                        )}
+                        {quote.cleaningFee > 0 && (
+                            <div className="flex justify-between py-0.5">
+                                <dt className="text-slate-700">Cleaning fee</dt>
+                                <dd className="text-slate-700">{formatPounds(quote.cleaningFee)}</dd>
                             </div>
                         )}
                         <div className="mt-1 flex items-baseline justify-between border-t border-line pt-2">

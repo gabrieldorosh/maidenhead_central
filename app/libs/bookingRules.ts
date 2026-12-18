@@ -2,6 +2,7 @@ import { subDays } from 'date-fns';
 import { Prisma } from '@prisma/client';
 import { nightlyPriceFor, quoteStay } from './pricing';
 import { ListingDiscount } from './discounts';
+import { ChosenExtra, ListingExtra, chooseExtras } from './extras';
 
 export const DEFAULT_MIN_STAY = 2;
 
@@ -34,6 +35,8 @@ interface ListingRules {
     includedGuests?: number | null;
     extraGuestFee?: number | null;
     discounts?: ListingDiscount[] | null;
+    cleaningFee?: number | null;
+    extras?: ListingExtra[] | null;
 }
 
 export interface BookingInput {
@@ -44,6 +47,7 @@ export interface BookingInput {
     guestEmail: unknown;
     guestPhone: unknown;
     message?: unknown;
+    extraIds?: unknown; // ids of the listing's extras the guest ticked
 }
 
 export interface ValidBooking {
@@ -55,6 +59,8 @@ export interface ValidBooking {
     discountAmount: number;
     offersAmount: number; // host discounts, before the direct discount
     offerSummary: string | null;
+    cleaningFee: number;
+    extras: ChosenExtra[];
     guestName: string;
     guestEmail: string;
     guestPhone: string;
@@ -143,6 +149,8 @@ export function validateBooking(input: BookingInput, listing: ListingRules): Res
     const quote = quoteStay(nights, nightlyPriceFor(listing, guestCount).nightlyPrice, {
         discounts: listing.discounts,
         checkIn: startDate.toISOString().slice(0, 10), // stay dates are UTC midnights
+        cleaningFee: listing.cleaningFee,
+        extras: chooseExtras(listing.extras, input.extraIds, nights),
     });
 
     return {
@@ -156,6 +164,8 @@ export function validateBooking(input: BookingInput, listing: ListingRules): Res
             discountAmount: quote.discount,
             offersAmount: quote.offersTotal,
             offerSummary: quote.offers.map((offer) => offer.label).join(', ') || null,
+            cleaningFee: quote.cleaningFee,
+            extras: quote.extras,
             guestName,
             guestEmail,
             guestPhone,

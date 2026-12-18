@@ -48,6 +48,7 @@ export async function POST(request: NextRequest) {
                 guestEmail: guestInfo.email,
                 guestPhone: guestInfo.phone,
                 message,
+                extraIds: body?.extraIds,
             },
             listing
         );
@@ -105,6 +106,8 @@ export async function POST(request: NextRequest) {
                 discountAmount: booking.discountAmount,
                 offersAmount: booking.offersAmount || null,
                 offerSummary: booking.offerSummary,
+                cleaningFee: booking.cleaningFee || null,
+                extras: booking.extras,
                 message: booking.message,
                 termsAcceptedAt: new Date(),
                 termsVersion: TERMS_VERSION,
@@ -138,6 +141,7 @@ export async function POST(request: NextRequest) {
                         totalPrice: booking.totalPrice,
                         discountAmount: booking.discountAmount,
                         offersAmount: booking.offersAmount,
+                        extras: booking.extras,
                         guestCount: booking.guestCount,
                         meetsMinStay: true,
                     },
@@ -178,6 +182,8 @@ export async function POST(request: NextRequest) {
                     discountAmount: booking.discountAmount,
                     offersAmount: booking.offersAmount,
                     offerSummary: booking.offerSummary,
+                    cleaningFee: booking.cleaningFee,
+                    extras: booking.extras,
                     status: 'PENDING',
                 }),
             });

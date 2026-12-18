@@ -1,6 +1,7 @@
 'use client';
 
 import { formatPounds } from '@/app/libs/money';
+import { guestCancellationRefund } from '@/app/libs/cancellation';
 import axios from 'axios';
 import { useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -124,6 +125,7 @@ const RequestsClient: React.FC<RequestsClientProps> = ({ requests }) => {
             ['Check-out', formatStayDate(r.endDate)],
             ['Nights', r.nights],
             ['Guests', r.guestCount],
+            ...(r.extras?.length ? [['Extras', r.extras.map((extra) => extra.name).join(', ')] as [string, React.ReactNode]] : []),
             ['Total', <span key="t" className="font-extrabold text-primary">{formatPounds(r.totalPrice)}</span>],
             ['Email', r.guestEmail],
             ['Phone', r.guestPhone],
@@ -143,6 +145,16 @@ const RequestsClient: React.FC<RequestsClientProps> = ({ requests }) => {
                         </div>
                     ))}
                 </dl>
+                {pending.action === 'cancel' && r.paidAt && (() => {
+                    const refund = guestCancellationRefund(new Date(r.startDate), new Date(), r.totalPrice);
+                    return (
+                        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" data-testid="refund-note">
+                            <p className="font-semibold">Refund under the cancellation policy</p>
+                            <p>If the guest asked to cancel: {formatPounds(refund.amount)} ({refund.percent}%).</p>
+                            <p>If you&apos;re cancelling: the full {formatPounds(r.totalPrice)}.</p>
+                        </div>
+                    );
+                })()}
                 {r.message && (
                     <div>
                         <p className="mb-1 text-sm font-semibold text-ink">Their message</p>

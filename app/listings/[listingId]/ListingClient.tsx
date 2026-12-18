@@ -109,6 +109,7 @@ const ListingClient: React.FC<ListingClientProps> = ({
                                 price={nightly.amount}
                                 priceFrom={nightly.from}
                                 discounts={listing.discounts}
+                                cleaningFee={listing.cleaningFee}
                                 priceForGuests={nightly.forGuests}
                                 extraGuestNote={extraGuestNote(listing)}
                                 onChangeDate={(value) => setDateRange(value)}
@@ -134,6 +135,8 @@ const ListingClient: React.FC<ListingClientProps> = ({
                     includedGuests: listing.includedGuests,
                     extraGuestFee: listing.extraGuestFee,
                     discounts: listing.discounts,
+                    cleaningFee: listing.cleaningFee,
+                    extras: listing.extras,
                 }}
                 dateRange={dateRange}
                 initialGuestCount={initialGuests}

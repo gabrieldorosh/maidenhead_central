@@ -67,7 +67,7 @@ export async function resetAndSeed(databaseUrl: string) {
         await prisma.listingGuestInfo.create({
             data: {
                 listingId: stonefield.id,
-                address: '1 Test Street, Maidenhead',
+                address: '1 Test Street, Maidenhead, SL6 1AA',
                 checkInTime: '15:00',
                 checkOutTime: '10:00',
                 houseRules: 'No pets\nQuiet hours 23:00 to 07:00',

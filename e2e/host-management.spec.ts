@@ -22,7 +22,7 @@ test.describe('host management journey', () => {
         // Guest gets bank details and a reference
         const accepted = await emailTo(GUEST_EMAIL, 'accepted');
         expect(accepted.html).toContain('How to pay');
-        expect(accepted.html).toMatch(/MC-[2-9A-HJKMNP-Z]{6}/);
+        expect(accepted.html).toMatch(/MC-1AA-\d{4}-[2-9A-HJKMNP-Z]{2}/); // MC, postcode end, check-in MMDD, code
         expect(accepted.html).toContain('00-00-00');
 
         await page.getByRole('tab', { name: /Accepted/ }).click();
@@ -81,6 +81,7 @@ test.describe('host management journey', () => {
         // Extra guest pricing (#89): £20 a night per guest over 2
         await page.getByRole('spinbutton', { name: /Guests included/ }).fill('2');
         await page.getByRole('spinbutton', { name: /Extra guest fee/ }).fill('20');
+        await page.getByRole('spinbutton', { name: /^Cleaning fee/ }).fill('160');
 
         // Leaving with unsaved changes asks first; cancelling stays on the page
         let warning = '';
@@ -101,6 +102,14 @@ test.describe('host management journey', () => {
         await addDiscount.getByRole('button', { name: 'Add discount' }).click();
         await expect(page.getByText('Discount added')).toBeVisible();
         await expect(page.getByRole('list', { name: 'Discounts' })).toContainText('10% off, stays of 2+ nights');
+
+        // An extra guests can tick
+        const addExtra = page.getByRole('form', { name: 'Add an extra' });
+        await addExtra.getByLabel('Name').fill('Cot');
+        await addExtra.getByLabel('Price (£)').fill('15');
+        await addExtra.getByRole('button', { name: 'Add extra' }).click();
+        await expect(page.getByText('Extra added')).toBeVisible();
+        await expect(page.getByRole('list', { name: 'Extras' })).toContainText('£15 per stay');
 
         // Hide it, check it leaves the homepage, then publish again
         await page.getByLabel(/^Hidden/).click();
@@ -196,10 +205,18 @@ test.describe('host management journey', () => {
         const freeDays = page.locator('button.rdrDay:not(.rdrDayPassive):not(.rdrDayDisabled)');
         await freeDays.filter({ has: page.locator('span.rdrDayNumber', { hasText: /^2$/ }) }).first().click();
         await freeDays.filter({ has: page.locator('span.rdrDayNumber', { hasText: /^4$/ }) }).first().click();
-        // 2 × £175.50 = £351, less 10% (£35.10) = £315.90, less 5% (£15.80) = £300.10
+        // 2 × £175.50 = £351, less 10% (£35.10) = £315.90, less 5% (£15.80) = £300.10, + £160 cleaning
         await expect(page.getByText('Test offer')).toBeVisible();
         await expect(page.getByText('−£35.10')).toBeVisible();
-        await expect(page.getByTestId('stay-total')).toHaveText('£300.10');
+        await expect(page.getByText('Cleaning fee').first()).toBeVisible();
+        await expect(page.getByTestId('stay-total')).toHaveText('£460.10');
+        await expect(page.getByRole('heading', { name: 'Cancellation policy' })).toBeVisible();
+
+        // Ticking the cot in the booking form adds £15
+        await page.getByRole('button', { name: 'Reserve' }).click();
+        const dialog = page.getByRole('dialog');
+        await dialog.getByRole('checkbox', { name: /Cot/ }).check();
+        await expect(dialog.getByText('£475.10')).toBeVisible();
 
         // Searching for 4 guests shows the 4-guest price (2 extra × £20)
         await page.goto('/?guestCount=4');

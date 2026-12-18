@@ -3,6 +3,8 @@
 import { formatPounds } from '@/app/libs/money';
 import { DIRECT_BOOKING_DISCOUNT_PERCENT, nightlyPriceFor, quoteStay } from '@/app/libs/pricing';
 import { ListingDiscount } from '@/app/libs/discounts';
+import { CANCELLATION_POLICY_SHORT } from '@/app/libs/cancellation';
+import { ListingExtra, chooseExtras, extraPriceLabel } from '@/app/libs/extras';
 import { useState, useCallback } from 'react';
 import { FieldValues, SubmitHandler, useForm } from 'react-hook-form';
 import { toast } from 'react-hot-toast';
@@ -29,6 +31,8 @@ interface BookingRequestModalProps {
         includedGuests?: number | null;
         extraGuestFee?: number | null;
         discounts?: ListingDiscount[] | null;
+        cleaningFee?: number | null;
+        extras?: ListingExtra[] | null;
     };
     dateRange: Range;
     initialGuestCount?: number | null; // from a search
@@ -43,6 +47,9 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
 }) => {
     const [isLoading, setIsLoading] = useState(false);
     const [guestCount, setGuestCount] = useState(initialGuestCount ?? Math.min(2, listing.guestCount));
+    const [extraIds, setExtraIds] = useState<string[]>([]);
+    const toggleExtra = (id: string) =>
+        setExtraIds((current) => (current.includes(id) ? current.filter((x) => x !== id) : [...current, id]));
 
     const {
         register,
@@ -86,6 +93,7 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
                     guestCount: guestCount.toString()
                 },
                 message: data.message || undefined,
+                extraIds,
                 acceptedTerms: data.acceptedTerms === true
             });
 
@@ -117,6 +125,8 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
     const quote = quoteStay(nights, nightly.nightlyPrice, {
         discounts: listing.discounts,
         checkIn: isRealDate(dateRange.startDate) ? format(dateRange.startDate, 'yyyy-MM-dd') : null,
+        cleaningFee: listing.cleaningFee,
+        extras: chooseExtras(listing.extras, extraIds, nights),
     });
     const totalPrice = quote.total;
 
@@ -157,6 +167,18 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
                     </div>
                 </>
             )}
+            {quote.cleaningFee > 0 && (
+                <div className="flex justify-between py-1">
+                    <dt className="text-neutral-600">Cleaning fee</dt>
+                    <dd className="font-semibold text-ink">{formatPounds(quote.cleaningFee)}</dd>
+                </div>
+            )}
+            {quote.extras.map((extra) => (
+                <div key={extra.id} className="flex justify-between py-1">
+                    <dt className="text-neutral-600">{extra.name}</dt>
+                    <dd className="font-semibold text-ink">{formatPounds(extra.amount)}</dd>
+                </div>
+            ))}
             <div className="mt-2 flex justify-between border-t border-line pt-3 text-base">
                 <dt className="font-bold text-ink">Total</dt>
                 <dd className="font-extrabold text-ink">{formatPounds(totalPrice)}</dd>
@@ -182,6 +204,7 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
                             </p>
                         </div>
                         {summary}
+            <p className="-mt-2 text-sm text-slate-600">{CANCELLATION_POLICY_SHORT}</p>
                     </div>
                 }
             />
@@ -203,6 +226,19 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
                 onChange={setGuestCount}
                 max={listing.guestCount}
             />
+
+            {(listing.extras?.length ?? 0) > 0 && (
+                <fieldset className="flex flex-col gap-2">
+                    <legend className="mb-1 font-semibold text-ink">Extras</legend>
+                    {listing.extras!.map((extra) => (
+                        <label key={extra.id} className="flex min-h-[44px] items-center gap-3 rounded-xl border border-line px-4 py-2">
+                            <input type="checkbox" checked={extraIds.includes(extra.id)} onChange={() => toggleExtra(extra.id)} className="h-5 w-5 accent-primary" />
+                            <span className="flex-1 font-semibold text-ink">{extra.name}</span>
+                            <span className="text-sm text-slate-600">{extra.price > 0 ? extraPriceLabel(extra, formatPounds) : 'Free'}</span>
+                        </label>
+                    ))}
+                </fieldset>
+            )}
 
             <div className="flex flex-col gap-4 border-t border-line pt-6">
                 <h3 className="text-lg font-bold text-ink">Your details</h3>

@@ -4,6 +4,7 @@ import { requireAdmin } from "@/app/libs/admin";
 import prisma from "@/app/libs/prismadb";
 import { parseMoney } from "@/app/libs/money";
 import { validateDiscounts } from "@/app/libs/discounts";
+import { validateExtras } from "@/app/libs/extras";
 import { randomUUID } from "crypto";
 
 interface IParams {
@@ -72,6 +73,28 @@ export async function PATCH(
             }
             data.extraGuestFee = value || null; // 0 means no fee
         }
+    }
+
+    // Cleaning fee charged to guests once per stay; empty or 0 removes it
+    if (body.cleaningFee !== undefined) {
+        if (body.cleaningFee === null || body.cleaningFee === "") {
+            data.cleaningFee = null;
+        } else {
+            const fee = parseMoney(body.cleaningFee);
+            if (fee === null || fee > 10_000) {
+                return NextResponse.json({ error: "Cleaning fee must be an amount like 160 or 159.99, or empty" }, { status: 400 });
+            }
+            data.cleaningFee = fee || null;
+        }
+    }
+
+    // Extras guests can add (cot, high chair...): the whole list is replaced each time
+    if (body.extras !== undefined) {
+        const result = validateExtras(body.extras, () => randomUUID());
+        if (!result.ok) {
+            return NextResponse.json({ error: result.error }, { status: 400 });
+        }
+        data.extras = result.extras;
     }
 
     // Host discounts: the whole list is replaced each time

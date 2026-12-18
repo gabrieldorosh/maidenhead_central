@@ -21,6 +21,7 @@ import CalendarFeedsManager from "@/app/components/CalendarFeedsManager";
 import Input from "@/app/components/inputs/Input";
 import PhotoManager from "@/app/components/listings/PhotoManager";
 import DiscountsManager from "@/app/components/DiscountsManager";
+import ExtrasManager from "@/app/components/ExtrasManager";
 import { visibilityOf } from "@/app/libs/listingVisibility";
 
 interface ListingManageClientProps {
@@ -32,6 +33,7 @@ interface ListingManageClientProps {
 const SECTIONS = [
     { id: 'photos', label: 'Photos' },
     { id: 'basics', label: 'Details and price' },
+    { id: 'extras', label: 'Extras' },
     { id: 'discounts', label: 'Discounts' },
     { id: 'visibility', label: 'Visibility' },
     { id: 'calendar', label: 'Calendars' },
@@ -67,6 +69,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
             badge: listing.badge ?? '',
             includedGuests: listing.includedGuests ?? '',
             extraGuestFee: listing.extraGuestFee ?? '',
+            cleaningFee: listing.cleaningFee ?? '',
             title: listing.title,
             description: listing.description
         }
@@ -87,6 +90,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                 badge: data.badge,
                 includedGuests: data.includedGuests === '' ? null : Number(data.includedGuests),
                 extraGuestFee: data.extraGuestFee === '' ? null : data.extraGuestFee,
+                cleaningFee: data.cleaningFee === '' ? null : data.cleaningFee,
                 title: data.title,
                 description: data.description
             });
@@ -188,6 +192,12 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                             <Input id="bathroomCount" label="Bathrooms" type="number" required requiredMessage="Enter the number of bathrooms"
                                 rules={atLeast(1, 'At least 1 bathroom')} register={register} errors={errors} disabled={isLoading} />
                         </div>
+                        <div className="mt-4 max-w-md">
+                            <Input id="cleaningFee" label="Cleaning fee" type="number" formatPrice
+                                hint="Added once to every stay booked on the website. Not discounted."
+                                rules={{ validate: (v) => v === '' || (/^\d+(\.\d{1,2})?$/.test(String(v))) || 'Enter an amount like 160 or 159.99, or leave empty' }}
+                                register={register} errors={errors} disabled={isLoading} />
+                        </div>
                         <div className="mt-4 rounded-xl border border-line p-4">
                             <h3 className="font-bold text-ink">Extra guests</h3>
                             <p className="mt-1 text-sm text-slate-600">
@@ -223,6 +233,14 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                             </button>
                         </div>
                     </form>
+                </section>
+
+                <section id="extras" className={card} aria-labelledby="extras-heading">
+                    <h2 id="extras-heading" className="text-xl font-bold text-ink">Extras</h2>
+                    <p className="mt-1 text-sm text-slate-600">
+                        Things guests can add when they book, like an extra room, a cot or a high chair. Use a price of 0 for free extras you want to know about.
+                    </p>
+                    <ExtrasManager listingId={listing.id} extras={listing.extras ?? []} />
                 </section>
 
                 <section id="discounts" className={card} aria-labelledby="discounts-heading">

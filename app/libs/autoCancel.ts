@@ -50,6 +50,8 @@ export async function autoCancelIfOverdue(requestId: string, now = new Date()): 
         discountAmount: cancelled.discountAmount,
                     offersAmount: cancelled.offersAmount,
                     offerSummary: cancelled.offerSummary,
+                    cleaningFee: cancelled.cleaningFee,
+                    extras: cancelled.extras,
         status: 'CANCELLED' as const,
         hostMessage: cancelled.hostMessage,
     };

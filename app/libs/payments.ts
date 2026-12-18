@@ -14,13 +14,25 @@ export type PaymentStatus = (typeof PAYMENT_STATUS)[keyof typeof PAYMENT_STATUS]
 // No 0/O or 1/I/L, so the reference is easy to read out and type into a banking app.
 const REFERENCE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 
-// Short enough for UK bank reference fields (18 characters), e.g. "MC-7K3P9Q".
-export function generatePaymentReference(): string {
-    let code = '';
-    for (let i = 0; i < 6; i++) {
-        code += REFERENCE_ALPHABET[randomInt(REFERENCE_ALPHABET.length)];
-    }
-    return `MC-${code}`;
+const randomCode = (length: number) =>
+    Array.from({ length }, () => REFERENCE_ALPHABET[randomInt(REFERENCE_ALPHABET.length)]).join('');
+
+// The inward part of the property's postcode ("SL6 5DY" gives "5DY"), or the
+// first letters of its name when no postcode is saved
+export function referencePropertyCode(address: string | null | undefined, title: string): string {
+    const match = address?.match(/\b[A-Z]{1,2}\d[A-Z\d]?\s*(\d[A-Z]{2})\b/i);
+    if (match) return match[1].toUpperCase();
+    const letters = title.toUpperCase().replace(/[^A-Z]/g, '');
+    return (letters.slice(0, 3) || 'MCX').padEnd(3, 'X');
+}
+
+// Booking reference agreed with the client: MC, the property's postcode end,
+// the check-in date (MMDD) and a short code, e.g. "MC-5DY-0315-K7". Fits UK
+// bank reference fields (18 characters). checkIn is a stay date (UTC midnight).
+export function generatePaymentReference(propertyCode: string, checkIn: Date): string {
+    const mm = String(checkIn.getUTCMonth() + 1).padStart(2, '0');
+    const dd = String(checkIn.getUTCDate()).padStart(2, '0');
+    return `MC-${propertyCode}-${mm}${dd}-${randomCode(2)}`;
 }
 
 export interface BankDetails {

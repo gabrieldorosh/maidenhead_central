@@ -45,8 +45,9 @@ const FaqPage = () => (
         </InfoSection>
         <InfoSection title="Can I cancel?">
             <p>
-                Our <Link href="/terms" className="font-semibold text-primary underline">booking terms</Link> explain
-                cancellations and changes.
+                Yes. You get a full refund if you cancel at least 6 weeks before check-in, and 50% if you cancel at
+                least 1 month before. After that there is no refund. Our{' '}
+                <Link href="/terms" className="font-semibold text-primary underline">booking terms</Link> have the details.
             </p>
         </InfoSection>
         <InfoSection title="Something else?">

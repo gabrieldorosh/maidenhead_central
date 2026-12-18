@@ -6,7 +6,7 @@ import prisma from '@/app/libs/prismadb';
 import getCurrentUser from '@/app/actions/getCurrentUser';
 import { formatUkDate, overlappingReservations } from '@/app/libs/bookingRules';
 import { createBookingDecisionEmail } from '@/app/libs/emailTemplates';
-import { computePaymentDueAt, generatePaymentReference, getBankDetails, getPaymentDeadlineDays, PAYMENT_STATUS } from '@/app/libs/payments';
+import { computePaymentDueAt, generatePaymentReference, referencePropertyCode, getBankDetails, getPaymentDeadlineDays, PAYMENT_STATUS } from '@/app/libs/payments';
 import { RESERVATION_SOURCE } from '@/app/libs/reservationSource';
 import { manageableListingWhere } from '@/app/libs/admin';
 
@@ -68,7 +68,7 @@ export async function PATCH(
             // Admins can manage any listing's requests; other hosts only their own
             const bookingRequest = await tx.bookingRequest.findFirst({
                 where: { id: requestId, listing: manageableListingWhere(currentUser) },
-                include: { listing: true },
+                include: { listing: { include: { guestInfo: { select: { address: true } } } } },
             });
             if (!bookingRequest) {
                 throw new ActionError('Request not found', 404);
@@ -122,7 +122,10 @@ export async function PATCH(
                 });
                 reservationId = reservation.id;
                 payment = {
-                    paymentReference: bookingRequest.paymentReference || generatePaymentReference(),
+                    paymentReference: bookingRequest.paymentReference || generatePaymentReference(
+                        referencePropertyCode(bookingRequest.listing.guestInfo?.address, bookingRequest.listing.title),
+                        bookingRequest.startDate
+                    ),
                     paymentStatus: PAYMENT_STATUS.AWAITING,
                     paymentDueAt: computePaymentDueAt(new Date(), bookingRequest.startDate, getPaymentDeadlineDays()),
                 };
@@ -170,6 +173,8 @@ export async function PATCH(
                     discountAmount: updated.discountAmount,
                     offersAmount: updated.offersAmount,
                     offerSummary: updated.offerSummary,
+                    cleaningFee: updated.cleaningFee,
+                    extras: updated.extras,
                     status: updated.status as 'ACCEPTED' | 'DECLINED' | 'CANCELLED',
                     hostMessage: updated.hostMessage,
                     // Cancelling a paid booking: tell the guest what they paid (#60)

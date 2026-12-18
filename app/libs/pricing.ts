@@ -1,5 +1,6 @@
 import { formatPounds, roundMoney } from './money';
 import { AppliedOffer, ListingDiscount, applyOffers } from './discounts';
+import { ChosenExtra } from './extras';
 
 // Website prices (#52): guests booking direct get a discount on the nightly
 // price, so the site is always cheaper than Airbnb. Shared by the listing
@@ -15,6 +16,9 @@ export interface StayQuote {
     offers: AppliedOffer[]; // host discounts that apply, taken off first
     offersTotal: number;
     discount: number; // direct booking discount, in pounds and pence
+    cleaningFee: number;
+    extras: ChosenExtra[];
+    extrasTotal: number;
     total: number; // what the guest pays
 }
 
@@ -72,15 +76,20 @@ export interface QuoteOptions {
     discountPercent?: number; // direct booking discount, default 5
     discounts?: ListingDiscount[] | null; // host's offers
     checkIn?: string | null; // YYYY-MM-DD, for date-limited offers
+    cleaningFee?: number | null; // once per stay, not discounted
+    extras?: ChosenExtra[]; // already priced for the stay, not discounted
 }
 
 export function quoteStay(nights: number, nightlyPrice: number, options: QuoteOptions = {}): StayQuote {
-    const { discountPercent = DIRECT_BOOKING_DISCOUNT_PERCENT, discounts, checkIn } = options;
+    const { discountPercent = DIRECT_BOOKING_DISCOUNT_PERCENT, discounts, checkIn, extras = [] } = options;
     const safeNights = Math.max(0, Math.floor(nights));
     const subtotal = roundMoney(safeNights * nightlyPrice);
     const offers = applyOffers(subtotal, safeNights, discounts, checkIn);
     const offersTotal = roundMoney(offers.reduce((sum, offer) => sum + offer.amount, 0));
     const afterOffers = roundMoney(subtotal - offersTotal);
     const discount = roundMoney((afterOffers * discountPercent) / 100);
-    return { nights: safeNights, nightlyPrice, subtotal, offers, offersTotal, discount, total: roundMoney(afterOffers - discount) };
+    const cleaningFee = safeNights > 0 ? roundMoney(options.cleaningFee ?? 0) : 0;
+    const extrasTotal = safeNights > 0 ? roundMoney(extras.reduce((sum, extra) => sum + extra.amount, 0)) : 0;
+    const total = roundMoney(afterOffers - discount + cleaningFee + extrasTotal);
+    return { nights: safeNights, nightlyPrice, subtotal, offers, offersTotal, discount, cleaningFee, extras: safeNights > 0 ? extras : [], extrasTotal, total };
 }

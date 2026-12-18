@@ -105,3 +105,11 @@ describe('payment deadline in the acceptance email', () => {
         expect(html).not.toContain('will be cancelled');
     });
 });
+
+describe('guest email price breakdown', () => {
+    it('lists the cleaning fee and extras, escaped', () => {
+        const html = createBookingDecisionEmail({ ...decision, cleaningFee: 160, extras: [{ name: 'Cot', amount: 15 }, { name: xss, amount: 1 }] });
+        for (const text of ['Cleaning fee', '£160', 'Cot', '£15']) expect(html).toContain(text);
+        expect(html).not.toContain(xss);
+    });
+});

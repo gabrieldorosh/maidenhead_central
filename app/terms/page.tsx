@@ -1,9 +1,10 @@
 import Link from 'next/link';
+import { CANCELLATION_POLICY_LINES } from '../libs/cancellation';
 
 import LegalPage, { LEGAL_DRAFT, List, Section } from '../components/legal/LegalPage';
 
 // Booking terms (#67). Placeholders in [brackets] must be filled in by the
-// owner before launch. The cancellation policy is still to be decided (#57).
+// owner before launch. Cancellation policy agreed 18 Dec 2026 (#57).
 
 export const metadata = {
     title: 'Booking terms | Maidenhead Central',
@@ -39,7 +40,10 @@ const TermsPage = () => (
         </Section>
 
         <Section title="Cancellations and changes">
-            <p>[Cancellation and refund policy to be confirmed.]</p>
+            <List items={CANCELLATION_POLICY_LINES.slice(0, 3)} />
+            <p>
+                Days are counted to your check-in date, in UK time. To cancel, reply to your booking email.
+            </p>
             <p>
                 If we have to cancel your booking (for example, because the property becomes unavailable), we will
                 tell you as soon as possible and refund everything you have paid.

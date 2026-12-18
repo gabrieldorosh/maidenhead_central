@@ -8,6 +8,7 @@ import { PublicUser } from "@/app/types";
 import { PROPERTY_AREA, PROPERTY_AREA_LATLNG } from "@/app/libs/siteLocation";
 import Avatar from "../Avatar";
 import Markdown from "@/app/components/Markdown";
+import { CANCELLATION_POLICY_LINES } from "@/app/libs/cancellation";
 
 const Map = dynamic(() => import("../Map"), { ssr: false });
 
@@ -82,6 +83,13 @@ const ListingInfo: React.FC<ListingInfoProps> = ({
                     )}
                 </section>
             )}
+
+            <section aria-labelledby="cancel-heading">
+                <h2 id="cancel-heading" className="text-xl font-bold text-ink">Cancellation policy</h2>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-slate-700">
+                    {CANCELLATION_POLICY_LINES.map((line) => <li key={line}>{line}</li>)}
+                </ul>
+            </section>
 
             <section className="flex items-center gap-4 rounded-2xl border border-line p-5">
                 <Avatar large src={user?.image} name={user?.name} />
