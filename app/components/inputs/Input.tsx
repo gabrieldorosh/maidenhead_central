@@ -80,7 +80,8 @@ const Input: React.FC<InputProps> = ({
                         disabled:opacity-70
                         focus:ring-4
                         ${formatPrice ? 'pl-9' : ''}
-                        ${error ? 'border-rose-600 focus:border-rose-600 focus:ring-rose-100' : 'border-line focus:border-primary focus:ring-primary/15'}
+                        focus-visible:outline-none
+                        ${error ? 'border-rose-600 focus:border-rose-600 focus:ring-rose-500/30' : 'border-line focus:border-primary focus:ring-primary/20'}
                     `}
                 />
             </div>

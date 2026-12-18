@@ -34,6 +34,8 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
 }) => {
     const searchModal = useSearchModal();
     const featured = coreListings[0] || additionalListings[0];
+    // The first card already shows the cover, so the hero uses the next photo when there is one
+    const heroPhoto = featured?.images?.find((src) => src && src !== featured.imageSrc) || featured?.imageSrc;
 
     return (
         <>
@@ -70,7 +72,7 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
                         {featured && (
                             <div className="home-fade-up relative aspect-[5/4] overflow-hidden rounded-3xl bg-band">
                                 <Image
-                                    src={featured.imageSrc}
+                                    src={heroPhoto}
                                     alt={featured.title}
                                     fill
                                     preload

@@ -6,6 +6,7 @@ import { FieldValues, SubmitHandler, useForm } from 'react-hook-form';
 import { toast } from 'react-hot-toast';
 import axios from 'axios';
 import { format } from 'date-fns';
+import { isRealDate } from '@/app/libs/dateRange';
 
 import Modal from './Modal';
 import { emailRules, phoneRules } from '@/app/libs/formRules';
@@ -58,7 +59,7 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
     const [sentTo, setSentTo] = useState<string | null>(null);
 
     const onSubmit: SubmitHandler<FieldValues> = async (data) => {
-        if (!dateRange.startDate || !dateRange.endDate) {
+        if (!isRealDate(dateRange.startDate) || !isRealDate(dateRange.endDate)) {
             toast.error('Choose your check-in and check-out dates first.');
             return;
         }
@@ -101,9 +102,9 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
         }
     }, [isLoading, reset, onClose]);
 
-    const checkInDate = dateRange.startDate ? format(dateRange.startDate, 'EEE d MMM yyyy') : '';
-    const checkOutDate = dateRange.endDate ? format(dateRange.endDate, 'EEE d MMM yyyy') : '';
-    const nights = dateRange.startDate && dateRange.endDate
+    const checkInDate = isRealDate(dateRange.startDate) ? format(dateRange.startDate, 'EEE d MMM yyyy') : '';
+    const checkOutDate = isRealDate(dateRange.endDate) ? format(dateRange.endDate, 'EEE d MMM yyyy') : '';
+    const nights = isRealDate(dateRange.startDate) && isRealDate(dateRange.endDate)
         ? differenceInCalendarDays(dateRange.endDate, dateRange.startDate)
         : 0;
     const quote = quoteStay(nights, listing.price);

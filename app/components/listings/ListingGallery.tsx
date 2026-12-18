@@ -112,10 +112,13 @@ const ListingGallery: React.FC<ListingGalleryProps> = ({ title, photos }) => {
                             <IoClose size={24} />
                         </button>
                     </div>
-                    <div ref={viewerRef} tabIndex={-1} onScroll={onViewerScroll} className="flex flex-1 snap-x snap-mandatory overflow-x-auto outline-none [scrollbar-width:none]">
+                    <div ref={viewerRef} tabIndex={-1} onScroll={onViewerScroll} className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto outline-none focus-visible:outline-none [scrollbar-width:none]">
                         {photos.map((src, i) => (
                             <div key={src + i} className="relative h-full w-full shrink-0 snap-center">
-                                <Image src={src} alt={`${title}, photo ${i + 1}`} fill sizes="100vw" className="object-contain" />
+                                {/* Same frame for every photo, whatever its shape */}
+                                <div className="absolute inset-x-3 inset-y-2 md:inset-x-16 md:inset-y-4">
+                                    <Image src={src} alt={`${title}, photo ${i + 1}`} fill sizes="100vw" className="object-contain" />
+                                </div>
                             </div>
                         ))}
                     </div>

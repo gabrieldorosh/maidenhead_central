@@ -82,7 +82,7 @@ export default async function RootLayout({
             </AccountFrame>
           </div>
 
-          <footer className="mt-20 border-t border-line bg-band py-10">
+          <footer className="mt-10 border-t border-line bg-band py-10">
             <Container>
               <div className="grid gap-8 text-sm text-slate-600 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
@@ -93,21 +93,23 @@ export default async function RootLayout({
                   <p className="font-bold text-ink">Guests</p>
                   <ul className="mt-2 space-y-1.5">
                     <li><Link className="hover:text-primary" href="/#how-booking-works">How booking works</Link></li>
-                    <li><Link className="hover:text-primary" href="/terms">Booking terms and house rules</Link></li>
+                    <li><Link className="hover:text-primary" href="/faq">FAQs</Link></li>
+                    <li><Link className="hover:text-primary" href="/check-in">Check-in help</Link></li>
+                    <li><Link className="hover:text-primary" href="/contact">Contact us</Link></li>
                   </ul>
                 </div>
                 <div>
                   <p className="font-bold text-ink">Your account</p>
                   <ul className="mt-2 space-y-1.5">
-                    <li><Link className="hover:text-primary" href="/trips">My trips</Link></li>
-                    <li><Link className="hover:text-primary" href="/favourites">Saved homes</Link></li>
+                    <li><Link className="hover:text-primary" prefetch={false} href="/trips">My trips</Link></li>
+                    <li><Link className="hover:text-primary" prefetch={false} href="/favourites">Saved homes</Link></li>
                   </ul>
                 </div>
                 <div>
                   <p className="font-bold text-ink">Legal</p>
                   <ul className="mt-2 space-y-1.5">
                     <li><Link className="hover:text-primary" href="/privacy">Privacy policy</Link></li>
-                    <li><Link className="hover:text-primary" href="/terms">Terms</Link></li>
+                    <li><Link className="hover:text-primary" href="/terms">Booking terms and house rules</Link></li>
                   </ul>
                   <p className="mt-4 text-xs text-slate-500">© {currentYear} Maidenhead Central</p>
                 </div>

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import getCurrentUser from "@/app/actions/getCurrentUser";
 import getListingById from "@/app/actions/getListingById";
 
-import EmptyState from "@/app/components/EmptyState";
+import { notFound } from "next/navigation";
 
 import ListingClient from "./ListingClient";
 import getReservations from "@/app/actions/getReservations";
@@ -60,14 +60,7 @@ const ListingPage = async ({ params }: { params: Promise<IParams> }) => {
 
     // Hidden and archived listings are only visible to admins
     if (!listing || (!isPubliclyVisible(listing) && !currentUser?.isAdmin)) {
-        return (
-            <>
-                <EmptyState 
-                    title="Listing not found"
-                    subtitle="This home may have been removed, or the link is wrong."
-                />
-            </>
-        )
+        notFound();
     }
 
     // Only the dates go to the browser: this page is public, and reservations

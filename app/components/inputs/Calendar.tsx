@@ -1,6 +1,7 @@
 'use client';
 
-import React from "react";
+import React, { useMemo } from "react";
+import { format } from "date-fns";
 import { DateRange, Range, RangeKeyDict } from "react-date-range";
 
 import 'react-date-range/dist/styles.css'; 
@@ -17,6 +18,19 @@ const Calendar: React.FC<CalendarProps> = ({
     onChange,
     disabledDates,
 }) => {
+    // Booked days are struck through; past days are only faded
+    const booked = useMemo(
+        () => new Set((disabledDates ?? []).map((d) => format(d, "yyyy-MM-dd"))),
+        [disabledDates]
+    );
+    const renderDay = (day: Date) => {
+        const isBooked = booked.has(format(day, "yyyy-MM-dd"));
+        return (
+            <span className={isBooked ? "mc-booked" : undefined} aria-label={isBooked ? `${format(day, "d MMMM")}, booked` : undefined}>
+                {format(day, "d")}
+            </span>
+        );
+    };
     return (
         <DateRange 
             rangeColors={["#0047ab"]}
@@ -27,6 +41,7 @@ const Calendar: React.FC<CalendarProps> = ({
             showDateDisplay={false}
             minDate={new Date()}
             disabledDates={disabledDates}
+            dayContentRenderer={renderDay}
             ariaLabels={{
                 monthPicker: 'Month',
                 yearPicker: 'Year',
