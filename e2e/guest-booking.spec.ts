@@ -55,12 +55,12 @@ test.describe('guest booking journey', () => {
         await page.getByRole('textbox').last().fill('Looking forward to it!');
 
         // Can't send without accepting the terms
-        await page.getByRole('button', { name: 'Send Request' }).click();
+        await page.getByRole('button', { name: 'Send request' }).click();
         await expect(page.getByText('Please accept the booking terms')).toBeVisible();
 
         await page.getByRole('checkbox').check();
-        await page.getByRole('button', { name: 'Send Request' }).click();
-        await expect(page.getByText('Booking request sent successfully!')).toBeVisible();
+        await page.getByRole('button', { name: 'Send request' }).click();
+        await expect(page.getByText('Thanks, your request is with the host')).toBeVisible();
 
         // Host is told; guest gets a "received" email
         const hostEmail = await emailTo(HOST.email, 'Stonefield Park');

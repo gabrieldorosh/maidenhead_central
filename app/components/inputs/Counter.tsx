@@ -64,13 +64,13 @@ const Counter: React.FC<CounterProps> = ({
     }, [handleInputBlur]);
     return (
         <div
-            className="surface-soft flex flex-row items-center justify-between px-4 py-3"
+            className="flex flex-row items-center justify-between gap-4 rounded-2xl border border-line bg-white px-4 py-3"
         >
             <div className="flex flex-col">
-                <div className="font-semibold text-slate-800">
+                <div className="font-semibold text-ink">
                     {title}
                 </div>
-                <div className="text-sm text-slate-600">
+                <div className="text-sm text-neutral-600">
                     {subtitle}
                 </div>
             </div>
@@ -81,18 +81,18 @@ const Counter: React.FC<CounterProps> = ({
                     aria-label={`Fewer ${title.toLowerCase()}`}
                     disabled={value === 1}
                     className={`
-                        w-10
-                        h-10
+                        h-11
+                        w-11
                         rounded-full
                         border
-                        border-[#e3e8f1]
+                        border-line
                         flex
                         items-center
                         justify-center
-                        text-slate-600
+                        text-primary
                         transition
                         select-none
-                        ${value === 1 ? '' : 'cursor-pointer hover:bg-[#f3f7fd]'}
+                        ${value === 1 ? '' : 'cursor-pointer hover:border-primary hover:bg-band'}
                     `}
                     style={{ opacity: value === 1 ? 0.5 : 1 }}
                 >
@@ -106,11 +106,11 @@ const Counter: React.FC<CounterProps> = ({
                     onKeyDown={handleKeyDown}
                     aria-label={title}
                     className="
-                        w-6
+                        w-8
                         text-center
                         text-xl
-                        font-medium
-                        text-slate-700
+                        font-bold
+                        text-ink
                         border-none
                         outline-none
                         bg-transparent
@@ -123,18 +123,18 @@ const Counter: React.FC<CounterProps> = ({
                     aria-label={`More ${title.toLowerCase()}`}
                     disabled={value >= max}
                     className={`
-                        w-10
-                        h-10
+                        h-11
+                        w-11
                         rounded-full
                         border
-                        border-[#e3e8f1]
+                        border-line
                         flex
                         items-center
                         justify-center
-                        text-slate-600
+                        text-primary
                         transition
                         select-none
-                        ${value >= max ? '' : 'cursor-pointer hover:bg-[#f3f7fd]'}
+                        ${value >= max ? '' : 'cursor-pointer hover:border-primary hover:bg-band'}
                     `}
                     style={{ opacity: value >= max ? 0.5 : 1 }}
                 >

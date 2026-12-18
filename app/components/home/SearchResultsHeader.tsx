@@ -20,8 +20,8 @@ const SearchResultsHeader: React.FC<SearchResultsHeaderProps> = ({
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <Heading
                 level={1}
-                title="Available homes"
-                subtitle={`${resultCount} result${resultCount === 1 ? '' : 's'} for your current filters`}
+                title="Homes for your dates"
+                subtitle={`${resultCount} home${resultCount === 1 ? "" : "s"} match your search`}
             />
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                 <Search />

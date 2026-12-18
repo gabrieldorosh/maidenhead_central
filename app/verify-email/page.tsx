@@ -10,15 +10,15 @@ export const metadata: Metadata = {
 const MESSAGES = {
     verified: {
         title: 'Email confirmed',
-        subtitle: 'Thanks! Your email is confirmed. Sign in to continue.',
+        subtitle: 'Thanks! Your email is confirmed. Log in to continue.',
     },
     expired: {
         title: 'This link has expired',
-        subtitle: 'Sign in with your email and password and we will send you a new link.',
+        subtitle: "Log in with your email and password and we'll send you a new link.",
     },
     invalid: {
         title: "This link doesn't work",
-        subtitle: 'It may have been used already. Try signing in; if your email still needs confirming, we will send a new link.',
+        subtitle: "It may have been used already. Try logging in. If your email still needs confirming, we'll send a new link.",
     },
 } as const;
 

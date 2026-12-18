@@ -35,40 +35,25 @@ const ImageUpload: React.FC<ImageUploadProps> = ({
         >
             {({ open }) => {
                 return (
-                    <div
+                    <button
+                        type="button"
                         onClick={() => open?.()}
-                        className="
-                            relative
-                            cursor-pointer
-                            hover:opacity-70
-                            transition
-                            border-dashed
-                            border-2
-                            p-20
-                            border-neutral-300
-                            flex
-                            flex-col
-                            justify-center
-                            items-center
-                            gap-4
-                            text-neutral-600
-                        "
+                        className="relative flex aspect-[4/3] w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl border-2 border-dashed border-line bg-band text-primary transition hover:border-primary"
                     >
-                        <TbPhotoPlus size={50} />
-                        <div className="font-semibold text-lg">
-                            Click to upload
-                        </div>
+                        <TbPhotoPlus size={44} aria-hidden />
+                        <span className="text-lg font-bold">{value ? 'Change photo' : 'Add a cover photo'}</span>
+                        <span className="text-sm text-neutral-600">You can add more photos later.</span>
                         {value && (
-                            <div className="absolute inset-0 w-full h-full">
-                                <Image 
-                                    alt='Upload'
+                            <div className="absolute inset-0 h-full w-full">
+                                <Image
+                                    alt="Cover photo"
                                     fill
                                     style={{ objectFit: 'cover' }}
                                     src={value}
                                 />
                             </div>
                         )}
-                    </div>
+                    </button>
                 )
             }}
         </CldUploadWidget>

@@ -7,7 +7,6 @@ import axios from 'axios';
 import { format } from 'date-fns';
 
 import Modal from './Modal';
-import Heading from '../Heading';
 import { emailRules, phoneRules } from '@/app/libs/formRules';
 import Input from '../inputs/Input';
 import Counter from '../inputs/Counter';
@@ -55,9 +54,11 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
         }
     });
 
+    const [sentTo, setSentTo] = useState<string | null>(null);
+
     const onSubmit: SubmitHandler<FieldValues> = async (data) => {
         if (!dateRange.startDate || !dateRange.endDate) {
-            toast.error('Please select check-in and check-out dates');
+            toast.error('Choose your check-in and check-out dates first.');
             return;
         }
 
@@ -81,12 +82,11 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
                 acceptedTerms: data.acceptedTerms === true
             });
 
-            toast.success('Booking request sent successfully!');
+            setSentTo(data.email);
             reset();
-            onClose();
         } catch (error: any) {
             console.error('Booking request error:', error);
-            toast.error(error.response?.data?.error || 'Failed to send booking request');
+            toast.error(error.response?.data?.error || "We couldn't send your request. Please try again.");
         } finally {
             setIsLoading(false);
         }
@@ -95,161 +95,146 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
     const handleClose = useCallback(() => {
         if (!isLoading) {
             reset();
+            setSentTo(null);
             onClose();
         }
     }, [isLoading, reset, onClose]);
 
-    // Format dates for better readability
-    const checkInDate = dateRange.startDate ? format(dateRange.startDate, 'MMM dd, yyyy') : '';
-    const checkOutDate = dateRange.endDate ? format(dateRange.endDate, 'MMM dd, yyyy') : '';
-    const nights = dateRange.startDate && dateRange.endDate 
+    const checkInDate = dateRange.startDate ? format(dateRange.startDate, 'EEE d MMM yyyy') : '';
+    const checkOutDate = dateRange.endDate ? format(dateRange.endDate, 'EEE d MMM yyyy') : '';
+    const nights = dateRange.startDate && dateRange.endDate
         ? differenceInCalendarDays(dateRange.endDate, dateRange.startDate)
         : 0;
 
-    // Check min stay requirements
-    const minStay = listing.minStay || 2;
-    const meetsMinStay = nights >= minStay;
-    const hasValidSelection = nights > 0 && meetsMinStay;
+    const summary = (
+        <dl className="rounded-2xl border border-line bg-band p-4 text-sm">
+            <p className="mb-2 font-bold text-ink">{listing.title}</p>
+            {[
+                ['Check-in', checkInDate],
+                ['Check-out', checkOutDate],
+                ['Nights', `${nights} ${nights === 1 ? 'night' : 'nights'}`],
+                ['Guests', `${guestCount} ${guestCount === 1 ? 'guest' : 'guests'}`],
+            ].map(([label, value]) => (
+                <div key={label} className="flex justify-between py-1">
+                    <dt className="text-neutral-600">{label}</dt>
+                    <dd className="font-semibold text-ink">{value}</dd>
+                </div>
+            ))}
+            <div className="mt-2 flex justify-between border-t border-line pt-3 text-base">
+                <dt className="font-bold text-ink">Total</dt>
+                <dd className="font-extrabold text-ink">£{totalPrice}</dd>
+            </div>
+        </dl>
+    );
+
+    if (sentTo) {
+        return (
+            <Modal
+                isOpen={isOpen}
+                title="Request sent"
+                actionLabel="Done"
+                onClose={handleClose}
+                onSubmit={handleClose}
+                body={
+                    <div className="flex flex-col gap-5">
+                        <div>
+                            <h3 className="text-2xl font-extrabold tracking-tight text-ink">Thanks, your request is with the host</h3>
+                            <p className="mt-2 text-neutral-600">
+                                We&apos;ve emailed a copy to <span className="font-semibold text-ink">{sentTo}</span>. The host will reply by email.
+                                Your stay isn&apos;t booked until they accept, and you won&apos;t pay anything until then.
+                            </p>
+                        </div>
+                        {summary}
+                    </div>
+                }
+            />
+        );
+    }
 
     const bodyContent = (
-        <div className="flex flex-col gap-4">
-            <Heading
-                title="Request to book"
-                subtitle={`Send a booking request for ${listing.title}`}
+        <div className="flex flex-col gap-6">
+            <p className="text-neutral-600">
+                The host will look at your request and reply by email. You won&apos;t pay anything yet.
+            </p>
+
+            {summary}
+
+            <Counter
+                title="Guests"
+                subtitle={`Up to ${listing.guestCount}`}
+                value={guestCount}
+                onChange={setGuestCount}
+                max={listing.guestCount}
             />
-            
-            {/* Guest Count */}
-            <div className="border border-gray-200 rounded-lg p-4 bg-gray-50">
-                <h3 className="font-semibold text-lg mb-3">Number of Guests</h3>
-                <Counter
-                    title="Guests"
-                    subtitle="How many guests will be staying?"
-                    value={guestCount}
-                    onChange={setGuestCount}
-                    max={listing.guestCount}
+
+            <div className="flex flex-col gap-4 border-t border-line pt-6">
+                <h3 className="text-lg font-bold text-ink">Your details</h3>
+                <Input
+                    id="name"
+                    label="Full name"
+                    autoComplete="name"
+                    disabled={isLoading}
+                    register={register}
+                    errors={errors}
+                    required
                 />
-            </div>
-            
-            {/* Booking Summary */}
-            <div className="border border-gray-200 rounded-lg p-4 bg-gray-50">
-                <h3 className="font-semibold text-lg mb-3">Booking Summary</h3>
-                <div className="space-y-2 text-sm">
-                    <div className="flex justify-between">
-                        <span className="text-gray-600">Check-in:</span>
-                        <span className="font-medium">{checkInDate}</span>
-                    </div>
-                    <div className="flex justify-between">
-                        <span className="text-gray-600">Check-out:</span>
-                        <span className="font-medium">{checkOutDate}</span>
-                    </div>
-                    <div className="flex justify-between">
-                        <span className="text-gray-600">Nights:</span>
-                        <span className="font-medium">{nights} {nights === 1 ? 'night' : 'nights'}</span>
-                    </div>
-                    <div className="flex justify-between">
-                        <span className="text-gray-600">Guests:</span>
-                        <span className="font-medium">{guestCount} {guestCount === 1 ? 'guest' : 'guests'}</span>
-                    </div>
-                    <div className="pt-2 border-t border-gray-300">
-                        {hasValidSelection ? (
-                            <div className="flex justify-between">
-                                <span className="font-semibold">Total:</span>
-                                <span className="font-semibold text-lg">£{totalPrice}</span>
-                            </div>
-                        ) : (
-                            <div className="text-center">
-                                <div className="font-semibold text-sm mb-1">Special rates apply</div>
-                                <div className="text-xs text-orange-600">
-                                    Minimum {minStay} {minStay === 1 ? 'night' : 'nights'} required
-                                </div>
-                            </div>
-                        )}
-                    </div>
-                </div>
-            </div>
-
-            <div className="border-t pt-4">
-                <h3 className="font-semibold text-lg mb-3">Your Information</h3>
-                <div className="space-y-4">
-                    <Input
-                        id="name"
-                        label="Full name"
-                        autoComplete="name"
+                <Input
+                    id="email"
+                    label="Email address"
+                    hint="We'll send the host's reply here."
+                    autoComplete="email"
+                    rules={emailRules}
+                    type="email"
+                    disabled={isLoading}
+                    register={register}
+                    errors={errors}
+                    required
+                />
+                <Input
+                    id="phone"
+                    label="Phone number"
+                    autoComplete="tel"
+                    rules={phoneRules}
+                    type="tel"
+                    disabled={isLoading}
+                    register={register}
+                    errors={errors}
+                    required
+                />
+                <div>
+                    <label htmlFor="message" className="mb-1.5 block text-sm font-semibold text-ink">
+                        Message to the host <span className="font-normal text-neutral-500">(optional)</span>
+                    </label>
+                    <textarea
+                        id="message"
+                        {...register('message')}
                         disabled={isLoading}
-                        register={register}
-                        errors={errors}
-                        required
-                    />
-                    
-                    <Input
-                        id="email"
-                        label="Email address"
-                        autoComplete="email"
-                        rules={emailRules}
-                        type="email"
-                        disabled={isLoading}
-                        register={register}
-                        errors={errors}
-                        required
-                    />
-                    
-                    <Input
-                        id="phone"
-                        label="Phone number"
-                        autoComplete="tel"
-                        rules={phoneRules}
-                        type="tel"
-                        disabled={isLoading}
-                        register={register}
-                        errors={errors}
-                        required
+                        placeholder="Who's coming and what brings you to Maidenhead?"
+                        className="w-full resize-none rounded-xl border border-line p-3 outline-none transition focus:border-primary disabled:cursor-not-allowed disabled:opacity-70"
+                        rows={4}
                     />
                 </div>
             </div>
 
-            <div className="border-t pt-4">
-                <label htmlFor="message" className="block text-sm font-medium text-gray-700 mb-2">
-                    Message to Host (Optional)
+            <div>
+                <label className="flex items-start gap-3 text-sm text-neutral-700">
+                    <input
+                        type="checkbox"
+                        {...register('acceptedTerms', { required: true })}
+                        disabled={isLoading}
+                        className="mt-0.5 h-5 w-5 accent-primary"
+                    />
+                    <span>
+                        I have read and accept the{' '}
+                        <a href="/terms" target="_blank" rel="noreferrer" className="font-semibold text-primary underline">booking terms and house rules</a>{' '}
+                        and the{' '}
+                        <a href="/privacy" target="_blank" rel="noreferrer" className="font-semibold text-primary underline">privacy policy</a>.
+                    </span>
                 </label>
-                <textarea
-                    id="message"
-                    {...register('message')}
-                    disabled={isLoading}
-                    placeholder="Tell the host a bit about yourself and why you're interested in their place..."
-                    className="
-                        w-full
-                        p-3
-                        border
-                        border-neutral-300
-                        rounded-md
-                        outline-none
-                        transition
-                        focus:border-black
-                        resize-none
-                        disabled:opacity-70
-                        disabled:cursor-not-allowed
-                    "
-                    rows={4}
-                />
+                {errors.acceptedTerms && (
+                    <p className="mt-2 text-sm text-rose-600">Please accept the booking terms to send your request.</p>
+                )}
             </div>
-
-            <label className="flex items-start gap-3 text-sm text-neutral-700">
-                <input
-                    type="checkbox"
-                    {...register('acceptedTerms', { required: true })}
-                    disabled={isLoading}
-                    className="mt-1"
-                />
-                <span>
-                    I have read and accept the{' '}
-                    <a href="/terms" target="_blank" rel="noreferrer" className="underline">booking terms and house rules</a>{' '}
-                    and the{' '}
-                    <a href="/privacy" target="_blank" rel="noreferrer" className="underline">privacy policy</a>.
-                </span>
-            </label>
-            {errors.acceptedTerms && (
-                <p className="text-sm text-rose-500 -mt-2">Please accept the booking terms to send your request.</p>
-            )}
         </div>
     );
 
@@ -257,8 +242,8 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
         <Modal
             disabled={isLoading}
             isOpen={isOpen}
-            title="Booking Request"
-            actionLabel="Send Request"
+            title="Request to book"
+            actionLabel="Send request"
             onClose={handleClose}
             onSubmit={handleSubmit(onSubmit)}
             body={bodyContent}

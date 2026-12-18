@@ -112,7 +112,7 @@ const SearchModal = () => {
         <div className="flex flex-col gap-8">
             <Heading
                 title="Select your dates"
-                subtitle="Choose your check-in and check-out dates to see available homes."
+                subtitle="Pick your check-in and check-out days."
             />
             <Calendar
                 value={dateRange}
@@ -125,24 +125,24 @@ const SearchModal = () => {
         bodyContent = (
             <div className="flex flex-col gap-8">
                 <Heading 
-                    title="Guest details"
-                    subtitle="Tell us a little about your stay so we can match the right home."
+                    title="Who's coming?"
+                    subtitle="We'll show the homes that fit."
                 />
                 <Counter 
                     title="Guests"
-                    subtitle="How many guests are you bringing?"
+                    subtitle="Adults and children"
                     value={guestCount}
                     onChange={(guestCount) => setGuestCount(guestCount)}
                 />
                 <Counter 
-                    title="Rooms"
-                    subtitle="How many rooms are you looking for?"
+                    title="Bedrooms"
+                    subtitle="At least this many"
                     value={roomCount}
                     onChange={(roomCount) => setRoomCount(roomCount)}
                 />
                 <Counter 
                     title="Bathrooms"
-                    subtitle="How many bathrooms do you want?"
+                    subtitle="At least this many"
                     value={bathroomCount}
                     onChange={(bathroomCount) => setBathroomCount(bathroomCount)}
                 />
