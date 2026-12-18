@@ -1,17 +1,20 @@
 import prisma from '@/app/libs/prismadb';
+import { manageableListingWhere } from '@/app/libs/admin';
 import { ReservationQuery } from '../types';
 
 interface IParams {
     listingId?: string;
     userId?: string;
     authorId?: string;
+    // With authorId: admins see reservations for every listing, not just their own
+    isAdmin?: boolean;
 }
 
 export default async function getReservations(
     params: IParams
 ) {
     try {
-        const { listingId, userId, authorId } = params;
+        const { listingId, userId, authorId, isAdmin } = params;
 
         const query: ReservationQuery = {};
 
@@ -27,7 +30,7 @@ export default async function getReservations(
 
         // Find all reservations for listings for this host
         if (authorId) {
-            query.listing = { userId: authorId };
+            query.listing = manageableListingWhere({ id: authorId, isAdmin });
         }
 
         const reservations = await prisma.reservation.findMany({
