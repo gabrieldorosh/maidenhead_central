@@ -778,17 +778,23 @@ interface PasswordResetEmailProps {
   name?: string | null;
   resetUrl: string;
   expiresInMinutes: number;
+  /** false for accounts made with Google, which have no password yet */
+  hasPassword?: boolean;
 }
 
-export function createPasswordResetEmail({ name, resetUrl, expiresInMinutes }: PasswordResetEmailProps): string {
+export function createPasswordResetEmail({ name, resetUrl, expiresInMinutes, hasPassword = true }: PasswordResetEmailProps): string {
   const url = escapeHtml(resetUrl);
+  const title = hasPassword ? 'Reset your password' : 'Set a password';
+  const intro = hasPassword
+    ? 'someone asked to reset the password for your Maidenhead Central account. Choose a new one below.'
+    : "someone asked to reset the password for your Maidenhead Central account. You signed up with Google, so there's no password yet. You can keep using the Google button to log in, or choose a password below to log in with your email too.";
   return `
     <!DOCTYPE html>
     <html lang="en">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Reset your password</title>
+        <title>${title}</title>
     </head>
     <body style="margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #0d1b3a;">
         <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 600px; margin: 0 auto;">
@@ -799,20 +805,20 @@ export function createPasswordResetEmail({ name, resetUrl, expiresInMinutes }: P
             </tr>
             <tr>
                 <td style="padding: 0 40px 24px;">
-                    <h1 style="margin: 0 0 12px 0; font-size: 26px; font-weight: 800; line-height: 1.25; color: #0d1b3a; letter-spacing: -0.02em;">Reset your password</h1>
-                    <p style="margin: 0; font-size: 16px;">Hi${name ? ` ${escapeHtml(name)}` : ''}, someone asked to reset the password for your Maidenhead Central account. Choose a new one below.</p>
+                    <h1 style="margin: 0 0 12px 0; font-size: 26px; font-weight: 800; line-height: 1.25; color: #0d1b3a; letter-spacing: -0.02em;">${title}</h1>
+                    <p style="margin: 0; font-size: 16px;">Hi${name ? ` ${escapeHtml(name)}` : ''}, ${intro}</p>
                 </td>
             </tr>
             <tr>
                 <td style="padding: 0 40px 24px; text-align: center;">
-                    <a href="${url}" style="display: inline-block; padding: 14px 28px; background: #0d1b3a; color: #ffffff; text-decoration: none; border-radius: 10px; font-size: 16px; font-weight: 600;">Choose a new password</a>
+                    <a href="${url}" style="display: inline-block; padding: 14px 28px; background: #0d1b3a; color: #ffffff; text-decoration: none; border-radius: 10px; font-size: 16px; font-weight: 600;">${hasPassword ? 'Choose a new password' : 'Choose a password'}</a>
                 </td>
             </tr>
             <tr>
                 <td style="padding: 0 40px 40px; font-size: 14px; color: #5b6475;">
                     This link works once, for ${expiresInMinutes} minutes. If the button doesn't work, copy this link into your browser:<br>
                     <a href="${url}" style="color: #5b6475; word-break: break-all;">${url}</a><br><br>
-                    If you didn't ask for this, you can ignore this email. Your password won't change.
+                    If you didn't ask for this, you can ignore this email. ${hasPassword ? "Your password won't change." : 'Nothing about your account will change.'}
                 </td>
             </tr>
         </table>

@@ -10,6 +10,8 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Enter your email address' }, { status: 400 });
     }
     const result = await requestPasswordReset(email);
+    // No address in the log, just the outcome, so "I never got the email" can be checked in Vercel
+    console.info('Password reset request:', result);
     if (result === 'email-failed') {
         return NextResponse.json({ error: "We couldn't send the email just now. Please try again in a few minutes." }, { status: 502 });
     }

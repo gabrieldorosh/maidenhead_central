@@ -37,12 +37,19 @@ describe('requestPasswordReset', () => {
         expect(mocks.send.mock.calls[0][0].to).toEqual(['jane@example.test']);
     });
 
-    it('sends nothing for unknown emails or Google-only accounts', async () => {
+    it('sends nothing for unknown emails', async () => {
         mocks.userFindFirst.mockResolvedValueOnce(null);
         expect(await requestPasswordReset('who@example.test', now)).toBe('no-account');
-        mocks.userFindFirst.mockResolvedValueOnce({ id: 'u2', email: 'g@example.test', hashedPassword: null });
-        expect(await requestPasswordReset('g@example.test', now)).toBe('no-password');
         expect(mocks.send).not.toHaveBeenCalled();
+    });
+
+    it('lets Google-only accounts set a password', async () => {
+        mocks.userFindFirst.mockResolvedValueOnce({ id: 'u2', email: 'g@example.test', name: null, hashedPassword: null });
+        expect(await requestPasswordReset('g@example.test', now)).toBe('sent');
+        const sent = mocks.send.mock.calls[0][0];
+        expect(sent.subject).toMatch(/Set a password/);
+        expect(sent.html).toMatch(/signed up with Google/);
+        expect(sent.html).toMatch(/reset-password\?token=/);
     });
 
     it('waits a minute between emails', async () => {

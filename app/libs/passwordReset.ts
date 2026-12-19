@@ -7,9 +7,11 @@ import { siteUrl } from '@/app/libs/siteUrl';
 import prisma from './prismadb';
 import { createPasswordResetEmail } from './emailTemplates';
 
-// "Forgot password" for email-and-password accounts. The link works once,
+// "Forgot password". The link works once,
 // for an hour. Only a hash of the token is stored, so a database leak
-// doesn't hand out working links.
+// doesn't hand out working links. Accounts made with Google have no password
+// yet; they get the same link, so they can add one (the link proves they own
+// the inbox) and still sign in with Google as before.
 
 export const RESET_TOKEN_TTL_MINUTES = 60;
 export const RESET_COOLDOWN_MS = 60 * 1000;
@@ -25,11 +27,10 @@ export function resetUrl(token: string): string {
     return `${siteUrl()}/reset-password?token=${encodeURIComponent(token)}`;
 }
 
-export type ResetRequestResult = 'sent' | 'no-account' | 'no-password' | 'cooldown' | 'email-failed';
+export type ResetRequestResult = 'sent' | 'no-account' | 'cooldown' | 'email-failed';
 
 /**
- * Emails a reset link if there's an email-and-password account for this
- * address. The caller shows the same message whatever happens, so the form
+ * Emails a reset link if there's an account for this address. The caller shows the same message whatever happens, so the form
  * can't be used to find out who has an account.
  */
 export async function requestPasswordReset(rawEmail: string, now = new Date()): Promise<ResetRequestResult> {
@@ -41,8 +42,7 @@ export async function requestPasswordReset(rawEmail: string, now = new Date()): 
         select: { id: true, email: true, name: true, hashedPassword: true },
     });
     if (!user?.email) return 'no-account';
-    // Google accounts have no password to reset
-    if (!user.hashedPassword) return 'no-password';
+    const hasPassword = Boolean(user.hashedPassword);
 
     const latest = await prisma.passwordResetToken.findFirst({
         where: { userId: user.id },
@@ -66,8 +66,8 @@ export async function requestPasswordReset(rawEmail: string, now = new Date()): 
         const { error } = await createMailer().emails.send({
             from: from(),
             to: [user.email],
-            subject: 'Reset your password - Maidenhead Central',
-            html: createPasswordResetEmail({ name: user.name, resetUrl: resetUrl(token), expiresInMinutes: RESET_TOKEN_TTL_MINUTES }),
+            subject: hasPassword ? 'Reset your password - Maidenhead Central' : 'Set a password - Maidenhead Central',
+            html: createPasswordResetEmail({ name: user.name, resetUrl: resetUrl(token), expiresInMinutes: RESET_TOKEN_TTL_MINUTES, hasPassword }),
         });
         if (error) throw error;
         return 'sent';

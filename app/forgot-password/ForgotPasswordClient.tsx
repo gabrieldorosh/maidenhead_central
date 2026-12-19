@@ -44,7 +44,7 @@ const ForgotPasswordClient = () => {
                         {error && <p role="alert" className="text-sm font-medium text-rose-700">{error}</p>}
                         <Button type="submit" label={isLoading ? 'Sending…' : 'Send reset link'} disabled={isLoading} />
                         <p className="text-center text-sm text-slate-600">
-                            Signed up with Google? Use that button on the log in screen instead.
+                            Signed up with Google? You can keep using that button, or use this form to add a password.
                         </p>
                     </form>
                 )}
