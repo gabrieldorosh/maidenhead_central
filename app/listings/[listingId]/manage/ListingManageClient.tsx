@@ -198,7 +198,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                                 rules={{ validate: (v) => v === '' || (/^\d+(\.\d{1,2})?$/.test(String(v))) || 'Enter an amount like 160 or 159.99, or leave empty' }}
                                 register={register} errors={errors} disabled={isLoading} />
                         </div>
-                        <div className="mt-4 rounded-xl border border-line p-4">
+                        <div className="mt-6">
                             <h3 className="font-bold text-ink">Extra guests</h3>
                             <p className="mt-1 text-sm text-slate-600">
                                 Optional. Charge more per night for bigger groups, like Airbnb&apos;s extra guest fee. Leave both empty to keep one price.
@@ -266,8 +266,8 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                     <div className="mt-4">
                         <SyncStatusNote listing={{ ...listing, icsUrl: currentIcsUrl }} />
                     </div>
-                    <div className="mt-5 grid gap-6 lg:grid-cols-2">
-                        <div className="rounded-2xl bg-band p-5">
+                    <div className="mt-6 grid gap-8 lg:grid-cols-2 lg:gap-0 lg:divide-x lg:divide-line">
+                        <div className="lg:pr-8">
                             <IcsUrlManager
                                 listingId={listing.id}
                                 currentIcsUrl={currentIcsUrl || ''}
@@ -277,10 +277,12 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                                 <CalendarFeedsManager listingId={listing.id} />
                             </div>
                         </div>
-                        <IcalExportManager
-                            listingId={listing.id}
-                            currentToken={listing.icalExportToken}
-                        />
+                        <div className="border-t border-line pt-8 lg:border-t-0 lg:pl-8 lg:pt-0">
+                            <IcalExportManager
+                                listingId={listing.id}
+                                currentToken={listing.icalExportToken}
+                            />
+                        </div>
                     </div>
                 </section>
 
