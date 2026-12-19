@@ -5,35 +5,36 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-hot-toast';
 import { format } from 'date-fns';
-import { IoCheckmark } from 'react-icons/io5';
 
 import type { SafeBookingRequest } from '@/app/actions/getBookingRequests';
 import { formatPounds } from '@/app/libs/money';
 
 const checkInStatus: Record<string, string> = {
-    'not-paid': 'Sends 30 minutes before check-in, once it is paid',
-    'no-door-code': 'Sends 30 minutes before check-in, once a door code is set',
+    'not-paid': 'Sends 30 minutes before check-in, once paid',
+    'no-door-code': 'Sends 30 minutes before check-in, once there is a door code',
     'too-early': 'Sends automatically 30 minutes before check-in',
     'stay-over': 'Stay has ended',
     'not-accepted': '',
 };
 
-const primaryButton =
-    'inline-flex min-h-[44px] items-center justify-center rounded-xl bg-primary px-5 text-sm font-bold text-white transition hover:bg-primary-deep disabled:opacity-60';
-const quietButton =
-    'inline-flex min-h-[44px] items-center px-1 text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-60';
+const link = 'text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-60';
 
 const errorMessage = (error: unknown, fallback: string): string =>
     (axios.isAxiosError(error) && error.response?.data?.error) || fallback;
 
+export type DetailRow = { label: string; value: React.ReactNode; action?: React.ReactNode };
+
 interface BookingPaymentPanelProps {
     request: SafeBookingRequest;
+    // Booking details shown above payment, in the same list
+    details?: DetailRow[];
+    onCancel?: () => void;
 }
 
-// Payment (#53), door code (#58) and check-in email (#59) for an accepted
-// booking, as steps in order. The step that needs doing next gets the one
-// filled button; everything else is a quiet link.
-const BookingPaymentPanel: React.FC<BookingPaymentPanelProps> = ({ request }) => {
+// An accepted booking: its details, payment (#53), door code (#58) and
+// check-in email (#59) as plain rows, then one button for whatever needs
+// doing next. Less common changes are small links on their row.
+const BookingPaymentPanel: React.FC<BookingPaymentPanelProps> = ({ request, details = [], onCancel }) => {
     const router = useRouter();
     const [busy, setBusy] = useState(false);
     const [code, setCode] = useState<string | null>(null);
@@ -42,7 +43,6 @@ const BookingPaymentPanel: React.FC<BookingPaymentPanelProps> = ({ request }) =>
 
     const paid = request.paymentStatus === 'PAID';
     const hasCode = request.hasDoorCode || !!code;
-    const emailSent = !!request.checkInEmailSentAt;
 
     const run = async (work: () => Promise<void>) => {
         if (busy) return;
@@ -101,141 +101,121 @@ const BookingPaymentPanel: React.FC<BookingPaymentPanelProps> = ({ request }) =>
 
     const canSendCheckIn = request.checkInEmailBlocker === null || request.checkInEmailBlocker === 'already-sent';
 
+    const rows: DetailRow[] = [
+        ...details,
+        {
+            label: 'Payment',
+            value: paid ? (
+                <>
+                    <span className="block">Paid {request.paidAt ? format(new Date(request.paidAt), 'd MMM') : ''}</span>
+                    {request.receiptSentAt && <span className="block font-normal text-slate-600">Receipt sent {format(new Date(request.receiptSentAt), 'd MMM')}</span>}
+                </>
+            ) : (
+                <>
+                    <span className="block">Awaiting bank transfer</span>
+                    {request.paymentReference && <span className="block font-normal text-slate-600">Ref {request.paymentReference}</span>}
+                    {request.paymentDueAt && <span className="block font-normal text-amber-800">Due by {format(new Date(request.paymentDueAt), 'd MMM')}</span>}
+                </>
+            ),
+            action: paid && <button type="button" onClick={togglePaid} disabled={busy} className={link}>Mark as not paid</button>,
+        },
+        {
+            label: 'Door code',
+            value: editing ? (
+                <form
+                    className="flex justify-end gap-2"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        saveCode({ code: codeInput });
+                    }}
+                >
+                    <label htmlFor={`code-${request.id}`} className="sr-only">Lockbox code</label>
+                    <input
+                        id={`code-${request.id}`}
+                        value={codeInput}
+                        onChange={(event) => setCodeInput(event.target.value)}
+                        placeholder="Code"
+                        inputMode="numeric"
+                        maxLength={16}
+                        autoFocus
+                        className="min-h-[40px] w-28 rounded-lg border border-line bg-white px-3 text-right font-mono text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
+                    />
+                    <button type="submit" disabled={busy || !codeInput.trim()} className="min-h-[40px] rounded-lg bg-primary px-3 text-sm font-bold text-white disabled:opacity-60">Save</button>
+                </form>
+            ) : hasCode ? (
+                code
+                    ? <span className="font-mono tracking-widest">{code}</span>
+                    : <button type="button" onClick={showCode} disabled={busy} className={link}>Show code</button>
+            ) : 'Not set',
+            action: editing ? (
+                <span className="flex justify-end gap-4">
+                    <button type="button" onClick={() => saveCode({ generate: true })} disabled={busy} className={link}>Random code</button>
+                    <button type="button" onClick={() => setEditing(false)} className={link}>Cancel</button>
+                </span>
+            ) : (
+                <button type="button" onClick={() => setEditing(true)} disabled={busy} className={link}>{hasCode ? 'Change' : 'Enter my own'}</button>
+            ),
+        },
+        {
+            label: 'Check-in email',
+            value: request.checkInEmailSentAt
+                ? `Sent ${format(new Date(request.checkInEmailSentAt), 'd MMM, HH:mm')}`
+                : request.checkInEmailBlocker === null
+                    ? 'Ready to send'
+                    : <span className="font-normal text-slate-600">{checkInStatus[request.checkInEmailBlocker] ?? ''}</span>,
+            action: canSendCheckIn && (
+                <button type="button" onClick={sendCheckIn} disabled={busy} className={link}>
+                    {request.checkInEmailSentAt ? 'Resend' : 'Send now'}
+                </button>
+            ),
+        },
+    ];
+
+    // The one thing to do next, if anything
+    const next = !paid
+        ? { label: `Mark as paid`, note: `when ${formatPounds(request.totalPrice)} arrives`, onClick: togglePaid }
+        : !hasCode && !editing
+            ? { label: 'Generate door code', note: 'the guest gets it 30 minutes before check-in', onClick: () => saveCode({ generate: true }) }
+            : null;
+
     return (
-        <ol className="mt-5 divide-y divide-line border-b border-line sm:border-t" aria-label="What's left to do">
-            <Step
-                number={1}
-                done={paid}
-                title="Payment"
-                detail={paid ? (
-                    <>
-                        <span className="block">Paid {request.paidAt ? format(new Date(request.paidAt), 'd MMM') : ''}</span>
-                        {request.receiptSentAt && <span className="block">Receipt sent {format(new Date(request.receiptSentAt), 'd MMM')}</span>}
-                    </>
-                ) : (
-                    <>
-                        <span className="block">Awaiting bank transfer of {formatPounds(request.totalPrice)}</span>
-                        {request.paymentReference && <span className="block">Reference <span className="font-semibold text-ink">{request.paymentReference}</span></span>}
-                        {request.paymentDueAt && (
-                            <span className="block text-amber-800">Due by {format(new Date(request.paymentDueAt), 'd MMM')}, then cancelled automatically</span>
-                        )}
-                    </>
-                )}
-                action={paid
-                    ? <button type="button" onClick={togglePaid} disabled={busy} className={quietButton}>Mark as not paid</button>
-                    : <button type="button" onClick={togglePaid} disabled={busy} className={primaryButton}>Mark as paid</button>}
-            />
-
-            <Step
-                number={2}
-                done={hasCode}
-                title="Door code"
-                detail={editing ? null : hasCode ? (
-                    <span className="block">
-                        Code <span className="font-mono font-semibold tracking-widest text-ink">{code ?? '••••'}</span>
-                        {code && <> · set the lockbox to match</>}
-                    </span>
-                ) : (
-                    <span className="block">Not set. The guest gets it in their check-in email.</span>
-                )}
-                action={editing ? (
-                    <form
-                        className="flex w-full flex-wrap items-center gap-2"
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            saveCode({ code: codeInput });
-                        }}
-                    >
-                        <label htmlFor={`code-${request.id}`} className="sr-only">Lockbox code</label>
-                        <input
-                            id={`code-${request.id}`}
-                            value={codeInput}
-                            onChange={(event) => setCodeInput(event.target.value)}
-                            placeholder="Lockbox code"
-                            inputMode="numeric"
-                            maxLength={16}
-                            autoFocus
-                            className="min-h-[44px] w-36 rounded-xl border border-line bg-white px-3 font-mono text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
-                        />
-                        <button type="submit" disabled={busy || !codeInput.trim()} className={primaryButton}>Save</button>
-                        <button type="button" onClick={() => setEditing(false)} className={quietButton}>Cancel</button>
-                    </form>
-                ) : hasCode ? (
-                    <div className="flex flex-wrap gap-x-4">
-                        {!code && <button type="button" onClick={showCode} disabled={busy} className={quietButton}>Show</button>}
-                        <button type="button" onClick={() => saveCode({ generate: true })} disabled={busy} className={quietButton}>New code</button>
-                        <button type="button" onClick={() => setEditing(true)} disabled={busy} className={quietButton}>Enter my own</button>
+        <div>
+            <dl className="divide-y divide-line text-sm">
+                {rows.map((row) => (
+                    <div key={row.label} className="flex justify-between gap-4 py-2.5">
+                        <dt className="shrink-0 text-slate-600">{row.label}</dt>
+                        <dd className="min-w-0 break-words text-right font-semibold text-ink">
+                            {row.value}
+                            {row.action && <div className="mt-1">{row.action}</div>}
+                        </dd>
                     </div>
-                ) : (
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                        <button
-                            type="button"
-                            onClick={() => saveCode({ generate: true })}
-                            disabled={busy}
-                            className={paid ? primaryButton : `${quietButton}`}
-                        >
-                            Generate code
+                ))}
+            </dl>
+
+            {(next || onCancel) && (
+                <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    {next ? (
+                        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+                            <button
+                                type="button"
+                                onClick={next.onClick}
+                                disabled={busy}
+                                className="min-h-[48px] rounded-xl bg-primary px-6 text-sm font-bold text-white transition hover:bg-primary-deep disabled:opacity-60"
+                            >
+                                {next.label}
+                            </button>
+                            <span className="text-center text-sm text-slate-600 sm:text-left">{next.note}</span>
+                        </div>
+                    ) : <span />}
+                    {onCancel && (
+                        <button type="button" onClick={onCancel} className="min-h-[44px] text-sm font-semibold text-red-700 underline-offset-4 hover:underline">
+                            Cancel booking
                         </button>
-                        <button type="button" onClick={() => setEditing(true)} disabled={busy} className={quietButton}>Enter my own</button>
-                    </div>
-                )}
-            />
-
-            <Step
-                number={3}
-                done={emailSent}
-                title="Check-in email"
-                detail={
-                    <span className="block">
-                        {emailSent
-                            ? `Sent ${format(new Date(request.checkInEmailSentAt!), 'd MMM, HH:mm')}`
-                            : request.checkInEmailBlocker === null
-                                ? 'Ready to send'
-                                : checkInStatus[request.checkInEmailBlocker] ?? ''}
-                    </span>
-                }
-                action={canSendCheckIn && (
-                    <button
-                        type="button"
-                        onClick={sendCheckIn}
-                        disabled={busy}
-                        className={!emailSent && paid && hasCode ? primaryButton : quietButton}
-                    >
-                        {emailSent ? 'Resend' : 'Send now'}
-                    </button>
-                )}
-            />
-        </ol>
+                    )}
+                </div>
+            )}
+        </div>
     );
 };
-
-interface StepProps {
-    number: number;
-    done: boolean;
-    title: string;
-    detail: React.ReactNode;
-    action?: React.ReactNode;
-}
-
-const Step: React.FC<StepProps> = ({ number, done, title, detail, action }) => (
-    <li className="flex gap-3 py-4">
-        <span
-            className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold ${done ? 'bg-emerald-600 text-white' : 'border-2 border-line text-slate-500'}`}
-            aria-hidden="true"
-        >
-            {done ? <IoCheckmark size={16} /> : number}
-        </span>
-        <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-            <div className="min-w-0 text-sm text-slate-600">
-                <p className="text-[0.95rem] font-bold text-ink">
-                    {title}
-                    <span className="sr-only">{done ? ', done' : ', to do'}</span>
-                </p>
-                {detail}
-            </div>
-            {action && <div className="shrink-0">{action}</div>}
-        </div>
-    </li>
-);
 
 export default BookingPaymentPanel;
