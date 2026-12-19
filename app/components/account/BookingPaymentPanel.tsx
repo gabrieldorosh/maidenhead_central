@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'react-hot-toast';
 import { format } from 'date-fns';
 
-import type { SafeBookingRequest } from '../actions/getBookingRequests';
+import type { SafeBookingRequest } from '@/app/actions/getBookingRequests';
 
 const checkInStatus: Record<string, string> = {
     'not-paid': 'Sends 30 minutes before check-in once you mark it paid',

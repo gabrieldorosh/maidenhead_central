@@ -78,7 +78,7 @@ const ListingsClient: React.FC<ListingsClientProps> = ({
     return (
         <Container>
             <PageHeader
-                title="Manage listings"
+                title="Homes"
                 subtitle="Prices, visibility, calendar sync and check-in details for each home."
                 actions={
                     <button type="button" onClick={rentModal.onOpen} className="min-h-[44px] rounded-xl bg-primary px-4 text-sm font-bold text-white transition hover:bg-primary-deep">

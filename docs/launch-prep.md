@@ -45,7 +45,7 @@ Set `ADMIN_EMAILS` in your shell as it is in Vercel when you run the script, so 
 
 Archived listings disappear from the site but keep their history, and their past and upcoming reservations stay in place. Do it once the sale completes and there are no more stays to honour, in either of these ways:
 
-- On the website: **Manage listings → Edith Road → Visibility → Archived**.
+- On the website: **Homes → Edith Road → Visibility → Archived**.
 - Or with the script: `npm run launch-prep -- --apply --archive-edith-road`. It lists any upcoming reservations it keeps.
 
 Also remember to stop the Airbnb calendar sync for it (Manage → Calendar sync) and remove the export link from Airbnb.

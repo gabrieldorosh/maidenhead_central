@@ -716,9 +716,9 @@ export function createHostLockboxReminderEmail({
             <p style="margin: 0 0 12px 0;">${escapeHtml(guestName)} checks in to ${escapeHtml(listingTitle)} on ${escapeHtml(checkInDate)}.</p>
             ${doorCode
               ? `<p style="margin: 0 0 12px 0;">Set the lockbox to <strong style="font-family: 'Courier New', monospace; font-size: 20px; letter-spacing: 3px;">${escapeHtml(doorCode)}</strong>.</p>`
-              : `<p style="margin: 0 0 12px 0;"><strong>No door code is set yet.</strong> Generate or enter one on the booking requests page, or the guest won't get their check-in email.</p>`}
+              : `<p style="margin: 0 0 12px 0;"><strong>No door code is set yet.</strong> Generate or enter one on the Bookings page, or the guest won't get their check-in email.</p>`}
             ${paid ? '' : `<p style="margin: 0 0 12px 0;"><strong>Payment hasn't been marked as received.</strong> The guest only gets the code once you mark the booking as paid.</p>`}
-            <p style="margin: 0;"><a href="${escapeHtml(requestsUrl)}">Open booking requests</a></p>
+            <p style="margin: 0;"><a href="${escapeHtml(requestsUrl)}">Open bookings</a></p>
         </div>
     </body>
     </html>

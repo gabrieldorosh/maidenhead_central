@@ -2,11 +2,16 @@ import { NextResponse } from "next/server";
 
 import getCurrentUser from "@/app/actions/getCurrentUser";
 import prisma from "@/app/libs/prismadb";
+import { FAVOURITES_ENABLED } from "@/app/libs/features";
 
 export async function POST(
     request: Request,
     context: { params: Promise<Record<string, unknown>> }
 ) {
+    if (!FAVOURITES_ENABLED) {
+        return NextResponse.json({ error: 'Saved homes are switched off' }, { status: 404 });
+    }
+
     const currentUser = await getCurrentUser();
 
     if (!currentUser) {
@@ -35,6 +40,10 @@ export async function DELETE(
     request: Request,
     context: { params: Promise<Record<string, unknown>> } 
 ) {
+    if (!FAVOURITES_ENABLED) {
+        return NextResponse.json({ error: 'Saved homes are switched off' }, { status: 404 });
+    }
+
     const currentUser = await getCurrentUser();
 
     if (!currentUser) {

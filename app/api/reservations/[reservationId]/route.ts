@@ -26,7 +26,7 @@ export async function DELETE(
     }
 
     // Website bookings made through a booking request must be cancelled from the
-    // Booking requests page, so the request, the guest email and the check-in
+    // Bookings page, so the request, the guest email and the check-in
     // email all stay in step.
     const linkedRequest = await prisma.bookingRequest.findFirst({
         where: { reservationId },
@@ -35,7 +35,7 @@ export async function DELETE(
 
     if (linkedRequest) {
         return NextResponse.json(
-            { error: 'This booking came from a booking request. Cancel it on the Booking requests page so the guest is told.' },
+            { error: 'This booking came from a booking request. Cancel it on the Bookings page so the guest is told.' },
             { status: 409 }
         );
     }

@@ -12,6 +12,7 @@ import { format} from "date-fns";
 import { toCalendarDay } from "@/app/libs/stayDates";
 import Image from "next/image";
 import FavouriteButton from "../FavouriteButton";
+import { FAVOURITES_ENABLED } from "@/app/libs/features";
 import Button from "../Button";
 import { isSyncedReservation } from "@/app/libs/reservationSource";
 import { currentOffers, describeDiscount } from "@/app/libs/discounts";
@@ -86,20 +87,22 @@ const ListingCard: React.FC<ListingCardProps> = ({
                     className="object-cover transition duration-700 group-hover:scale-[1.03]"
                 />
                 {data.badge && (
-                    <span className="absolute left-3 top-3 inline-flex h-9 max-w-[calc(100%-5rem)] items-center gap-1.5 overflow-hidden rounded-lg bg-white/95 px-3 text-sm shadow-[0_6px_16px_-8px_rgba(0,30,80,0.5)] font-semibold text-ink">
+                    <span className="absolute left-3 top-3 inline-flex h-9 max-w-[calc(100%-1.5rem)] items-center gap-1.5 overflow-hidden rounded-lg bg-white/95 px-3 text-sm shadow-[0_6px_16px_-8px_rgba(0,30,80,0.5)] font-semibold text-ink">
                         <svg viewBox="0 0 24 24" aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-primary">
                             <path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z" fill="currentColor" />
                         </svg>
                         <span className="truncate">{data.badge}</span>
                     </span>
                 )}
-                <div className="absolute right-3 top-3 z-20">
-                    <FavouriteButton
-                        listingId={data.id}
-                        currentUser={currentUser}
-                        small
-                    />
-                </div>
+                {FAVOURITES_ENABLED && (
+                    <div className="absolute right-3 top-3 z-20">
+                        <FavouriteButton
+                            listingId={data.id}
+                            currentUser={currentUser}
+                            small
+                        />
+                    </div>
+                )}
             </div>
             <div className="flex flex-1 flex-col gap-1 p-5">
                 <h2 className="property-title text-xl font-bold leading-tight text-ink">

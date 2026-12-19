@@ -11,10 +11,12 @@ import { SafeUser } from '@/app/types'
 
 interface NavbarProps {
     currentUser?: SafeUser | null
-} 
+    pendingCount?: number
+}
 
 const Navbar: React.FC<NavbarProps> = ({
-    currentUser
+    currentUser,
+    pendingCount,
 }) => {
     const pathname = usePathname();
     const safePathname = pathname ?? '';
@@ -52,7 +54,7 @@ const Navbar: React.FC<NavbarProps> = ({
                                 <Search />
                             </div>
                         )}
-                        <UserMenu currentUser={currentUser} />
+                        <UserMenu currentUser={currentUser} pendingCount={pendingCount} />
                     </div>
                 </Container>
             </div>

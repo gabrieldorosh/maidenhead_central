@@ -3,11 +3,15 @@ import ClientOnly from '../components/ClientOnly';
 
 import getCurrentUser from '../actions/getCurrentUser';
 import getBookingRequests from '../actions/getBookingRequests';
-import RequestsClient from './RequestsClient';
+import getReservations from '../actions/getReservations';
+import BookingsClient from './BookingsClient';
 
 export const dynamic = 'force-dynamic';
 
-const RequestsPage = async () => {
+export const metadata = { title: 'Bookings' };
+
+// Requests to answer and every stay across the homes, on one page
+const BookingsPage = async () => {
     const currentUser = await getCurrentUser();
 
     if (!currentUser) {
@@ -22,25 +26,16 @@ const RequestsPage = async () => {
         );
     }
 
-    const requests = await getBookingRequests({ hostId: currentUser.id, isAdmin: currentUser.isAdmin });
-
-    if (requests.length === 0) {
-        return (
-            <ClientOnly>
-                <EmptyState
-                    title="No booking requests yet"
-                    subtitle="When a guest sends a request from a listing page, it will appear here for you to accept or decline."
-                    compact
-                />
-            </ClientOnly>
-        );
-    }
+    const [requests, reservations] = await Promise.all([
+        getBookingRequests({ hostId: currentUser.id, isAdmin: currentUser.isAdmin }),
+        getReservations({ authorId: currentUser.id, isAdmin: currentUser.isAdmin }),
+    ]);
 
     return (
         <ClientOnly>
-            <RequestsClient requests={requests} />
+            <BookingsClient requests={requests} reservations={reservations} />
         </ClientOnly>
     );
 };
 
-export default RequestsPage;
+export default BookingsPage;

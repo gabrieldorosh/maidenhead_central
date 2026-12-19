@@ -14,7 +14,7 @@ const UPLOADS_CONFIGURED = Boolean(
 import { TbPhotoPlus } from "react-icons/tb";
 import { IoHome, IoHomeOutline, IoStarOutline, IoTrashOutline, IoReorderTwoOutline } from "react-icons/io5";
 import {
-    DndContext, DragEndEvent, KeyboardSensor, PointerSensor, TouchSensor, closestCenter, useSensor, useSensors,
+    DndContext, DragEndEvent, KeyboardSensor, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors,
 } from "@dnd-kit/core";
 import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -80,10 +80,12 @@ const PhotoManager: React.FC<PhotoManagerProps> = ({ listingId, imageSrc, images
         save(arrayMove(photos, from, to), to === 0 ? 'Cover photo changed' : 'Photo moved');
     };
 
-    // Drag with a mouse, a finger (press and hold) or the keyboard (space, arrows, space)
+    // Drag with a mouse (anywhere on the photo), a finger (on the grip, which
+    // doesn't scroll the page) or the keyboard (space, arrows, space). Touch
+    // used to start from anywhere on the photo and fought the page scrolling.
     const sensors = useSensors(
-        useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-        useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
+        useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
+        useSensor(TouchSensor, { activationConstraint: { distance: 4 } }),
         useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
     );
     const onDragEnd = ({ active, over }: DragEndEvent) => {
@@ -97,7 +99,7 @@ const PhotoManager: React.FC<PhotoManagerProps> = ({ listingId, imageSrc, images
                 <div>
                     <h2 className="text-xl font-bold text-ink">Photos</h2>
                     <p className="mt-1 text-sm text-slate-600">
-                        Drag photos to change the order. The first one is the cover. Add 5 to 10 bright, wide photos: living room, kitchen, each bedroom, bathroom and outside.
+                        Drag a photo by its grip to change the order, or tap the star to make it the cover. The first one is the cover. Add 5 to 10 bright, wide photos: living room, kitchen, each bedroom, bathroom and outside.
                         Tap the house on a photo to show it in the homepage slideshow ({onHomepage.length} chosen).
                     </p>
                 </div>
@@ -122,7 +124,7 @@ const PhotoManager: React.FC<PhotoManagerProps> = ({ listingId, imageSrc, images
 
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
                 <SortableContext items={photos} strategy={rectSortingStrategy}>
-                    <ul className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6" aria-label="Photos, in order">
+                    <ul className="mt-5 flex flex-col gap-2 md:grid md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6" aria-label="Photos, in order">
                         {photos.map((src, i) => (
                             <PhotoTile
                                 key={src}
@@ -158,34 +160,32 @@ interface PhotoTileProps {
     onRemove: () => void;
 }
 
-const iconButton = "flex h-8 w-8 items-center justify-center rounded-lg bg-white/95 text-ink shadow hover:bg-white disabled:opacity-50";
+const iconButton = "flex h-10 w-10 items-center justify-center rounded-lg bg-white/95 text-ink hover:bg-band disabled:opacity-50 md:h-8 md:w-8 md:shadow";
 
+// On phones a row (photo, buttons, grip); from tablet up a square tile
 const PhotoTile: React.FC<PhotoTileProps> = ({ src, index, disabled, canRemove, onHomepage, onToggleHomepage, onMakeCover, onRemove }) => {
-    const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: src, disabled });
+    const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: src, disabled });
     const isCover = index === 0;
 
     return (
         <li
             ref={setNodeRef}
             style={{ transform: CSS.Transform.toString(transform), transition }}
-            className={`relative aspect-square overflow-hidden rounded-lg bg-band ${isDragging ? 'z-10 opacity-80 shadow-lg ring-2 ring-primary' : ''}`}
+            className={`relative flex items-center gap-3 rounded-xl border border-line bg-white p-2 md:block md:aspect-square md:overflow-hidden md:border-0 md:bg-band md:p-0 ${isDragging ? 'z-10 shadow-lg ring-2 ring-primary' : ''}`}
             data-testid="photo-tile"
         >
-            {/* The whole photo is the drag handle */}
-            <button
-                type="button"
-                className="absolute inset-0 cursor-grab touch-manipulation active:cursor-grabbing"
-                aria-label={`Photo ${index + 1}${isCover ? ', cover' : ''}. Press space to pick up and move with the arrow keys.`}
-                {...attributes}
-                {...listeners}
+            {/* With a mouse the whole photo can be dragged; touch scrolls the page as normal */}
+            <div
+                className="relative h-16 w-20 shrink-0 select-none overflow-hidden rounded-lg bg-band [-webkit-touch-callout:none] md:absolute md:inset-0 md:h-auto md:w-auto md:cursor-grab md:rounded-none md:active:cursor-grabbing"
+                onMouseDown={listeners?.onMouseDown as React.MouseEventHandler<HTMLDivElement> | undefined}
             >
-                <Image src={src} alt="" fill sizes="(max-width: 640px) 33vw, (max-width: 1280px) 20vw, 160px" className="pointer-events-none object-cover" />
-                <IoReorderTwoOutline className="absolute bottom-1.5 left-1.5 rounded bg-white/90 p-0.5 text-ink" size={20} aria-hidden="true" />
-            </button>
-            {isCover && (
-                <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-md bg-primary px-1.5 py-0.5 text-xs font-bold text-white">Cover</span>
-            )}
-            <div className="absolute right-1.5 top-1.5 flex gap-1">
+                <Image src={src} alt="" fill draggable={false} sizes="(max-width: 768px) 80px, (max-width: 1280px) 20vw, 160px" className="pointer-events-none object-cover" />
+                {isCover && (
+                    <span className="pointer-events-none absolute left-1 top-1 rounded-md bg-primary px-1.5 py-0.5 text-xs font-bold text-white md:bottom-2.5 md:left-auto md:right-1.5 md:top-auto">Cover</span>
+                )}
+            </div>
+            <span className="flex-1 md:hidden" aria-hidden="true" />
+            <div className="flex gap-1 md:absolute md:right-1.5 md:top-1.5 md:z-10">
                 <button
                     type="button" disabled={disabled} onClick={onToggleHomepage}
                     className={onHomepage ? `${iconButton} !bg-primary !text-white` : iconButton}
@@ -193,17 +193,30 @@ const PhotoTile: React.FC<PhotoTileProps> = ({ src, index, disabled, canRemove, 
                     aria-label={`Show photo ${index + 1} in the homepage slideshow`}
                     title={onHomepage ? 'In the homepage slideshow' : 'Show in the homepage slideshow'}
                 >
-                    {onHomepage ? <IoHome size={15} aria-hidden="true" /> : <IoHomeOutline size={15} aria-hidden="true" />}
+                    {onHomepage ? <IoHome size={16} aria-hidden="true" /> : <IoHomeOutline size={16} aria-hidden="true" />}
                 </button>
-                {!isCover && (
-                    <button type="button" disabled={disabled} onClick={onMakeCover} className={iconButton} aria-label={`Make photo ${index + 1} the cover`} title="Make cover">
-                        <IoStarOutline size={16} aria-hidden="true" />
-                    </button>
-                )}
+                <button
+                    type="button" disabled={disabled || isCover} onClick={onMakeCover}
+                    className={`${iconButton} ${isCover ? 'invisible md:hidden' : ''}`}
+                    aria-label={`Make photo ${index + 1} the cover`} title="Make cover"
+                >
+                    <IoStarOutline size={17} aria-hidden="true" />
+                </button>
                 <button type="button" disabled={disabled || !canRemove} onClick={onRemove} className={`${iconButton} text-red-700`} aria-label={`Remove photo ${index + 1}`} title="Remove">
-                    <IoTrashOutline size={16} aria-hidden="true" />
+                    <IoTrashOutline size={17} aria-hidden="true" />
                 </button>
             </div>
+            {/* The grip: drags straight away with a finger because it doesn't scroll the page */}
+            <button
+                ref={setActivatorNodeRef}
+                type="button"
+                className="flex h-11 w-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-slate-600 hover:bg-band active:cursor-grabbing md:absolute md:bottom-1.5 md:left-1.5 md:z-10 md:h-9 md:w-9 md:bg-white/95 md:text-ink md:shadow"
+                aria-label={`Move photo ${index + 1}${isCover ? ', cover' : ''}. Press space to pick up and move with the arrow keys.`}
+                {...attributes}
+                {...listeners}
+            >
+                <IoReorderTwoOutline size={22} aria-hidden="true" />
+            </button>
         </li>
     );
 };

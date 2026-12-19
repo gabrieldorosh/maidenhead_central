@@ -4,8 +4,13 @@ import ClientOnly from "../components/ClientOnly";
 import getCurrentUser from "../actions/getCurrentUser";
 import getFavouriteListings from "../actions/getFavouriteListings";
 import FavouritesClient from "./FavouritesClient";
+import { redirect } from "next/navigation";
+import { FAVOURITES_ENABLED } from "../libs/features";
 
 const ListingPage = async () => {
+    // Archived: see app/libs/features.ts
+    if (!FAVOURITES_ENABLED) redirect('/');
+
     const listings = await getFavouriteListings();
     const currentUser = await getCurrentUser();
 

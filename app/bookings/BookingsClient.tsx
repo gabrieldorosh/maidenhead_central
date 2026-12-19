@@ -1,0 +1,517 @@
+'use client';
+
+import axios from 'axios';
+import Link from 'next/link';
+import { useCallback, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { toast } from 'react-hot-toast';
+import { differenceInCalendarDays, format } from 'date-fns';
+import { IoChevronDown } from 'react-icons/io5';
+
+import type { SafeBookingRequest } from '../actions/getBookingRequests';
+import type { SafeReservation } from '../types';
+import Container from '../components/Container';
+import PageHeader from '../components/account/PageHeader';
+import BookingPaymentPanel from '../components/account/BookingPaymentPanel';
+import Modal from '../components/modals/Modal';
+import { formatPounds } from '../libs/money';
+import { guestCancellationRefund } from '../libs/cancellation';
+import { toCalendarDay } from '../libs/stayDates';
+import { bookingTodo, groupHostBookings, HostBooking, stayDayKey, ukToday } from '../libs/hostBookings';
+import { RESERVATION_KIND_LABEL } from '../libs/reservationSource';
+
+type Booking = HostBooking<SafeBookingRequest, SafeReservation>;
+type RequestAction = 'accept' | 'decline' | 'cancel';
+type View = 'upcoming' | 'past' | 'closed';
+
+const actionCopy: Record<RequestAction, { title: string; label: string; done: string; body: string }> = {
+    accept: {
+        title: 'Accept request',
+        label: 'Accept and block dates',
+        done: 'Request accepted',
+        body: 'The dates will be blocked on the calendar and the guest will get an email with how to pay.',
+    },
+    decline: {
+        title: 'Decline request',
+        label: 'Decline request',
+        done: 'Request declined',
+        body: 'The guest will get an email saying you cannot accept.',
+    },
+    cancel: {
+        title: 'Cancel booking',
+        label: 'Cancel booking',
+        done: 'Booking cancelled',
+        body: 'The dates will be freed up and the guest will get an email. This cannot be undone.',
+    },
+};
+
+const dayFmt = (iso: string, pattern: string) => format(toCalendarDay(iso), pattern);
+const nightsBetween = (start: string, end: string) => differenceInCalendarDays(toCalendarDay(end), toCalendarDay(start));
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const dateRange = (start: string, end: string) => {
+    const sameYear = toCalendarDay(start).getFullYear() === toCalendarDay(end).getFullYear();
+    return `${dayFmt(start, sameYear ? 'EEE d MMM' : 'EEE d MMM yyyy')} – ${dayFmt(end, 'EEE d MMM yyyy')}`;
+};
+
+const chip = 'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold';
+const chipStyles = {
+    website: `${chip} bg-band text-primary`,
+    airbnb: `${chip} bg-rose-50 text-rose-800`,
+    manual: `${chip} bg-emerald-50 text-emerald-800`,
+    blocked: `${chip} bg-slate-100 text-slate-700`,
+    todo: `${chip} bg-amber-50 text-amber-900`,
+    ready: `${chip} bg-emerald-50 text-emerald-800`,
+    now: `${chip} bg-primary text-white`,
+    closed: `${chip} bg-slate-100 text-slate-700`,
+    cancelled: `${chip} bg-red-50 text-red-800`,
+};
+
+const buttonPrimary = 'inline-flex min-h-[44px] items-center justify-center rounded-xl bg-primary px-5 text-sm font-bold text-white transition hover:bg-primary-deep disabled:opacity-60';
+const buttonSecondary = 'inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line bg-white px-5 text-sm font-semibold text-ink transition hover:bg-band disabled:opacity-60';
+const buttonDanger = 'inline-flex min-h-[44px] items-center justify-center rounded-xl border border-red-200 bg-white px-5 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60';
+
+interface BookingsClientProps {
+    requests: SafeBookingRequest[];
+    reservations: SafeReservation[];
+}
+
+const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations }) => {
+    const router = useRouter();
+    const today = ukToday();
+    const groups = useMemo(() => groupHostBookings(requests, reservations, today), [requests, reservations, today]);
+
+    const [view, setView] = useState<View>('upcoming');
+    const [open, setOpen] = useState<Set<string>>(() => new Set());
+    const toggle = useCallback((id: string) => setOpen((current) => {
+        const next = new Set(current);
+        if (next.has(id)) next.delete(id); else next.add(id);
+        return next;
+    }), []);
+
+    // Accept, decline or cancel a request (emails the guest)
+    const [pending, setPending] = useState<{ request: SafeBookingRequest; action: RequestAction } | null>(null);
+    const [hostMessage, setHostMessage] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
+
+    const openAction = useCallback((request: SafeBookingRequest, action: RequestAction) => {
+        setHostMessage('');
+        setPending({ request, action });
+    }, []);
+    const closeAction = useCallback(() => { if (!isLoading) setPending(null); }, [isLoading]);
+    const confirmAction = useCallback(async () => {
+        if (!pending) return;
+        setIsLoading(true);
+        try {
+            const { data } = await axios.patch(`/api/booking-requests/${pending.request.id}`, {
+                action: pending.action,
+                message: hostMessage || undefined,
+            });
+            toast.success(actionCopy[pending.action].done);
+            if (!data.emailSent) toast.error('The guest email could not be sent. Please contact the guest directly.');
+            // Keep an accepted booking open so payment and the door code are right there
+            if (pending.action === 'accept') setOpen((current) => new Set(current).add(pending.request.id));
+            setPending(null);
+            router.refresh();
+        } catch (error) {
+            const message = axios.isAxiosError<{ error?: string }>(error) ? error.response?.data?.error : undefined;
+            toast.error(message || 'Something went wrong');
+        } finally {
+            setIsLoading(false);
+        }
+    }, [pending, hostMessage, router]);
+
+    // Remove a booking that was added by hand (no email is sent)
+    const [removing, setRemoving] = useState<SafeReservation | null>(null);
+    const [isRemoving, setIsRemoving] = useState(false);
+    const confirmRemove = useCallback(async () => {
+        if (!removing) return;
+        setIsRemoving(true);
+        try {
+            await axios.delete(`/api/reservations/${removing.id}`);
+            toast.success('Booking cancelled');
+            setRemoving(null);
+            router.refresh();
+        } catch (error) {
+            const message = axios.isAxiosError<{ error?: string }>(error) ? error.response?.data?.error : undefined;
+            toast.error(message || 'Could not cancel the booking');
+        } finally {
+            setIsRemoving(false);
+        }
+    }, [removing, router]);
+
+    const list = view === 'upcoming' ? groups.upcoming : view === 'past' ? groups.past : null;
+    const views: { value: View; label: string; short?: string; count: number }[] = [
+        { value: 'upcoming', label: 'Upcoming', count: groups.upcoming.length },
+        { value: 'past', label: 'Past', count: groups.past.length },
+        { value: 'closed', label: 'Declined and cancelled', short: 'Cancelled', count: groups.closed.length },
+    ];
+
+    return (
+        <Container>
+            <PageHeader
+                title="Bookings"
+                subtitle="Requests to answer, then every stay across your homes: website, Airbnb and bookings taken directly."
+            />
+
+            {groups.waiting.length > 0 && (
+                <section aria-labelledby="waiting-title" className="mb-10">
+                    <h2 id="waiting-title" className="mb-3 flex items-center gap-2 text-lg font-bold text-ink">
+                        Waiting for you
+                        <span className="inline-flex h-6 min-w-[1.5rem] items-center justify-center rounded-full bg-gold px-2 text-sm font-bold text-ink">{groups.waiting.length}</span>
+                    </h2>
+                    <ul className="space-y-3">
+                        {groups.waiting.map((request) => (
+                            <RequestCard key={request.id} request={request} onAction={openAction} />
+                        ))}
+                    </ul>
+                </section>
+            )}
+
+            <div role="tablist" aria-label="Show" className="mb-5 grid grid-cols-3 gap-1 rounded-xl bg-band p-1 sm:inline-flex">
+                {views.map((tab) => (
+                    <button
+                        key={tab.value}
+                        type="button"
+                        role="tab"
+                        aria-selected={view === tab.value}
+                        onClick={() => setView(tab.value)}
+                        className={`min-h-[40px] rounded-lg px-2 text-sm sm:px-4 font-semibold transition ${view === tab.value ? 'bg-white text-primary shadow-sm' : 'text-slate-600 hover:text-ink'}`}
+                    >
+                        {tab.short ? <><span className="sm:hidden">{tab.short}</span><span className="hidden sm:inline">{tab.label}</span></> : tab.label}
+                        {' '}<span className="font-medium text-slate-500">{tab.count}</span>
+                    </button>
+                ))}
+            </div>
+
+            {list ? (
+                list.length === 0 ? (
+                    <p className="rounded-2xl border border-dashed border-line px-5 py-10 text-center text-slate-600">
+                        {view === 'upcoming'
+                            ? 'Nothing booked yet. Accepted requests, Airbnb stays and bookings you add by hand will appear here.'
+                            : 'No past stays yet.'}
+                    </p>
+                ) : (
+                    <MonthGroups
+                        bookings={list}
+                        render={(booking) => (
+                            <BookingRow
+                                key={booking.id}
+                                booking={booking}
+                                today={today}
+                                isPast={view === 'past'}
+                                expanded={open.has(booking.id)}
+                                onToggle={() => toggle(booking.id)}
+                                onCancelRequest={(r) => openAction(r, 'cancel')}
+                                onRemove={setRemoving}
+                            />
+                        )}
+                    />
+                )
+            ) : groups.closed.length === 0 ? (
+                <p className="rounded-2xl border border-dashed border-line px-5 py-10 text-center text-slate-600">No declined or cancelled requests.</p>
+            ) : (
+                <ul className="space-y-3">
+                    {groups.closed.map((request) => (
+                        <BookingRow
+                            key={request.id}
+                            booking={{ type: 'request', id: request.id, request, start: stayDayKey(request.startDate), end: stayDayKey(request.endDate) }}
+                            today={today}
+                            isPast
+                            expanded={open.has(request.id)}
+                            onToggle={() => toggle(request.id)}
+                        />
+                    ))}
+                </ul>
+            )}
+
+            <p className="mt-8 text-sm text-slate-600">
+                Blocked dates show on the <Link href="/calendar" className="font-semibold text-primary underline underline-offset-2">calendar</Link>.
+                To block dates or add a booking taken by phone, open the home under <Link href="/listings" className="font-semibold text-primary underline underline-offset-2">Homes</Link>.
+            </p>
+
+            <Modal
+                isOpen={!!pending}
+                onClose={closeAction}
+                onSubmit={confirmAction}
+                title={pending ? actionCopy[pending.action].title : ''}
+                body={pending ? <ActionBody request={pending.request} action={pending.action} message={hostMessage} onMessage={setHostMessage} disabled={isLoading} /> : undefined}
+                actionLabel={isLoading ? 'Saving…' : pending ? actionCopy[pending.action].label : ''}
+                secondaryAction={closeAction}
+                secondaryActionLabel="Back"
+                disabled={isLoading}
+                danger={pending?.action === 'cancel'}
+            />
+
+            <Modal
+                isOpen={!!removing}
+                onClose={() => !isRemoving && setRemoving(null)}
+                onSubmit={confirmRemove}
+                title="Cancel this booking?"
+                body={
+                    <p className="text-center text-slate-600">
+                        The dates will open up again on the website. Let the guest know yourself: this doesn&apos;t email them. You can&apos;t undo this.
+                    </p>
+                }
+                actionLabel={isRemoving ? 'Cancelling…' : 'Cancel booking'}
+                secondaryAction={() => setRemoving(null)}
+                secondaryActionLabel="Keep booking"
+                disabled={isRemoving}
+                danger
+            />
+        </Container>
+    );
+};
+
+// Stays grouped under a heading per month of check-in
+const MonthGroups: React.FC<{ bookings: Booking[]; render: (booking: Booking) => React.ReactNode }> = ({ bookings, render }) => {
+    const months: { key: string; label: string; items: Booking[] }[] = [];
+    bookings.forEach((booking) => {
+        const key = booking.start.slice(0, 7);
+        let month = months[months.length - 1];
+        if (!month || month.key !== key) {
+            month = { key, label: format(new Date(`${key}-01T12:00:00`), 'MMMM yyyy'), items: [] };
+            months.push(month);
+        }
+        month.items.push(booking);
+    });
+    return (
+        <div className="space-y-8">
+            {months.map((month) => (
+                <section key={month.key} aria-label={month.label}>
+                    <h3 className="mb-3 text-sm font-semibold text-slate-500">{month.label}</h3>
+                    <ul className="space-y-3">{month.items.map(render)}</ul>
+                </section>
+            ))}
+        </div>
+    );
+};
+
+// A request waiting for an answer: everything needed to decide, and the buttons
+const RequestCard: React.FC<{ request: SafeBookingRequest; onAction: (r: SafeBookingRequest, a: RequestAction) => void }> = ({ request, onAction }) => (
+    <li className="rounded-2xl border border-line border-l-4 border-l-gold bg-white p-4 sm:p-5">
+        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+            <div className="min-w-0">
+                <p className="text-lg font-bold text-ink">{request.guestName}</p>
+                <p className="text-sm text-slate-600">{request.listing.title} · received {format(new Date(request.createdAt), 'd MMM')}</p>
+                <p className="mt-3 font-semibold text-ink">{dateRange(request.startDate, request.endDate)}</p>
+                <p className="text-sm text-slate-700">
+                    {plural(request.nights, 'night')} · {plural(request.guestCount, 'guest')}
+                    {request.extras?.length ? <> · {request.extras.map((extra) => extra.name).join(', ')}</> : null}
+                    {' · '}<span className="font-bold text-ink">{formatPounds(request.totalPrice)}</span>
+                </p>
+                <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                    <a href={`mailto:${request.guestEmail}`} className="font-medium text-primary underline underline-offset-2">{request.guestEmail}</a>
+                    <a href={`tel:${request.guestPhone.replace(/[^\d+]/g, '')}`} className="font-medium text-primary underline underline-offset-2">{request.guestPhone}</a>
+                </p>
+                {request.message && (
+                    <p className="mt-3 whitespace-pre-line rounded-xl bg-band p-3 text-sm text-slate-700">{request.message}</p>
+                )}
+            </div>
+            <div className="grid shrink-0 grid-cols-2 gap-2 md:w-40 md:grid-cols-1">
+                <button type="button" onClick={() => onAction(request, 'accept')} className={buttonPrimary}>Accept</button>
+                <button type="button" onClick={() => onAction(request, 'decline')} className={buttonSecondary}>Decline</button>
+            </div>
+        </div>
+    </li>
+);
+
+interface BookingRowProps {
+    booking: Booking;
+    today: string;
+    isPast?: boolean;
+    expanded: boolean;
+    onToggle: () => void;
+    onCancelRequest?: (request: SafeBookingRequest) => void;
+    onRemove?: (reservation: SafeReservation) => void;
+}
+
+// One stay: a summary line you can open for the details and actions
+const BookingRow: React.FC<BookingRowProps> = ({ booking, today, isPast, expanded, onToggle, onCancelRequest, onRemove }) => {
+    const request = booking.type === 'request' ? booking.request : null;
+    const reservation = booking.type === 'reservation' ? booking.reservation : null;
+    const kind = booking.type === 'request' ? 'website' : booking.kind;
+    const startIso = request?.startDate ?? reservation!.startDate;
+    const endIso = request?.endDate ?? reservation!.endDate;
+    const listingTitle = request?.listing.title ?? reservation!.listing.title;
+    const nights = request?.nights ?? nightsBetween(startIso, endIso);
+    const total = request?.totalPrice ?? (kind === 'airbnb' ? 0 : reservation!.totalPrice);
+    const guest = request?.guestName
+        ?? reservation?.guestName
+        ?? (kind === 'airbnb' ? 'Airbnb guest' : kind === 'manual' ? 'Direct booking' : 'Website booking');
+    const stayingNow = booking.start <= today && booking.end > today;
+    const todo = request && !isPast ? bookingTodo(request) : null;
+    const detailsId = `booking-${booking.id}`;
+
+    const status = request?.status === 'DECLINED' ? <span className={chipStyles.closed}>Declined</span>
+        : request?.status === 'CANCELLED' ? <span className={chipStyles.cancelled}>Cancelled</span>
+        : stayingNow ? <span className={chipStyles.now}>Staying now</span>
+        : todo === 'payment' ? <span className={chipStyles.todo}>Awaiting payment</span>
+        : todo === 'door-code' ? <span className={chipStyles.todo}>Paid · no door code</span>
+        : request && !isPast ? <span className={chipStyles.ready}>Paid</span>
+        : null;
+
+    const hasDetails = kind !== 'airbnb';
+
+    return (
+        <li className="overflow-hidden rounded-2xl border border-line bg-white" data-testid="booking-row">
+            <div className="flex items-stretch">
+                {/* Check-in day, easy to scan down the list */}
+                <div className="flex w-16 shrink-0 flex-col items-center justify-center border-r border-line bg-band py-3 text-center sm:w-20">
+                    <span className="text-xs font-semibold text-slate-500">{dayFmt(startIso, 'EEE')}</span>
+                    <span className="text-2xl font-extrabold leading-none text-ink">{dayFmt(startIso, 'd')}</span>
+                    <span className="text-xs font-semibold text-slate-500">{dayFmt(startIso, 'MMM')}</span>
+                </div>
+                <button
+                    type="button"
+                    onClick={hasDetails ? onToggle : undefined}
+                    disabled={!hasDetails}
+                    aria-expanded={hasDetails ? expanded : undefined}
+                    aria-controls={hasDetails ? detailsId : undefined}
+                    className="flex min-w-0 flex-1 items-center gap-3 p-3 text-left transition enabled:hover:bg-band/60 sm:p-4"
+                >
+                    <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <span className="font-bold text-ink">{guest}</span>
+                            <span className={chipStyles[kind]}>{RESERVATION_KIND_LABEL[kind]}</span>
+                            {status}
+                        </span>
+                        <span className="mt-0.5 block truncate text-sm text-slate-600">{listingTitle}</span>
+                        <span className="block text-sm text-slate-700">
+                            {plural(nights, 'night')} · until {dayFmt(endIso, 'EEE d MMM')}
+                            {request && <> · {plural(request.guestCount, 'guest')}</>}
+                        </span>
+                    </span>
+                    <span className="flex shrink-0 flex-col items-end gap-1">
+                        {total > 0 && <span className="font-bold text-ink">{formatPounds(total)}</span>}
+                        {hasDetails
+                            ? <IoChevronDown aria-hidden="true" className={`text-slate-500 transition ${expanded ? 'rotate-180' : ''}`} />
+                            : <span className="text-xs text-slate-500">On Airbnb</span>}
+                        <span className="sr-only">{expanded ? 'Hide details' : 'Show details'}</span>
+                    </span>
+                </button>
+            </div>
+
+            {hasDetails && expanded && (
+                <div id={detailsId} className="border-t border-line p-4 sm:p-5">
+                    {request ? (
+                        <RequestDetails request={request} isPast={!!isPast} onCancel={onCancelRequest} />
+                    ) : (
+                        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                            <div className="text-sm text-slate-700">
+                                <p className="font-semibold text-ink">{dateRange(startIso, endIso)}</p>
+                                {reservation!.note && <p className="mt-1">{reservation!.note}</p>}
+                                {kind === 'manual' && (
+                                    <p className="mt-1 text-slate-600">
+                                        Added by hand. Edit it on the <Link href={`/listings/${reservation!.listingId}/manage`} className="font-semibold text-primary underline underline-offset-2">home&apos;s page</Link>.
+                                    </p>
+                                )}
+                            </div>
+                            {!isPast && onRemove && (
+                                <button type="button" onClick={() => onRemove(reservation!)} className={buttonDanger}>Cancel booking</button>
+                            )}
+                        </div>
+                    )}
+                </div>
+            )}
+        </li>
+    );
+};
+
+// Everything about a website booking: guest, price, messages, payment and door code
+const RequestDetails: React.FC<{ request: SafeBookingRequest; isPast: boolean; onCancel?: (r: SafeBookingRequest) => void }> = ({ request, isPast, onCancel }) => {
+    const rows: [string, React.ReactNode][] = [
+        ['Dates', dateRange(request.startDate, request.endDate)],
+        ['Guests', request.guestCount],
+        ...(request.extras?.length ? [['Extras', request.extras.map((extra) => extra.name).join(', ')] as [string, React.ReactNode]] : []),
+        ['Total', formatPounds(request.totalPrice)],
+        ['Email', <a key="e" href={`mailto:${request.guestEmail}`} className="text-primary underline underline-offset-2">{request.guestEmail}</a>],
+        ['Phone', <a key="p" href={`tel:${request.guestPhone.replace(/[^\d+]/g, '')}`} className="text-primary underline underline-offset-2">{request.guestPhone}</a>],
+        ['Requested', format(new Date(request.createdAt), 'd MMM yyyy')],
+    ];
+    return (
+        <div>
+            <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+                {rows.map(([label, value]) => (
+                    <div key={label} className="flex justify-between gap-4 border-b border-line pb-2 sm:block sm:border-0 sm:pb-0">
+                        <dt className="text-slate-600">{label}</dt>
+                        <dd className="break-words text-right font-semibold text-ink sm:text-left">{value}</dd>
+                    </div>
+                ))}
+            </dl>
+            {request.message && (
+                <div className="mt-4">
+                    <p className="mb-1 text-sm font-semibold text-ink">Their message</p>
+                    <p className="whitespace-pre-line rounded-xl bg-band p-3 text-sm text-slate-700">{request.message}</p>
+                </div>
+            )}
+            {request.hostMessage && (
+                <p className="mt-3 whitespace-pre-line text-sm text-slate-600">Your reply: {request.hostMessage}</p>
+            )}
+            {request.status === 'ACCEPTED' && <BookingPaymentPanel request={request} />}
+            {request.status === 'ACCEPTED' && !isPast && onCancel && (
+                <div className="mt-4 flex justify-end">
+                    <button type="button" onClick={() => onCancel(request)} className={buttonDanger}>Cancel booking</button>
+                </div>
+            )}
+        </div>
+    );
+};
+
+// Body of the accept / decline / cancel dialog
+const ActionBody: React.FC<{
+    request: SafeBookingRequest;
+    action: RequestAction;
+    message: string;
+    onMessage: (value: string) => void;
+    disabled: boolean;
+}> = ({ request: r, action, message, onMessage, disabled }) => {
+    const rows: [string, React.ReactNode][] = [
+        ['Home', r.listing.title],
+        ['Check-in', dayFmt(r.startDate, 'EEE d MMM yyyy')],
+        ['Check-out', dayFmt(r.endDate, 'EEE d MMM yyyy')],
+        ['Nights', r.nights],
+        ['Guests', r.guestCount],
+        ...(r.extras?.length ? [['Extras', r.extras.map((extra) => extra.name).join(', ')] as [string, React.ReactNode]] : []),
+        ['Total', <span key="t" className="font-extrabold text-primary">{formatPounds(r.totalPrice)}</span>],
+    ];
+    const refund = action === 'cancel' && r.paidAt ? guestCancellationRefund(new Date(r.startDate), new Date(), r.totalPrice) : null;
+    return (
+        <div className="flex flex-col gap-5">
+            <div>
+                <p className="text-xl font-bold text-ink">{r.guestName}</p>
+                <p className="text-slate-600">{actionCopy[action].body}</p>
+            </div>
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 rounded-2xl bg-band p-4 text-[0.95rem]">
+                {rows.map(([label, value]) => (
+                    <div key={label} className="contents">
+                        <dt className="text-slate-600">{label}</dt>
+                        <dd className="break-words text-right font-semibold text-ink">{value}</dd>
+                    </div>
+                ))}
+            </dl>
+            {refund && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" data-testid="refund-note">
+                    <p className="font-semibold">Refund under the cancellation policy</p>
+                    <p>If the guest asked to cancel: {formatPounds(refund.amount)} ({refund.percent}%).</p>
+                    <p>If you&apos;re cancelling: the full {formatPounds(r.totalPrice)}.</p>
+                </div>
+            )}
+            <div>
+                <label htmlFor="hostMessage" className="mb-1.5 block text-sm font-semibold text-ink">
+                    Message to the guest <span className="font-normal text-slate-500">(optional)</span>
+                </label>
+                <textarea
+                    id="hostMessage"
+                    value={message}
+                    onChange={(event) => onMessage(event.target.value)}
+                    disabled={disabled}
+                    rows={3}
+                    maxLength={2000}
+                    className="w-full resize-none rounded-xl border border-line p-3 text-base outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-70"
+                />
+            </div>
+        </div>
+    );
+};
+
+export default BookingsClient;
