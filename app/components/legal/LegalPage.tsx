@@ -20,7 +20,7 @@ export const Mail: React.FC = () => (
 
 export const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
     <section className="mt-8">
-        <h2 className="mb-3 text-xl font-extrabold tracking-tight text-ink">{title}</h2>
+        <h2 className="mb-3 text-xl font-extrabold text-ink">{title}</h2>
         <div className="flex flex-col gap-3 text-neutral-700 leading-relaxed">{children}</div>
     </section>
 );

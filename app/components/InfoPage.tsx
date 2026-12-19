@@ -3,7 +3,7 @@ import Container from './Container';
 // Simple text page for guest help (FAQs, check-in help, contact)
 export const InfoSection: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
     <section className="mt-8">
-        <h2 className="mb-2 text-xl font-extrabold tracking-tight text-ink">{title}</h2>
+        <h2 className="mb-2 text-xl font-extrabold text-ink">{title}</h2>
         <div className="flex flex-col gap-3 leading-relaxed text-neutral-700">{children}</div>
     </section>
 );
