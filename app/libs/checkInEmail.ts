@@ -115,7 +115,7 @@ export async function sendHostReminderIfDue(requestId: string, now = new Date())
                 checkInDate: formatUkDate(request.startDate),
                 doorCode: request.doorCodeEncrypted ? decryptDoorCode(request.doorCodeEncrypted) : null,
                 paid: isPaid(request),
-                requestsUrl: `${siteUrl()}/requests`,
+                requestsUrl: `${siteUrl()}/bookings`,
             }),
         });
         if (error) throw error;

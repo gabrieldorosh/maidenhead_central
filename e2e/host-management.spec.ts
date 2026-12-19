@@ -12,7 +12,10 @@ const GUEST_EMAIL = 'guest@example.test';
 test.describe('host management journey', () => {
     test('host accepts the request, marks it paid and sets a door code', async ({ page }) => {
         await logIn(page, HOST);
+        // Old links still land on the one Bookings page
         await page.goto('/requests');
+        await expect(page).toHaveURL(/\/bookings$/);
+        await expect(page.getByRole('heading', { name: 'Waiting for you' })).toBeVisible();
         await expect(page.getByText('Gary Guest')).toBeVisible();
 
         await page.getByRole('button', { name: 'Accept', exact: true }).click();
@@ -25,12 +28,14 @@ test.describe('host management journey', () => {
         expect(accepted.html).toMatch(/MC-1AA-\d{4}-[2-9A-HJKMNP-Z]{2}/); // MC, postcode end, check-in MMDD, code
         expect(accepted.html).toContain('00-00-00');
 
-        await page.getByRole('tab', { name: /Accepted/ }).click();
+        // It moves to Upcoming, opened so payment and the door code are right there
+        await expect(page.getByRole('heading', { name: 'Waiting for you' })).toHaveCount(0);
+        await expect(page.getByTestId('booking-row').filter({ hasText: 'Gary Guest' }).getByText('Awaiting payment')).toBeVisible();
         await expect(page.getByText('Awaiting bank transfer')).toBeVisible();
 
         await page.getByRole('button', { name: 'Mark as paid' }).click();
         await expect(page.getByText('Marked as paid')).toBeVisible();
-        await expect(page.getByText(/^Paid/)).toBeVisible();
+        await expect(page.getByText(/^Paid \d/)).toBeVisible();
 
         // Guest gets a receipt (#60), and the panel says so
         const receipt = await emailTo(GUEST_EMAIL, 'Payment received');
@@ -61,7 +66,7 @@ test.describe('host management journey', () => {
         // 3 in the cloud container), so retry opening it
         await expect(async () => {
             await openUserMenu(page);
-            await page.getByRole('button', { name: 'Manage listings' }).click({ timeout: 2000 });
+            await page.getByRole('button', { name: 'Homes' }).click({ timeout: 2000 });
             await expect(page).toHaveURL(/\/listings$/, { timeout: 3000 });
         }).toPass({ timeout: 20000 });
         await expect(page.getByText('Hidden: not shown on the website')).toBeVisible();
@@ -185,14 +190,16 @@ test.describe('host management journey', () => {
         await expect(page.getByText('Booking updated')).toBeVisible();
         await expect(page.getByText('Paid by transfer')).toBeVisible();
 
-        // Both show on Reservations with their labels
-        await page.goto('/reservations');
-        await expect(page.getByText('Blocked', { exact: true })).toBeVisible();
-        await expect(page.getByText('Booked directly')).toBeVisible();
-        await expect(page.getByText(/Phone Guest/)).toBeVisible();
+        // The direct booking shows on Bookings; blocked dates don't (they're not bookings)
+        await page.goto('/bookings');
+        const phoneRow = page.getByTestId('booking-row').filter({ hasText: 'Phone Guest' });
+        await expect(phoneRow.getByText('Booked directly')).toBeVisible();
+        await phoneRow.getByRole('button', { expanded: false }).click();
+        await expect(phoneRow.getByText('Paid by transfer')).toBeVisible();
+        await expect(page.getByTestId('booking-row').filter({ hasText: 'Blocked' })).toHaveCount(0);
 
-        // Calendar view (#48): next month shows both, on the Stonefield row
-        await page.getByRole('tab', { name: 'Calendar' }).click();
+        // Calendar (#48): next month shows both, on the Stonefield row
+        await page.goto('/calendar');
         await page.getByRole('button', { name: 'Next month' }).click();
         const stonefieldRow = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: /Stonefield Park/ }) });
         await expect(stonefieldRow.getByText('Phone Guest', { exact: true }).first()).toBeVisible();
@@ -256,7 +263,8 @@ test.describe('host management journey', () => {
     test('non-admins cannot manage listings', async ({ page, request }) => {
         await logIn(page, STAFF_OUTSIDER);
         await openUserMenu(page);
-        await expect(page.getByRole('button', { name: 'Manage listings' })).toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'Homes' })).toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'Saved homes' })).toHaveCount(0);
         await page.keyboard.press('Escape');
 
         await page.goto('/listings');

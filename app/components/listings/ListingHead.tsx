@@ -3,6 +3,7 @@
 import { PROPERTY_AREA } from "@/app/libs/siteLocation";
 import { SafeUser } from "@/app/types";
 import FavouriteButton from "../FavouriteButton";
+import { FAVOURITES_ENABLED } from "@/app/libs/features";
 import ListingGallery from "./ListingGallery";
 
 interface ListingHeadProps {
@@ -33,7 +34,7 @@ const ListingHead: React.FC<ListingHeadProps> = ({
                     </h1>
                     <p className="mt-1 text-slate-600">{areaName ?? PROPERTY_AREA}</p>
                 </div>
-                <FavouriteButton listingId={id} currentUser={currentUser} />
+                {FAVOURITES_ENABLED && <FavouriteButton listingId={id} currentUser={currentUser} />}
             </div>
             <div className="mt-5">
                 <ListingGallery title={title} photos={photos} />

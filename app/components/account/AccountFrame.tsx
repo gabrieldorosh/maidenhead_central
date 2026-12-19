@@ -6,25 +6,25 @@ import { useEffect, useRef } from "react";
 
 import { InsideFrame } from "../Container";
 import Avatar from "../Avatar";
-import { accountNavFor, isAccountPath } from "@/app/libs/accountNav";
+import AccountNavIcon from "./AccountNavIcon";
+import { accountNavFor, isAccountPath, isActiveAccountPath } from "@/app/libs/accountNav";
 import { SafeUser } from "@/app/types";
 
 interface AccountFrameProps {
     currentUser?: SafeUser | null;
+    // Booking requests waiting for an answer, shown as a badge on Bookings
+    pendingCount?: number;
     children: React.ReactNode;
 }
 
-// The signed-in area: trips, saved homes and the host pages share one frame
-// with navigation that stays on screen (a sidebar on desktop, a row of tabs
-// you can swipe on mobile), so people can move between them without the menu.
-const AccountFrame: React.FC<AccountFrameProps> = ({ currentUser, children }) => {
+// The signed-in area shares one frame with navigation that stays on screen
+// (a sidebar on desktop, a row of tabs you can swipe on mobile), so people
+// can move between pages without the menu. Hosts only see hosting pages.
+const AccountFrame: React.FC<AccountFrameProps> = ({ currentUser, pendingCount = 0, children }) => {
     const pathname = usePathname() ?? '';
     const tabsRef = useRef<HTMLDivElement>(null);
     const items = accountNavFor(currentUser);
     const show = !!currentUser && isAccountPath(pathname);
-
-    const isActive = (href: string) =>
-        pathname === href || (href === '/listings' ? /^\/listings\/[^/]+\/manage$/.test(pathname) : pathname.startsWith(href + '/'));
 
     // Keep the current tab in view on mobile
     useEffect(() => {
@@ -35,17 +35,13 @@ const AccountFrame: React.FC<AccountFrameProps> = ({ currentUser, children }) =>
         return <>{children}</>;
     }
 
-    const stays = items.filter((item) => item.group === 'stays');
-    const hosting = items.filter((item) => item.group === 'hosting');
-    const link = (href: string, label: string) => (
-        <Link
-            key={href}
-            href={href}
-            aria-current={isActive(href) ? 'page' : undefined}
-            className="flex min-h-[44px] items-center rounded-xl px-3 text-[0.95rem] font-medium text-slate-700 transition hover:bg-band hover:text-ink aria-[current=page]:bg-band aria-[current=page]:font-bold aria-[current=page]:text-primary"
+    const badge = (href: string, onPrimary = false) => href === '/bookings' && pendingCount > 0 && (
+        <span
+            className={`ml-auto inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1.5 text-xs font-bold ${onPrimary ? 'bg-white text-primary' : 'bg-gold text-ink'}`}
+            aria-label={`${pendingCount} waiting for you`}
         >
-            {label}
-        </Link>
+            {pendingCount}
+        </span>
     );
 
     return (
@@ -53,38 +49,49 @@ const AccountFrame: React.FC<AccountFrameProps> = ({ currentUser, children }) =>
             {/* Mobile: swipeable tabs */}
             <nav aria-label="Your account" className="sticky top-[69px] z-20 -mx-4 border-b border-line bg-white/95 backdrop-blur sm:-mx-6 lg:hidden">
                 <div ref={tabsRef} className="flex gap-1 overflow-x-auto px-4 py-2 [scrollbar-width:none] sm:px-6">
-                    {items.map((item) => (
-                        <Link
-                            key={item.href}
-                            href={item.href}
-                            aria-current={isActive(item.href) ? 'page' : undefined}
-                            className="flex min-h-[40px] shrink-0 items-center rounded-full px-4 text-sm font-semibold text-slate-700 aria-[current=page]:bg-primary aria-[current=page]:text-white"
-                        >
-                            {item.label}
-                        </Link>
-                    ))}
+                    {items.map((item) => {
+                        const active = isActiveAccountPath(pathname, item.href);
+                        return (
+                            <Link
+                                key={item.href}
+                                href={item.href}
+                                aria-current={active ? 'page' : undefined}
+                                className="flex min-h-[40px] shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold text-slate-700 aria-[current=page]:bg-primary aria-[current=page]:text-white"
+                            >
+                                {item.label}
+                                {badge(item.href, active)}
+                            </Link>
+                        );
+                    })}
                 </div>
             </nav>
 
-            <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-10">
+            <div className="lg:grid lg:grid-cols-[232px_minmax(0,1fr)] lg:gap-10">
                 {/* Desktop: sidebar */}
                 <aside className="hidden lg:block">
                     <nav aria-label="Your account" className="sticky top-[93px] py-8">
-                        <div className="mb-5 flex items-center gap-3 px-3">
+                        <div className="mb-6 flex items-center gap-3 px-3">
                             <Avatar large src={currentUser?.image} name={currentUser?.name} />
                             <div className="min-w-0">
                                 <p className="truncate font-bold text-ink">{currentUser?.name || 'Your account'}</p>
                                 <p className="truncate text-sm text-slate-600">{currentUser?.email}</p>
                             </div>
                         </div>
-                        <p className="px-3 pb-1 text-sm font-semibold text-slate-500">Your stays</p>
-                        {stays.map((item) => link(item.href, item.label))}
-                        {hosting.length > 0 && (
-                            <>
-                                <p className="mt-5 px-3 pb-1 text-sm font-semibold text-slate-500">Hosting</p>
-                                {hosting.map((item) => link(item.href, item.label))}
-                            </>
-                        )}
+                        <ul className="space-y-0.5">
+                            {items.map((item) => (
+                                <li key={item.href}>
+                                    <Link
+                                        href={item.href}
+                                        aria-current={isActiveAccountPath(pathname, item.href) ? 'page' : undefined}
+                                        className="group flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[0.95rem] font-medium text-slate-700 transition hover:bg-band hover:text-ink aria-[current=page]:bg-band aria-[current=page]:font-bold aria-[current=page]:text-primary"
+                                    >
+                                        <AccountNavIcon icon={item.icon} className="h-5 w-5 shrink-0 text-slate-500 group-aria-[current=page]:text-primary" />
+                                        {item.label}
+                                        {badge(item.href)}
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
                     </nav>
                 </aside>
 

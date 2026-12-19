@@ -17,12 +17,13 @@ import "./originMenu.css";
 
 interface UserMenuProps {
     currentUser?: SafeUser | null;
+    pendingCount?: number;
 }
 
 const itemClass = "oam__item min-h-[44px] px-3 py-2.5 text-[0.95rem] font-medium text-ink";
 
 // Account menu that springs open from its button (ui-patterns C04).
-const UserMenu: React.FC<UserMenuProps> = ({ currentUser }) => {
+const UserMenu: React.FC<UserMenuProps> = ({ currentUser, pendingCount = 0 }) => {
     const router = useRouter();
     const pathname = usePathname();
     const registerModal = useRegisterModal();
@@ -45,8 +46,6 @@ const UserMenu: React.FC<UserMenuProps> = ({ currentUser }) => {
 
     const go = useCallback((path: string) => router.push(path), [router]);
     const nav = accountNavFor(currentUser);
-    const stays = nav.filter((item) => item.group === 'stays');
-    const hosting = nav.filter((item) => item.group === 'hosting');
 
     return (
         <>
@@ -88,12 +87,17 @@ const UserMenu: React.FC<UserMenuProps> = ({ currentUser }) => {
                 <ul>
                     {signedIn ? (
                         <>
-                            {stays.map((item) => (
-                                <li key={item.href}><button type="button" className={itemClass} onClick={() => go(item.href)}>{item.label}</button></li>
-                            ))}
-                            {hosting.length > 0 && <li role="separator" className="my-1 h-px bg-line" />}
-                            {hosting.map((item) => (
-                                <li key={item.href}><button type="button" className={itemClass} onClick={() => go(item.href)}>{item.label}</button></li>
+                            {nav.map((item) => (
+                                <li key={item.href}>
+                                    <button type="button" className={`${itemClass} !flex items-center justify-between gap-3`} onClick={() => go(item.href)}>
+                                        {item.label}
+                                        {item.href === '/bookings' && pendingCount > 0 && (
+                                            <span className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-gold px-1.5 text-xs font-bold text-ink" aria-label={`${pendingCount} waiting for you`}>
+                                                {pendingCount}
+                                            </span>
+                                        )}
+                                    </button>
+                                </li>
                             ))}
                             {currentUser?.isAdmin && (
                                 <li><button type="button" className={`${itemClass} text-primary`} onClick={rentModal.onOpen}>Add a property</button></li>

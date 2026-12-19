@@ -4,6 +4,15 @@ const nextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
+  // The host's booking requests and reservations are one Bookings page now,
+  // and saved homes are switched off (app/libs/features.ts)
+  async redirects() {
+    return [
+      { source: "/requests", destination: "/bookings", permanent: false },
+      { source: "/reservations", destination: "/bookings", permanent: false },
+      { source: "/favourites", destination: "/", permanent: false },
+    ];
+  },
   images: {
     remotePatterns: [
       {
