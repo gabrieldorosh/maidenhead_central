@@ -12,7 +12,7 @@ import type { SafeBookingRequest } from '../actions/getBookingRequests';
 import type { SafeReservation } from '../types';
 import Container from '../components/Container';
 import PageHeader from '../components/account/PageHeader';
-import BookingPaymentPanel from '../components/account/BookingPaymentPanel';
+import BookingPaymentPanel, { DetailRow } from '../components/account/BookingPaymentPanel';
 import Modal from '../components/modals/Modal';
 import { formatPounds } from '../libs/money';
 import { guestCancellationRefund } from '../libs/cancellation';
@@ -417,41 +417,38 @@ const BookingRow: React.FC<BookingRowProps> = ({ booking, today, isPast, expande
     );
 };
 
-// Everything about a website booking: guest, price, messages, payment and door code
+// Everything about a website booking as one list: guest, price, payment and door code
 const RequestDetails: React.FC<{ request: SafeBookingRequest; isPast: boolean; onCancel?: (r: SafeBookingRequest) => void }> = ({ request, isPast, onCancel }) => {
-    const rows: [string, React.ReactNode][] = [
-        ['Dates', dateRange(request.startDate, request.endDate)],
-        ['Guests', request.guestCount],
-        ...(request.extras?.length ? [['Extras', request.extras.map((extra) => extra.name).join(', ')] as [string, React.ReactNode]] : []),
-        ['Total', formatPounds(request.totalPrice)],
-        ['Email', <a key="e" href={`mailto:${request.guestEmail}`} className="text-primary underline underline-offset-2">{request.guestEmail}</a>],
-        ['Phone', <a key="p" href={`tel:${request.guestPhone.replace(/[^\d+]/g, '')}`} className="text-primary underline underline-offset-2">{request.guestPhone}</a>],
-        ['Requested', format(new Date(request.createdAt), 'd MMM yyyy')],
+    const details: DetailRow[] = [
+        { label: 'Dates', value: dateRange(request.startDate, request.endDate) },
+        { label: 'Guests', value: request.guestCount },
+        ...(request.extras?.length ? [{ label: 'Extras', value: request.extras.map((extra) => extra.name).join(', ') }] : []),
+        { label: 'Total', value: formatPounds(request.totalPrice) },
+        { label: 'Email', value: <a href={`mailto:${request.guestEmail}`} className="text-primary underline underline-offset-2">{request.guestEmail}</a> },
+        { label: 'Phone', value: <a href={`tel:${request.guestPhone.replace(/[^\d+]/g, '')}`} className="text-primary underline underline-offset-2">{request.guestPhone}</a> },
+        { label: 'Requested', value: format(new Date(request.createdAt), 'd MMM yyyy') },
+        ...(request.hostMessage ? [{ label: 'Your reply', value: <span className="whitespace-pre-line font-normal">{request.hostMessage}</span> }] : []),
     ];
     return (
-        <div>
-            <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-                {rows.map(([label, value]) => (
-                    <div key={label} className="flex justify-between gap-4 border-b border-line pb-2 sm:block sm:border-0 sm:pb-0">
-                        <dt className="text-slate-600">{label}</dt>
-                        <dd className="break-words text-right font-semibold text-ink sm:text-left">{value}</dd>
-                    </div>
-                ))}
-            </dl>
+        <div className="max-w-2xl">
             {request.message && (
-                <div className="mt-4">
-                    <p className="mb-1 text-sm font-semibold text-ink">Their message</p>
-                    <p className="whitespace-pre-line rounded-xl bg-band p-3 text-sm text-slate-700">{request.message}</p>
-                </div>
+                <p className="mb-3 whitespace-pre-line rounded-xl bg-band p-3 text-sm text-slate-700">{request.message}</p>
             )}
-            {request.hostMessage && (
-                <p className="mt-3 whitespace-pre-line text-sm text-slate-600">Your reply: {request.hostMessage}</p>
-            )}
-            {request.status === 'ACCEPTED' && <BookingPaymentPanel request={request} />}
-            {request.status === 'ACCEPTED' && !isPast && onCancel && (
-                <div className="mt-4 flex justify-end">
-                    <button type="button" onClick={() => onCancel(request)} className={buttonDanger}>Cancel booking</button>
-                </div>
+            {request.status === 'ACCEPTED' ? (
+                <BookingPaymentPanel
+                    request={request}
+                    details={details}
+                    onCancel={!isPast && onCancel ? () => onCancel(request) : undefined}
+                />
+            ) : (
+                <dl className="divide-y divide-line text-sm">
+                    {details.map((row) => (
+                        <div key={row.label} className="flex justify-between gap-4 py-2.5">
+                            <dt className="shrink-0 text-slate-600">{row.label}</dt>
+                            <dd className="min-w-0 break-words text-right font-semibold text-ink">{row.value}</dd>
+                        </div>
+                    ))}
+                </dl>
             )}
         </div>
     );
