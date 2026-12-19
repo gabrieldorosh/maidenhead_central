@@ -71,7 +71,7 @@ const IcalExportManager: React.FC<IcalExportManagerProps> = ({
     };
 
     return (
-        <div className="space-y-4 rounded-2xl border border-line p-5">
+        <div className="space-y-4">
             <div>
                 <h3 className="mb-1 text-lg font-bold text-ink">Send website bookings to Airbnb</h3>
                 <p className="text-sm text-slate-600">
