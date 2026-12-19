@@ -22,7 +22,7 @@ test.describe('host management journey', () => {
         // Guest gets bank details and a reference
         const accepted = await emailTo(GUEST_EMAIL, 'accepted');
         expect(accepted.html).toContain('How to pay');
-        expect(accepted.html).toMatch(/MC-1AA-\d{4}-[2-9A-HJKMNP-Z]{2}/); // MC, postcode end, check-in MMDD, code
+        expect(accepted.html).toMatch(/MC1AA\d{4}[2-9A-HJKMNP-Z]{2}/); // MC, postcode end, check-in MMDD, code
         expect(accepted.html).toContain('00-00-00');
 
         await page.getByRole('tab', { name: /Accepted/ }).click();

@@ -27,12 +27,15 @@ export function referencePropertyCode(address: string | null | undefined, title:
 }
 
 // Booking reference agreed with the client: MC, the property's postcode end,
-// the check-in date (MMDD) and a short code, e.g. "MC-5DY-0315-K7". Fits UK
-// bank reference fields (18 characters). checkIn is a stay date (UTC midnight).
+// the check-in date (MMDD) and a short code, e.g. "MC5DY0315K7". Letters and
+// digits only, no dashes, as some banking apps reject or strip punctuation in
+// the reference field; at most 11 characters, well under the 18 UK banks allow.
+// Older references with dashes ("MC-5DY-0315-K7") stay as they were, since
+// guests have already been sent them. checkIn is a stay date (UTC midnight).
 export function generatePaymentReference(propertyCode: string, checkIn: Date): string {
     const mm = String(checkIn.getUTCMonth() + 1).padStart(2, '0');
     const dd = String(checkIn.getUTCDate()).padStart(2, '0');
-    return `MC-${propertyCode}-${mm}${dd}-${randomCode(2)}`;
+    return `MC${propertyCode}${mm}${dd}${randomCode(2)}`;
 }
 
 export interface BankDetails {

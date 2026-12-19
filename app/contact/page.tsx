@@ -41,7 +41,7 @@ const ContactPage = async ({ searchParams }: { searchParams: Promise<{ home?: st
             <InfoSection title="Already booked?">
                 <p>
                     You can also reply to any email we&apos;ve sent about your booking. Replies go straight to us. Have your booking
-                    reference (it starts MC-) to hand. For arrival day, see <Link href="/check-in" className={link}>check-in help</Link>.
+                    reference (it starts MC) to hand. For arrival day, see <Link href="/check-in" className={link}>check-in help</Link>.
                 </p>
             </InfoSection>
         </InfoPage>

@@ -16,13 +16,21 @@ describe('generatePaymentReference', () => {
     it('is MC, postcode end, check-in MMDD and a short code', () => {
         for (let i = 0; i < 200; i++) {
             const reference = generatePaymentReference('5DY', checkIn);
-            expect(reference).toMatch(/^MC-5DY-0315-[2-9A-HJKMNP-Z]{2}$/);
+            expect(reference).toMatch(/^MC5DY0315[2-9A-HJKMNP-Z]{2}$/);
             expect(reference.length).toBeLessThanOrEqual(18); // UK bank reference limit
         }
     });
 
     it('pads single-digit months and days', () => {
-        expect(generatePaymentReference('5DY', new Date('2027-01-05T00:00:00Z'))).toMatch(/^MC-5DY-0105-/);
+        expect(generatePaymentReference('5DY', new Date('2027-01-05T00:00:00Z'))).toMatch(/^MC5DY0105/);
+    });
+});
+
+describe('bank-safe references', () => {
+    it('uses only letters and digits, even with the name fallback code', () => {
+        const reference = generatePaymentReference(referencePropertyCode(null, 'Stonefield Park'), new Date('2027-12-31T00:00:00Z'));
+        expect(reference).toMatch(/^MCSTO1231[2-9A-HJKMNP-Z]{2}$/);
+        expect(reference.length).toBeLessThanOrEqual(18);
     });
 });
 
