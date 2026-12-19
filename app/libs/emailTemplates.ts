@@ -80,7 +80,7 @@ export function createBookingRequestEmail({
                                 <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
                                     <tr>
                                         <td>
-                                            <h1 style="margin: 0 0 8px 0; font-size: 30px; font-weight: 800; color: #0d1b3a; letter-spacing: -0.02em; line-height: 1.2;">New booking request</h1>
+                                            <h1 style="margin: 0 0 8px 0; font-size: 30px; font-weight: 800; color: #0d1b3a; line-height: 1.2;">New booking request</h1>
                                             <p style="margin: 0; font-size: 18px; color: #5b6475; font-weight: 400; line-height: 1.5;">You have a new inquiry for <strong style="font-weight: 600; color: #0d1b3a;">${escapeHtml(listing.title)}</strong></p>
                                         </td>
                                     </tr>
@@ -92,7 +92,7 @@ export function createBookingRequestEmail({
                         <!-- Trip Details Section -->
                         <tr>
                             <td style="padding: 40px; border-bottom: 1px solid #e3e8f1;">
-                                <h2 style="margin: 0 0 24px 0; font-size: 22px; font-weight: 600; color: #0d1b3a; letter-spacing: -0.01em;">Trip details</h2>
+                                <h2 style="margin: 0 0 24px 0; font-size: 22px; font-weight: 600; color: #0d1b3a;">Trip details</h2>
                                 
                                 <!-- Info Rows -->
                                 <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
@@ -152,11 +152,11 @@ export function createBookingRequestEmail({
                                                     <td style="text-align: center;">
                                                         ${booking.meetsMinStay ? `
                                                         <div style="font-size: 12px; color: #ffffff; margin-bottom: 2px; font-weight: 500; opacity: 0.9;">Total payout</div>
-                                                        <div style="font-size: 28px; font-weight: 700; color: #ffffff; letter-spacing: -0.01em;">${formatPounds(booking.totalPrice)}</div>
+                                                        <div style="font-size: 28px; font-weight: 700; color: #ffffff;">${formatPounds(booking.totalPrice)}</div>
                                                         ${booking.discountAmount && booking.discountAmount > 0 ? `<div style="font-size: 12px; color: #ffffff; margin-top: 4px; opacity: 0.9;">After ${booking.offersAmount && booking.offersAmount > 0 ? `${formatPounds(booking.offersAmount)} of your offers and ` : ''}the ${formatPounds(booking.discountAmount)} direct booking discount</div>` : ''}
                                                         ` : `
                                                         <div style="font-size: 12px; color: #ffffff; margin-bottom: 2px; font-weight: 500; opacity: 0.9;">Pricing</div>
-                                                        <div style="font-size: 20px; font-weight: 700; color: #ffffff; letter-spacing: -0.01em;">Special rates apply</div>
+                                                        <div style="font-size: 20px; font-weight: 700; color: #ffffff;">Special rates apply</div>
                                                         <div style="font-size: 12px; color: #ffffff; margin-top: 4px; opacity: 0.9;">Guest does not meet minimum stay requirements</div>
                                                         `}
                                                     </td>
@@ -177,7 +177,7 @@ export function createBookingRequestEmail({
                         <!-- Guest Section -->
                         <tr>
                             <td style="padding: 40px; border-bottom: 1px solid #e3e8f1;">
-                                <h2 style="margin: 0 0 24px 0; font-size: 22px; font-weight: 600; color: #0d1b3a; letter-spacing: -0.01em;">Guest Information</h2>
+                                <h2 style="margin: 0 0 24px 0; font-size: 22px; font-weight: 600; color: #0d1b3a;">Guest Information</h2>
                                 
                                 <!-- Guest Card -->
                                 <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background: #f3f7fd; border-radius: 16px; border: 1px solid #e3e8f1;">
@@ -235,7 +235,7 @@ export function createBookingRequestEmail({
                         <!-- Message Section -->
                         <tr>
                             <td style="padding: 40px; border-bottom: 1px solid #e3e8f1;">
-                                <h2 style="margin: 0 0 24px 0; font-size: 22px; font-weight: 600; color: #0d1b3a; letter-spacing: -0.01em;">Message from guest</h2>
+                                <h2 style="margin: 0 0 24px 0; font-size: 22px; font-weight: 600; color: #0d1b3a;">Message from guest</h2>
                                 
                                 <!-- Message Container -->
                                 <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background: #f3f7fd; border-radius: 12px; border: 1px solid #e3e8f1;">
@@ -253,7 +253,7 @@ export function createBookingRequestEmail({
                         <!-- Property Section -->
                         <tr>
                             <td style="padding: 40px;">
-                                <h2 style="margin: 0 0 24px 0; font-size: 22px; font-weight: 600; color: #0d1b3a; letter-spacing: -0.01em;">Your listing</h2>
+                                <h2 style="margin: 0 0 24px 0; font-size: 22px; font-weight: 600; color: #0d1b3a;">Your listing</h2>
                                 
                                 <!-- Property Info -->
                                 <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
@@ -507,7 +507,7 @@ export function createBookingDecisionEmail({
             </tr>
             <tr>
                 <td style="padding: 0 40px 24px;">
-                    <h1 style="margin: 0 0 12px 0; font-size: 26px; font-weight: 800; line-height: 1.25; color: #0d1b3a; letter-spacing: -0.02em;">${copy.title}</h1>
+                    <h1 style="margin: 0 0 12px 0; font-size: 26px; font-weight: 800; line-height: 1.25; color: #0d1b3a;">${copy.title}</h1>
                     <p style="margin: 0 0 8px 0; font-size: 16px;">Hi ${escapeHtml(guestName)},</p>
                     <p style="margin: 0; font-size: 16px; color: #2b3550;">${copy.body}</p>
                 </td>
@@ -644,7 +644,7 @@ export function createCheckInEmail({
             </tr>
             <tr>
                 <td style="padding: 0 40px 24px;">
-                    <h1 style="margin: 0 0 12px 0; font-size: 26px; font-weight: 800; line-height: 1.25; color: #0d1b3a; letter-spacing: -0.02em;">Your check-in details</h1>
+                    <h1 style="margin: 0 0 12px 0; font-size: 26px; font-weight: 800; line-height: 1.25; color: #0d1b3a;">Your check-in details</h1>
                     <p style="margin: 0; font-size: 16px;">Hi ${escapeHtml(guestName)}, here is everything you need for your stay at ${escapeHtml(listingTitle)}.</p>
                 </td>
             </tr>
@@ -752,7 +752,7 @@ export function createVerifyEmailEmail({ name, verifyUrl, expiresInHours }: Veri
             </tr>
             <tr>
                 <td style="padding: 0 40px 24px;">
-                    <h1 style="margin: 0 0 12px 0; font-size: 26px; font-weight: 800; line-height: 1.25; color: #0d1b3a; letter-spacing: -0.02em;">Confirm your email</h1>
+                    <h1 style="margin: 0 0 12px 0; font-size: 26px; font-weight: 800; line-height: 1.25; color: #0d1b3a;">Confirm your email</h1>
                     <p style="margin: 0; font-size: 16px;">Hi${name ? ` ${escapeHtml(name)}` : ''}, please confirm this is your email address to finish setting up your Maidenhead Central account.</p>
                 </td>
             </tr>
@@ -805,7 +805,7 @@ export function createPasswordResetEmail({ name, resetUrl, expiresInMinutes, has
             </tr>
             <tr>
                 <td style="padding: 0 40px 24px;">
-                    <h1 style="margin: 0 0 12px 0; font-size: 26px; font-weight: 800; line-height: 1.25; color: #0d1b3a; letter-spacing: -0.02em;">${title}</h1>
+                    <h1 style="margin: 0 0 12px 0; font-size: 26px; font-weight: 800; line-height: 1.25; color: #0d1b3a;">${title}</h1>
                     <p style="margin: 0; font-size: 16px;">Hi${name ? ` ${escapeHtml(name)}` : ''}, ${intro}</p>
                 </td>
             </tr>
@@ -889,7 +889,7 @@ export function createPaymentReceiptEmail({
             </tr>
             <tr>
                 <td style="padding: 0 40px 24px;">
-                    <h1 style="margin: 0 0 12px 0; font-size: 26px; font-weight: 800; line-height: 1.25; color: #0d1b3a; letter-spacing: -0.02em;">Payment received: your booking is confirmed</h1>
+                    <h1 style="margin: 0 0 12px 0; font-size: 26px; font-weight: 800; line-height: 1.25; color: #0d1b3a;">Payment received: your booking is confirmed</h1>
                     <p style="margin: 0 0 8px 0; font-size: 16px;">Hi ${escapeHtml(guestName)},</p>
                     <p style="margin: 0; font-size: 16px; color: #2b3550;">Thank you, we have received your payment. Keep this email as your receipt. Below are the address and times for your stay. Thirty minutes before check-in we will email your door code and the Wi-Fi details.</p>
                 </td>
@@ -957,7 +957,7 @@ function guestEmailShell(title: string, heading: string, intro: string, body: st
             </tr>
             <tr>
                 <td style="padding: 0 40px 24px;">
-                    <h1 style="margin: 0 0 12px 0; font-size: 26px; font-weight: 800; line-height: 1.25; color: #0d1b3a; letter-spacing: -0.02em;">${escapeHtml(heading)}</h1>
+                    <h1 style="margin: 0 0 12px 0; font-size: 26px; font-weight: 800; line-height: 1.25; color: #0d1b3a;">${escapeHtml(heading)}</h1>
                     <p style="margin: 0; font-size: 16px; color: #2b3550;">${intro}</p>
                 </td>
             </tr>

@@ -197,7 +197,7 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
                 body={
                     <div className="flex flex-col gap-5">
                         <div>
-                            <h3 className="text-2xl font-extrabold tracking-tight text-ink">Thanks, your request is with the host</h3>
+                            <h3 className="text-2xl font-extrabold text-ink">Thanks, your request is with the host</h3>
                             <p className="mt-2 text-neutral-600">
                                 We&apos;ve emailed a copy to <span className="font-semibold text-ink">{sentTo}</span>. The host will reply by email.
                                 Your stay isn&apos;t booked until they accept, and you won&apos;t pay anything until then.

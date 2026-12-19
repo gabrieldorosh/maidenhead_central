@@ -7,7 +7,7 @@ export const metadata = { title: 'FAQs | Maidenhead Central' };
 const FaqPage = () => (
     <InfoPage title="FAQs" intro="Quick answers about booking direct with us.">
         <section id="how-booking-works" className="mt-8 scroll-mt-24">
-            <h2 className="mb-3 text-xl font-extrabold tracking-tight text-ink">How booking works</h2>
+            <h2 className="mb-3 text-xl font-extrabold text-ink">How booking works</h2>
             <ol className="flex flex-col gap-3 text-neutral-700">
                 {[
                     ['Send a request', "Choose your dates on a home's page and tell us who's coming. You don't pay anything yet."],
