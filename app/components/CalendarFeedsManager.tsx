@@ -149,7 +149,7 @@ const CalendarFeedsManager: React.FC<{ listingId: string }> = ({ listingId }) =>
             )}
 
             {adding ? (
-                <form onSubmit={add} className="space-y-3 rounded-xl border border-line bg-white p-3">
+                <form onSubmit={add} className="space-y-3">
                     <label className="block text-sm">
                         <span className="mb-1 block font-semibold text-ink">Name</span>
                         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Booking.com" maxLength={40} required className={inputClass} />

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 
 import { BiSearch } from 'react-icons/bi';
+import { LuCalendarDays, LuKeyRound, LuLandmark, LuMail } from 'react-icons/lu';
 
 import Container from '../Container';
 import ListingCard from '../listings/ListingCard';
@@ -18,10 +19,10 @@ interface HomeShowcaseProps {
 }
 
 const BOOKING_STEPS = [
-    { title: 'Send a request', text: "Pick your dates and tell us who's coming. You don't pay anything yet." },
-    { title: 'We reply by email', text: 'If we accept, you get our bank details and a booking reference.' },
-    { title: 'Pay by bank transfer', text: 'Your booking is confirmed as soon as the payment reaches us.' },
-    { title: 'Arrive', text: 'Your door code and check-in details arrive by email 30 minutes before check-in.' },
+    { icon: LuCalendarDays, title: 'Send a request', text: "Pick your dates and tell us who's coming. You don't pay anything yet." },
+    { icon: LuMail, title: 'We reply by email', text: 'If we accept, you get our bank details and a booking reference.' },
+    { icon: LuLandmark, title: 'Pay by bank transfer', text: 'Your booking is confirmed as soon as the payment reaches us.' },
+    { icon: LuKeyRound, title: 'Arrive', text: 'Your door code and check-in details arrive by email 30 minutes before check-in.' },
 ];
 
 const HomeShowcase: React.FC<HomeShowcaseProps> = ({
@@ -43,7 +44,7 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
                                 Stay in the heart of Maidenhead
                             </h1>
                             <p className="home-fade-up mt-4 max-w-[46ch] text-lg leading-relaxed text-slate-600">
-                                Family-run homes near the station and the Thames. Book direct with us, pay by bank transfer, and get your door code by email just before you arrive.
+                                Family-run homes near the station and the Thames.
                             </p>
                             <button
                                 type="button"
@@ -68,7 +69,7 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
                                     <path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z" fill="currentColor" />
                                 </svg>
                                 <span>
-                                    <span className="bg-[linear-gradient(transparent_60%,rgba(242,179,61,0.45)_60%)] px-0.5">{DIRECT_BOOKING_DISCOUNT_PERCENT}% off every stay</span>{' '}
+                                    <span className="font-extrabold text-primary">{DIRECT_BOOKING_DISCOUNT_PERCENT}% off every stay</span>{' '}
                                     when you book direct with us
                                 </span>
                             </p>
@@ -82,8 +83,7 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
             <section className="bg-band py-12 md:py-16" aria-labelledby="our-homes">
                 <Container>
                     <h2 id="our-homes" className="section-title text-3xl md:text-4xl">Our homes</h2>
-                    <p className="mt-1 text-slate-600">Each one managed by us and cleaned to the same standard.</p>
-                    <div className="mt-7 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+                    <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
                         {coreListings.map((listing) => (
                             <ListingCard key={listing.id} data={listing} currentUser={currentUser} />
                         ))}
@@ -103,7 +103,7 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
                 </Container>
             </section>
 
-            {/* How booking works: a numbered timeline rather than cards */}
+            {/* How booking works: four steps with icons */}
             <section id="how-booking-works" className="scroll-mt-24 py-12 md:py-16" aria-labelledby="how-heading">
                 <Container>
                     <div className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,2fr)] lg:gap-14">
@@ -114,19 +114,13 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
                                 <Link href="/faq" className="font-semibold text-primary underline-offset-4 hover:underline">Read the FAQs</Link>
                             </p>
                         </div>
-                        <ol className="relative grid gap-7 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
-                            {BOOKING_STEPS.map((step, i) => (
-                                <li key={step.title} className="relative flex gap-4 lg:flex-col lg:gap-3">
-                                    {/* Line to the next step on wide screens */}
-                                    {i < BOOKING_STEPS.length - 1 && (
-                                        <span aria-hidden="true" className="absolute -right-3 left-14 top-5 hidden h-px bg-line lg:block" />
-                                    )}
-                                    <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary text-base font-extrabold text-white ">
-                                        {i + 1}
-                                    </span>
+                        <ol className="grid gap-7 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+                            {BOOKING_STEPS.map(({ icon: Icon, title, text }) => (
+                                <li key={title} className="flex gap-4 lg:flex-col lg:gap-3">
+                                    <Icon aria-hidden="true" className="h-7 w-7 shrink-0 text-primary" strokeWidth={1.8} />
                                     <div>
-                                        <h3 className="font-bold text-ink">{step.title}</h3>
-                                        <p className="mt-1 text-sm leading-relaxed text-slate-600">{step.text}</p>
+                                        <h3 className="font-bold text-ink">{title}</h3>
+                                        <p className="mt-1 text-sm leading-relaxed text-slate-600">{text}</p>
                                     </div>
                                 </li>
                             ))}

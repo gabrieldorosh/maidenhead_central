@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { LuCalendarDays, LuKeyRound, LuLandmark, LuMail } from 'react-icons/lu';
 
 import InfoPage, { InfoSection } from '../components/InfoPage';
 
@@ -7,16 +8,16 @@ export const metadata = { title: 'FAQs | Maidenhead Central' };
 const FaqPage = () => (
     <InfoPage title="FAQs" intro="Quick answers about booking direct with us.">
         <section id="how-booking-works" className="mt-8 scroll-mt-24">
-            <h2 className="mb-3 text-xl font-extrabold tracking-tight text-ink">How booking works</h2>
+            <h2 className="mb-3 text-xl font-extrabold text-ink">How booking works</h2>
             <ol className="flex flex-col gap-3 text-neutral-700">
-                {[
-                    ['Send a request', "Choose your dates on a home's page and tell us who's coming. You don't pay anything yet."],
-                    ['We reply by email', 'If we accept, we send our bank details and a booking reference. Your dates are held once we accept.'],
-                    ['Pay by bank transfer', 'Use the reference so we can match your payment. Your booking is confirmed when it arrives.'],
-                    ['Arrive', 'Once you pay we email the address and directions. 30 minutes before check-in we email your door code.'],
-                ].map(([title, text], i) => (
+                {([
+                    [LuCalendarDays, 'Send a request', "Choose your dates on a home's page and tell us who's coming. You don't pay anything yet."],
+                    [LuMail, 'We reply by email', 'If we accept, we send our bank details and a booking reference. Your dates are held once we accept.'],
+                    [LuLandmark, 'Pay by bank transfer', 'Use the reference so we can match your payment. Your booking is confirmed when it arrives.'],
+                    [LuKeyRound, 'Arrive', 'Once you pay we email the address and directions. 30 minutes before check-in we email your door code.'],
+                ] as const).map(([Icon, title, text]) => (
                     <li key={title} className="flex gap-4">
-                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-band font-bold text-primary">{i + 1}</span>
+                        <Icon aria-hidden="true" className="mt-0.5 h-6 w-6 shrink-0 text-primary" strokeWidth={1.8} />
                         <div>
                             <p className="font-bold text-ink">{title}</p>
                             <p className="leading-relaxed">{text}</p>

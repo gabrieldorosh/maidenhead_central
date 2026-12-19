@@ -41,10 +41,10 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
                 icsUrl: icsUrl.trim() || null
             });
             
-            toast.success('ICS URL updated successfully');
+            toast.success('Calendar link saved');
             onUpdate?.(icsUrl.trim() || null);
         } catch (error: unknown) {
-            toast.error(getApiErrorMessage(error, 'Failed to update ICS URL'));
+            toast.error(getApiErrorMessage(error, 'Couldn\'t save the calendar link'));
         } finally {
             setIsLoading(false);
         }
@@ -57,7 +57,7 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
 
     const handleSync = async (forceResync = false) => {
         if (!icsUrl.trim()) {
-            toast.error('Please set an ICS URL first');
+            toast.error('Save a calendar link first');
             return;
         }
 
@@ -75,12 +75,12 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
             
             const result = response.data.result;
             if (forceResync) {
-                toast.success(`Force resync completed: ${result.deleted} cleared, ${result.created} imported`);
+                toast.success(`Re-imported: ${result.deleted} cleared, ${result.created} imported`);
             } else {
                 toast.success(`Calendar synced: ${result.created} new, ${result.updated} changed, ${result.deleted} removed`);
             }
         } catch (error: unknown) {
-            toast.error(getApiErrorMessage(error, 'Failed to sync calendar'));
+            toast.error(getApiErrorMessage(error, 'Couldn\'t sync the calendar'));
         } finally {
             // Show the new sync status on the page
             router.refresh();
@@ -109,13 +109,13 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
             <div>
                 <h3 className="mb-1 text-lg font-bold text-ink">Import Airbnb bookings</h3>
                 <p className="text-sm text-slate-600 mb-4">
-                    Connect your external calendar (Airbnb, Booking.com, etc.) to automatically sync reservations.
+                    Paste your Airbnb calendar link.
                 </p>
             </div>
 
             <div>
                 <label htmlFor="icsUrl" className="mb-2 block text-sm font-medium text-slate-700">
-                    ICS Calendar URL
+                    Calendar link
                 </label>
                 <input
                     id="icsUrl"
@@ -147,19 +147,19 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
 
             <div className="flex gap-3">
                 <Button
-                    label="Save URL"
+                    label="Save"
                     onClick={handleSave}
                     disabled={isLoading || !isValidUrl}
                 />
                 <Button
-                    label={isSyncing ? "Syncing..." : "Sync Now"}
+                    label={isSyncing ? "Syncing..." : "Sync now"}
                     onClick={() => handleSync(false)}
                     disabled={isSyncing || isForceResyncing || !icsUrl.trim() || !isValidUrl}
                     outline
                 />
                 {showAdvancedOptions && (
                     <Button
-                        label={isForceResyncing ? "Force Resyncing..." : "Force Resync"}
+                        label={isForceResyncing ? "Re-importing..." : "Re-import all"}
                         onClick={() => setShowForceResyncConfirm(true)}
                         disabled={isSyncing || isForceResyncing || !icsUrl.trim() || !isValidUrl}
                         outline
@@ -170,9 +170,8 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
             {/* Advanced Options Toggle */}
             <div className="flex items-center justify-between">
                 <div className="flex-1 space-y-1 text-xs text-slate-500">
-                    <p><span className="font-medium">Sync Now:</span> Updates calendar reservations incrementally</p>
                     {showAdvancedOptions && (
-                        <p><span className="font-medium text-rose-600">Force Resync:</span> Deletes all calendar reservations and reimports from scratch (use for troubleshooting)</p>
+                        <p><span className="font-medium text-rose-600">Re-import all:</span> deletes every synced booking and imports them again. Only use it if something looks wrong.</p>
                     )}
                 </div>
                 <button
@@ -184,14 +183,14 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
                             <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
                             </svg>
-                            Hide Advanced
+                            Fewer options
                         </>
                     ) : (
                         <>
                             <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                             </svg>
-                            Advanced Options
+                            More options
                         </>
                     )}
                 </button>
@@ -208,11 +207,11 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
                         </div>
                         <div className="flex-1">
                             <h4 className="text-sm font-medium text-red-800">
-                                Are you sure you want to force resync?
+                                Re-import every synced booking?
                             </h4>
                             <div className="mt-2 text-sm text-red-700">
-                                <p>This will permanently delete all existing calendar-synced reservations and reimport them from scratch.</p>
-                                <p className="mt-1 font-medium">This action cannot be undone.</p>
+                                <p>This deletes all bookings that came from the calendar and imports them again.</p>
+                                <p className="mt-1 font-medium">You can&apos;t undo this.</p>
                             </div>
                         </div>
                     </div>
@@ -224,7 +223,7 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
                             small
                         />
                         <Button
-                            label="Yes, Force Resync"
+                            label="Yes, re-import"
                             onClick={handleForceResyncConfirm}
                             small
                         />

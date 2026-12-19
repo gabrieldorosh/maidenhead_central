@@ -17,7 +17,7 @@ const ErrorState: React.FC<ErrorStateProps> = ({
     return (
         <EmptyState
             title="Something went wrong"
-            subtitle="Sorry, this page didn't load. Try again in a moment, or go back to the homepage. Nothing you sent has been lost."
+            subtitle="Sorry, this page didn't load. Try again in a moment."
         />
     )
 };
