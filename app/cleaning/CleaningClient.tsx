@@ -84,7 +84,7 @@ const CleaningClient: React.FC<CleaningClientProps> = ({ turnovers: initial, lis
         <Container>
             <PageHeader
                 title="Cleaning schedule"
-                subtitle={`A clean after each guest checks out, and a refresh every 7 days during longer stays, for the next ${daysAhead} days.`}
+                subtitle={`The next ${daysAhead} days of cleans.`}
             />
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
