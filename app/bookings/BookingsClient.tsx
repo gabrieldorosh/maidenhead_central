@@ -53,17 +53,18 @@ const dateRange = (start: string, end: string) => {
     return `${dayFmt(start, sameYear ? 'EEE d MMM' : 'EEE d MMM yyyy')} – ${dayFmt(end, 'EEE d MMM yyyy')}`;
 };
 
-const chip = 'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold';
+// Status as coloured text with a dot, not a filled tag
+const chip = "inline-flex items-center gap-1.5 text-xs font-semibold before:h-1.5 before:w-1.5 before:shrink-0 before:rounded-full before:bg-current before:content-['']";
 const chipStyles = {
-    website: `${chip} bg-band text-primary`,
-    airbnb: `${chip} bg-rose-50 text-rose-800`,
-    manual: `${chip} bg-emerald-50 text-emerald-800`,
-    blocked: `${chip} bg-slate-100 text-slate-700`,
-    todo: `${chip} bg-amber-50 text-amber-900`,
-    ready: `${chip} bg-emerald-50 text-emerald-800`,
-    now: `${chip} bg-primary text-white`,
-    closed: `${chip} bg-slate-100 text-slate-700`,
-    cancelled: `${chip} bg-red-50 text-red-800`,
+    website: `${chip} text-primary`,
+    airbnb: `${chip} text-rose-700`,
+    manual: `${chip} text-emerald-700`,
+    blocked: `${chip} text-slate-500`,
+    todo: `${chip} text-amber-700`,
+    ready: `${chip} text-emerald-700`,
+    now: `${chip} text-primary`,
+    closed: `${chip} text-slate-500`,
+    cancelled: `${chip} text-red-700`,
 };
 
 const buttonPrimary = 'inline-flex min-h-[44px] items-center justify-center rounded-xl bg-primary px-5 text-sm font-bold text-white transition hover:bg-primary-deep disabled:opacity-60';
@@ -148,18 +149,15 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations 
 
     return (
         <Container>
-            <PageHeader
-                title="Bookings"
-                subtitle="Requests to answer, then every stay across your homes: website, Airbnb and bookings taken directly."
-            />
+            <PageHeader title="Bookings" />
 
             {groups.waiting.length > 0 && (
                 <section aria-labelledby="waiting-title" className="mb-10">
                     <h2 id="waiting-title" className="mb-3 flex items-center gap-2 text-lg font-bold text-ink">
                         Waiting for you
-                        <span className="inline-flex h-6 min-w-[1.5rem] items-center justify-center rounded-full bg-gold px-2 text-sm font-bold text-ink">{groups.waiting.length}</span>
+                        <span className="font-semibold text-slate-500">{groups.waiting.length}</span>
                     </h2>
-                    <ul className="space-y-3">
+                    <ul className="divide-y divide-line border-y border-line">
                         {groups.waiting.map((request) => (
                             <RequestCard key={request.id} request={request} onAction={openAction} />
                         ))}
@@ -167,7 +165,7 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations 
                 </section>
             )}
 
-            <div role="tablist" aria-label="Show" className="mb-5 grid grid-cols-3 gap-1 rounded-xl bg-band p-1 sm:inline-flex">
+            <div role="tablist" aria-label="Show" className="mb-5 flex gap-5 overflow-x-auto border-b border-line sm:gap-7">
                 {views.map((tab) => (
                     <button
                         key={tab.value}
@@ -175,7 +173,7 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations 
                         role="tab"
                         aria-selected={view === tab.value}
                         onClick={() => setView(tab.value)}
-                        className={`min-h-[40px] rounded-lg px-2 text-sm sm:px-4 font-semibold transition ${view === tab.value ? 'bg-white text-primary shadow-sm' : 'text-slate-600 hover:text-ink'}`}
+                        className={`-mb-px min-h-[44px] shrink-0 border-b-2 text-sm font-semibold transition ${view === tab.value ? 'border-primary text-primary' : 'border-transparent text-slate-600 hover:text-ink'}`}
                     >
                         {tab.short ? <><span className="sm:hidden">{tab.short}</span><span className="hidden sm:inline">{tab.label}</span></> : tab.label}
                         {' '}<span className="font-medium text-slate-500">{tab.count}</span>
@@ -185,7 +183,7 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations 
 
             {list ? (
                 list.length === 0 ? (
-                    <p className="rounded-2xl border border-dashed border-line px-5 py-10 text-center text-slate-600">
+                    <p className="py-10 text-center text-slate-600">
                         {view === 'upcoming'
                             ? 'Nothing booked yet. Accepted requests, Airbnb stays and bookings you add by hand will appear here.'
                             : 'No past stays yet.'}
@@ -208,9 +206,9 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations 
                     />
                 )
             ) : groups.closed.length === 0 ? (
-                <p className="rounded-2xl border border-dashed border-line px-5 py-10 text-center text-slate-600">No declined or cancelled requests.</p>
+                <p className="py-10 text-center text-slate-600">No declined or cancelled requests.</p>
             ) : (
-                <ul className="space-y-3">
+                <ul className="divide-y divide-line border-y border-line">
                     {groups.closed.map((request) => (
                         <BookingRow
                             key={request.id}
@@ -279,7 +277,7 @@ const MonthGroups: React.FC<{ bookings: Booking[]; render: (booking: Booking) =>
             {months.map((month) => (
                 <section key={month.key} aria-label={month.label}>
                     <h3 className="mb-3 text-sm font-semibold text-slate-500">{month.label}</h3>
-                    <ul className="space-y-3">{month.items.map(render)}</ul>
+                    <ul className="divide-y divide-line border-y border-line">{month.items.map(render)}</ul>
                 </section>
             ))}
         </div>
@@ -288,7 +286,7 @@ const MonthGroups: React.FC<{ bookings: Booking[]; render: (booking: Booking) =>
 
 // A request waiting for an answer: everything needed to decide, and the buttons
 const RequestCard: React.FC<{ request: SafeBookingRequest; onAction: (r: SafeBookingRequest, a: RequestAction) => void }> = ({ request, onAction }) => (
-    <li className="rounded-2xl border border-line border-l-4 border-l-gold bg-white p-4 sm:p-5">
+    <li className="py-5">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
             <div className="min-w-0">
                 <p className="text-lg font-bold text-ink">{request.guestName}</p>
@@ -353,10 +351,10 @@ const BookingRow: React.FC<BookingRowProps> = ({ booking, today, isPast, expande
     const hasDetails = kind !== 'airbnb';
 
     return (
-        <li className="overflow-hidden rounded-2xl border border-line bg-white" data-testid="booking-row">
+        <li data-testid="booking-row">
             <div className="flex items-stretch">
                 {/* Check-in day, easy to scan down the list */}
-                <div className="flex w-16 shrink-0 flex-col items-center justify-center border-r border-line bg-band py-3 text-center sm:w-20">
+                <div className="flex w-14 shrink-0 flex-col items-center justify-center py-3 text-center sm:w-16">
                     <span className="text-xs font-semibold text-slate-500">{dayFmt(startIso, 'EEE')}</span>
                     <span className="text-2xl font-extrabold leading-none text-ink">{dayFmt(startIso, 'd')}</span>
                     <span className="text-xs font-semibold text-slate-500">{dayFmt(startIso, 'MMM')}</span>
@@ -367,7 +365,7 @@ const BookingRow: React.FC<BookingRowProps> = ({ booking, today, isPast, expande
                     disabled={!hasDetails}
                     aria-expanded={hasDetails ? expanded : undefined}
                     aria-controls={hasDetails ? detailsId : undefined}
-                    className="flex min-w-0 flex-1 items-center gap-3 p-3 text-left transition enabled:hover:bg-band/60 sm:p-4"
+                    className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-4 text-left transition enabled:hover:bg-band/60"
                 >
                     <span className="min-w-0 flex-1">
                         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -392,7 +390,7 @@ const BookingRow: React.FC<BookingRowProps> = ({ booking, today, isPast, expande
             </div>
 
             {hasDetails && expanded && (
-                <div id={detailsId} className="border-t border-line p-4 sm:p-5">
+                <div id={detailsId} className="pb-5 pl-3 pr-3 sm:pl-[4.75rem]">
                     {request ? (
                         <RequestDetails request={request} isPast={!!isPast} onCancel={onCancelRequest} />
                     ) : (
