@@ -41,7 +41,7 @@ const EarningsClient: React.FC<EarningsClientProps> = ({ earnings, homes, select
         <Container>
             <PageHeader
                 title="Earnings"
-                subtitle="Booking revenue, nights and occupancy per month. Money counts in the month guests check in."
+                subtitle="Money counts in the month guests check in."
             />
 
             <div className="mb-6 flex flex-wrap items-center gap-3">
@@ -67,9 +67,9 @@ const EarningsClient: React.FC<EarningsClientProps> = ({ earnings, homes, select
                 </label>
             </div>
 
-            <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mb-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-line">
                 {tiles.map((tile) => (
-                    <div key={tile.label} className="rounded-2xl border border-line bg-white p-4">
+                    <div key={tile.label} className="lg:px-6 lg:first:pl-0">
                         <p className="text-sm text-slate-600">{tile.label}</p>
                         <p className="mt-1 text-2xl font-extrabold text-ink">{tile.value}</p>
                         <p className="mt-1 text-xs text-slate-600">{tile.note}</p>
