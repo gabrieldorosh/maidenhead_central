@@ -2,31 +2,19 @@
 
 import { useEffect } from 'react';
 
-// Stops the page behind a dialog from scrolling. overflow: hidden alone isn't
-// enough on iPhones, so the page is pinned in place and put back on close.
-// The body itself must not get overflow: hidden, or it clips to one screen
-// at its shifted position and the page behind the dialog goes blank.
+// Stops the page behind a popup from scrolling. Only the root element is
+// locked: pinning the body with position: fixed made iPhones show white
+// bands above and below the page while the popup was open.
 export function useScrollLock(locked: boolean) {
     useEffect(() => {
         if (!locked) return;
-        const { body, documentElement } = document;
-        const scrollY = window.scrollY;
-        const previous = {
-            position: body.style.position,
-            top: body.style.top,
-            width: body.style.width,
-            htmlOverflow: documentElement.style.overflow,
-        };
-        body.style.position = 'fixed';
-        body.style.top = `-${scrollY}px`;
-        body.style.width = '100%';
-        documentElement.style.overflow = 'hidden';
+        const html = document.documentElement;
+        const previous = { overflow: html.style.overflow, overscroll: html.style.overscrollBehavior };
+        html.style.overflow = 'hidden';
+        html.style.overscrollBehavior = 'none';
         return () => {
-            body.style.position = previous.position;
-            body.style.top = previous.top;
-            body.style.width = previous.width;
-            documentElement.style.overflow = previous.htmlOverflow;
-            window.scrollTo({ top: scrollY, behavior: 'instant' });
+            html.style.overflow = previous.overflow;
+            html.style.overscrollBehavior = previous.overscroll;
         };
     }, [locked]);
 }
