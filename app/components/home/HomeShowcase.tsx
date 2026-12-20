@@ -41,10 +41,10 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
                     <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
                         <div>
                             <h1 className="section-title home-fade-up max-w-[15ch] text-[2.3rem] leading-[1.04] sm:text-5xl lg:text-[3.6rem]">
-                                Stay in the heart of Maidenhead
+                                Stay in Maidenhead
                             </h1>
                             <p className="home-fade-up mt-4 max-w-[46ch] text-lg leading-relaxed text-slate-600">
-                                Family-run homes near the station and the Thames.
+                                Family-run holiday homes. Book direct with us.
                             </p>
                             <button
                                 type="button"

@@ -7,7 +7,7 @@ export const categories = [
     {
         label: 'Town Centre',
         icon: TbMapPin,
-        description: 'Stay in the heart of it all.'
+        description: 'In or near the town centre.'
     },
     {
         label: 'Pools',
