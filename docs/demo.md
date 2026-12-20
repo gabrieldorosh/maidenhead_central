@@ -20,6 +20,10 @@ database, with `DEMO_MODE=true`.
 - **No Airbnb calendar sync or export.** Syncing shows an error and the iCal
   export returns 404.
 - **Hidden from search engines** (`noindex`).
+- **Optional password.** Set `DEMO_SITE_PASSWORD` and the browser asks for
+  it once before showing any page (any user name works). Scheduled jobs still
+  get through, because they check `CRON_SECRET` themselves. Photos in
+  `public/` aren't covered.
 
 On the live site none of this is active: the banner renders nothing,
 `/demo/emails` is a 404 and `/api/demo/reset` returns 404 (the nightly cron
@@ -115,6 +119,7 @@ It should end with "Your database is now in sync with your Prisma schema".
    | `BANK_ACCOUNT_NAME` | `Demo Account` |
    | `BANK_SORT_CODE` | `00-00-00` |
    | `BANK_ACCOUNT_NUMBER` | `12345678` |
+   | `DEMO_SITE_PASSWORD` | optional: a password visitors must enter to see the demo |
    | `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | optional, same as live, so photo uploads work |
    | `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` | optional, same as live |
 
