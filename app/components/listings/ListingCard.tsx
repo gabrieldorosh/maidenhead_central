@@ -61,7 +61,11 @@ const ListingCard: React.FC<ListingCardProps> = ({
     // The offer in the price gets the badge; otherwise the best offer is only described below
     const appliedOffer = reservation ? null : offers.find((o) => o.id === stay.offerId) ?? null;
     const offer = reservation ? null : appliedOffer ?? featuredOffer(offers);
-    const offerConditions = offer ? discountConditions(offer) : null;
+    // Applied offer: its check-in dates, if any. Not applied: just how much off.
+    // Minimum nights aren't spelled out on cards.
+    const offerConditions = appliedOffer
+        ? discountConditions({ ...appliedOffer, minNights: null })
+        : offer ? discountHeadline(offer) : null;
 
     const reservationDate = useMemo(() => {
         if (!reservation) {
@@ -150,7 +154,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
                         </svg>
                         <p className="text-sm leading-snug text-slate-700">
                             <span className="font-bold text-ink">{offer.label}</span>
-                            {offerConditions && <span className="block">{offerConditions}</span>}
+                            {offerConditions && (appliedOffer ? <span className="block">{offerConditions}</span> : <> · {offerConditions}</>)}
                             {offers.length > 1 && <span className="mt-0.5 block font-semibold text-primary">+{offers.length - 1} more offer{offers.length > 2 ? 's' : ''}</span>}
                         </p>
                     </div>

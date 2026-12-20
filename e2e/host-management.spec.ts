@@ -262,7 +262,7 @@ test.describe('host management journey', () => {
         // The host's offer shows on the card
         await expect(card).toContainText('10% off');
         await expect(card).toContainText('Test offer');
-        await expect(card).toContainText('2+ nights');
+        await expect(card).not.toContainText('2+ nights'); // minimum nights aren't spelled out on cards
     });
 
     test('non-admins cannot manage listings', async ({ page, request }) => {
