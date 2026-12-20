@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { IconType } from 'react-icons';
 import { IoChevronForward, IoClose } from 'react-icons/io5';
 
+import { useScrollLock } from '@/app/hooks/useScrollLock';
+
 interface InfoDialogBoxProps {
     id: string;
     icon: IconType;
@@ -16,6 +18,7 @@ interface InfoDialogBoxProps {
 const InfoDialogBox: React.FC<InfoDialogBoxProps> = ({ id, icon: Icon, title, summary, children }) => {
     const [open, setOpen] = useState(false);
     const dialogRef = useRef<HTMLDialogElement>(null);
+    useScrollLock(open);
 
     useEffect(() => {
         const dialog = dialogRef.current;
@@ -45,7 +48,7 @@ const InfoDialogBox: React.FC<InfoDialogBoxProps> = ({ id, icon: Icon, title, su
                 aria-labelledby={`${id}-title`}
                 onClose={() => setOpen(false)}
                 onClick={(e) => { if (e.target === dialogRef.current) setOpen(false); }}
-                className="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100vw-2rem))] rounded-2xl p-0 shadow-2xl backdrop:bg-ink/50"
+                className="m-auto max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain w-[min(32rem,calc(100vw-2rem))] rounded-2xl p-0 shadow-2xl backdrop:bg-ink/50"
             >
                 <div className="p-6">
                     <div className="flex items-start justify-between gap-4">
