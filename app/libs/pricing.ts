@@ -1,4 +1,4 @@
-import { formatPounds, roundMoney } from './money';
+import { roundMoney } from './money';
 import { AppliedOffer, ListingDiscount, applyOffers } from './discounts';
 import { ChosenExtra } from './extras';
 
@@ -46,12 +46,13 @@ export function nightlyPriceFor(listing: GuestPricing, guests: number): GuestNig
     return { nightlyPrice: roundMoney(listing.price + extraGuests * fee), extraGuests, extraGuestFee: fee };
 }
 
-// Short line for the listing page, e.g. "Price for up to 6 guests, then £30 / night per extra guest"
-export function extraGuestNote(listing: GuestPricing): string | null {
+// Who the price is for, e.g. "for up to 6 guests". The extra guest cost
+// itself isn't shown: guests see it in the total once they pick a party size.
+export function includedGuestsNote(listing: GuestPricing): string | null {
     const included = listing.includedGuests ?? 0;
     const fee = listing.extraGuestFee ?? 0;
     if (included < 1 || fee <= 0) return null;
-    return `Price for up to ${included} guest${included === 1 ? '' : 's'}, then ${formatPounds(fee)} / night per extra guest`;
+    return `for up to ${included} guest${included === 1 ? '' : 's'}`;
 }
 
 // Nightly price on cards and the listing page. With a guest count (from a
@@ -92,4 +93,52 @@ export function quoteStay(nights: number, nightlyPrice: number, options: QuoteOp
     const extrasTotal = safeNights > 0 ? roundMoney(extras.reduce((sum, extra) => sum + extra.amount, 0)) : 0;
     const total = roundMoney(afterOffers - discount + cleaningFee + extrasTotal);
     return { nights: safeNights, nightlyPrice, subtotal, offers, offersTotal, discount, cleaningFee, extras: safeNights > 0 ? extras : [], extrasTotal, total };
+}
+
+export interface CardPrice {
+    total: number; // what the guest pays for the stay, cleaning included
+    was: number | null; // total before host offers, when one applies
+    nights: number;
+    datesSearched: boolean; // true: total for the searched dates; false: for the minimum stay
+    from: boolean; // price depends on guests and none were searched for
+    forGuests: number | null;
+}
+
+// Calendar day from a search param such as "2027-03-15T00:00:00+01:00"
+function dayParam(value: unknown): string | null {
+    const s = Array.isArray(value) ? value[0] : value;
+    return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null;
+}
+
+function nightsBetween(start: string, end: string): number {
+    const [a, b] = [start, end].map((d) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)));
+    return Math.round((b - a) / 86_400_000);
+}
+
+// Price on homepage and search cards: the stay total with the cleaning fee and
+// direct booking discount, the same figure the listing page totals to. For the
+// searched dates when there are some, else for the minimum stay.
+export function cardPrice(
+    listing: GuestPricing & { minStay?: number | null; cleaningFee?: number | null; discounts?: ListingDiscount[] | null },
+    search: { guests?: number | null; startDate?: unknown; endDate?: unknown } = {},
+): CardPrice {
+    const nightly = nightlyPriceLabel(listing, search.guests);
+    const start = dayParam(search.startDate);
+    const end = dayParam(search.endDate);
+    const searchedNights = start && end ? nightsBetween(start, end) : 0;
+    const datesSearched = searchedNights > 0;
+    const nights = datesSearched ? searchedNights : Math.max(1, listing.minStay || 2);
+    const quote = quoteStay(nights, nightly.amount, {
+        discounts: listing.discounts,
+        checkIn: datesSearched ? start : null,
+        cleaningFee: listing.cleaningFee,
+    });
+    return {
+        total: quote.total,
+        was: quote.offersTotal > 0 ? quoteStay(nights, nightly.amount, { cleaningFee: listing.cleaningFee }).total : null,
+        nights,
+        datesSearched,
+        from: nightly.from,
+        forGuests: nightly.forGuests,
+    };
 }

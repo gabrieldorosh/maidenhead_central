@@ -21,7 +21,7 @@ interface ListingReservationProps {
     cleaningFee?: number | null;
     priceFrom?: boolean; // price depends on guests and none were searched for
     priceForGuests?: number | null; // price shown is for this many guests
-    extraGuestNote?: string | null; // e.g. "Price for up to 6 guests, then £30 / night per extra guest"
+    guestsNote?: string | null; // e.g. "for up to 6 guests"
 }
 
 const ListingReservation: React.FC<ListingReservationProps> = ({
@@ -32,7 +32,7 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
     disabled,
     disabledDates,
     minStay = 2, // default minimum stay
-    extraGuestNote,
+    guestsNote,
     priceFrom,
     priceForGuests,
     discounts,
@@ -50,15 +50,20 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
         checkIn: isRealDate(dateRange.startDate) ? format(dateRange.startDate, 'yyyy-MM-dd') : null,
         cleaningFee,
     });
+    // Who the nightly price covers: the searched party, or the guests included
+    const forGuests = priceForGuests
+        ? `${priceForGuests} guest${priceForGuests === 1 ? '' : 's'}`
+        : guestsNote?.replace(/^for /, '') ?? null;
     return (
         <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-[0_24px_48px_-36px_rgba(0,40,110,0.5)]">
-            <div className="flex items-baseline gap-1.5 px-5 pb-3 pt-5">
-                {priceFrom && <span className="text-slate-600">from</span>}
-                <span className="text-3xl font-extrabold text-ink">{formatPounds(price)}</span>
-                <span className="text-slate-600">/ night{priceForGuests ? ` for ${priceForGuests} guest${priceForGuests === 1 ? '' : 's'}` : ''}</span>
-                <span className="ml-auto text-sm text-slate-600">{minStayLabel(minStay)}</span>
+            <div className="px-5 pb-4 pt-5">
+                <p className="whitespace-nowrap text-slate-600">
+                    <span className="text-3xl font-extrabold text-ink">{formatPounds(price)}</span> / night
+                </p>
+                <p className="mt-0.5 text-sm text-slate-600">
+                    {[forGuests ? `For ${forGuests}` : null, minStayLabel(minStay)].filter(Boolean).join(' · ')}
+                </p>
             </div>
-            {extraGuestNote && <p className="-mt-1 px-5 pb-3 text-sm text-slate-600">{extraGuestNote}</p>}
             <div className="border-y border-line">
                 <Calendar
                     value={dateRange}
@@ -114,7 +119,7 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
                             </div>
                         )}
                         <div className="mt-1 flex items-baseline justify-between border-t border-line pt-2">
-                            <dt className="font-bold text-ink">{priceFrom ? 'Total, before extra guests' : 'Total'}</dt>
+                            <dt className="font-bold text-ink">{priceFrom && forGuests ? `Total for ${forGuests}` : 'Total'}</dt>
                             <dd className="text-xl font-extrabold text-ink" data-testid="stay-total">{formatPounds(quote.total)}</dd>
                         </div>
                     </dl>

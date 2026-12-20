@@ -67,6 +67,8 @@ const Home = async ({ searchParams: searchParamsPromise }: HomeProps) => {
               data={listing}
               currentUser={currentUser}
               guests={guestsParam(searchParams?.guestCount)}
+              startDate={searchParams?.startDate}
+              endDate={searchParams?.endDate}
             />
           ))}
         </div>

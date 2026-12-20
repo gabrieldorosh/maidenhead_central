@@ -150,11 +150,6 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
                         <dt className="text-neutral-600">{nights} × {formatPounds(nightly.nightlyPrice)}</dt>
                         <dd className="font-semibold text-ink">{formatPounds(quote.subtotal)}</dd>
                     </div>
-                    {nightly.extraGuests > 0 && (
-                        <p className="pb-1 text-xs text-neutral-600" data-testid="extra-guest-line">
-                            Includes {formatPounds(nightly.extraGuestFee)} / night for each of {nightly.extraGuests} extra guest{nightly.extraGuests === 1 ? '' : 's'}
-                        </p>
-                    )}
                     {quote.offers.map((offer) => (
                         <div key={offer.id} className="flex justify-between py-1">
                             <dt className="text-neutral-600">{offer.label}</dt>

@@ -13,10 +13,10 @@ test.describe('guest booking journey', () => {
 
     test('homepage shows published listings only', async ({ page }) => {
         await page.goto('/');
-        // Cards show location and price; only Stonefield (£150) is published
+        // Cards show location and the minimum stay's total; only Stonefield (2 × £150, less 5%) is published
         await expect(listingCards(page)).toHaveCount(1);
-        await expect(page.getByText(/£\s*150/)).toBeVisible();
-        await expect(page.getByText(/£\s*120/)).toHaveCount(0);
+        await expect(listingCards(page)).toContainText('£285 for 2 nights');
+        await expect(page.getByText(/£\s*228/)).toHaveCount(0); // High Town Road (2 × £120, less 5%)
     });
 
     test('public pages never contain secrets', async ({ page }) => {

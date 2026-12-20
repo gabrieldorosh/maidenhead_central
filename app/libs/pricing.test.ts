@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DIRECT_BOOKING_DISCOUNT_PERCENT, extraGuestNote, guestsParam, nightlyPriceFor, nightlyPriceLabel, quoteStay } from './pricing';
+import { DIRECT_BOOKING_DISCOUNT_PERCENT, cardPrice, includedGuestsNote, guestsParam, nightlyPriceFor, nightlyPriceLabel, quoteStay } from './pricing';
 
 describe('quoteStay', () => {
     it('takes 5% off for booking direct', () => {
@@ -53,8 +53,8 @@ describe('nightlyPriceFor', () => {
     });
 
     it('describes the rule for guests', () => {
-        expect(extraGuestNote(edith)).toBe('Price for up to 6 guests, then £30 / night per extra guest');
-        expect(extraGuestNote({ price: 150 })).toBeNull();
+        expect(includedGuestsNote(edith)).toBe('for up to 6 guests');
+        expect(includedGuestsNote({ price: 150 })).toBeNull();
     });
 });
 
@@ -112,5 +112,34 @@ describe('quoteStay with cleaning fee and extras', () => {
 
     it('charges nothing for no nights', () => {
         expect(quoteStay(0, 100, { cleaningFee: 160 })).toMatchObject({ cleaningFee: 0, total: 0 });
+    });
+});
+
+describe('cardPrice', () => {
+    const stonefield = { price: 150, minStay: 2, cleaningFee: 160, includedGuests: 2, extraGuestFee: 20 };
+
+    it('totals the minimum stay with cleaning and the direct discount', () => {
+        // 2 × 150 = 300, less 5% = 285, plus 160 cleaning
+        expect(cardPrice(stonefield)).toEqual({ total: 445, was: null, nights: 2, datesSearched: false, from: true, forGuests: null });
+    });
+
+    it('uses the searched dates and guests', () => {
+        const p = cardPrice(stonefield, { guests: 4, startDate: '2027-03-15T00:00:00+00:00', endDate: '2027-03-18T00:00:00+00:00' });
+        // 3 × 190 = 570, less 5% = 541.5, plus 160
+        expect(p).toEqual({ total: 701.5, was: null, nights: 3, datesSearched: true, from: false, forGuests: 4 });
+    });
+
+    it('keeps the picked day across clock changes', () => {
+        expect(cardPrice(stonefield, { startDate: '2027-03-27T00:00:00+00:00', endDate: '2027-03-29T00:00:00+01:00' }).nights).toBe(2);
+    });
+
+    it('shows the price before an offer that applies', () => {
+        const p = cardPrice({ ...stonefield, discounts: [{ id: 'a', label: 'Winter', percent: 10 }] });
+        // 300 less 30 = 270, less 5% = 256.5, plus 160; was 285 + 160
+        expect(p).toMatchObject({ total: 416.5, was: 445 });
+    });
+
+    it('ignores a broken date range', () => {
+        expect(cardPrice(stonefield, { startDate: 'nope', endDate: '2027-03-18' })).toMatchObject({ nights: 2, datesSearched: false });
     });
 });

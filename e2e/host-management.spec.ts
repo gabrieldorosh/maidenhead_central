@@ -141,7 +141,8 @@ test.describe('host management journey', () => {
         await expect(page.getByText('Listing is now published')).toBeVisible();
         await page.goto('/');
         await expect(listingCards(page)).toHaveCount(1);
-        await expect(page.getByText('£175.50').first()).toBeVisible();
+        // Cards show the minimum stay's total: 2 × £175.50 less the 10% offer and 5%, + £160 cleaning
+        await expect(page.getByText('£460.10').first()).toBeVisible();
         await expect(page.getByText('Most popular').first()).toBeVisible();
     });
 
@@ -218,7 +219,7 @@ test.describe('host management journey', () => {
         // Guests can't pick those nights, and the public page doesn't leak the name or note
         await page.goto('/');
         await listingCards(page).getByRole('link').click();
-        await expect(page.getByText('Price for up to 2 guests, then £20 / night per extra guest')).toBeVisible();
+        await expect(page.getByText('For up to 2 guests · ')).toBeVisible();
         const html = await page.content();
         expect(html).not.toContain('Phone Guest');
         expect(html).not.toContain('Boiler service');
@@ -256,8 +257,8 @@ test.describe('host management journey', () => {
         // Searching for 4 guests shows the 4-guest price (2 extra × £20)
         await page.goto('/?guestCount=4');
         const card = listingCards(page).first();
-        // The full price is struck through and the price after the 10% offer shown
-        await expect(card).toContainText('Was £215.50, now £193.95 / night for 4 guests');
+        // The 2-night total before the 10% offer is struck through, cleaning included
+        await expect(card).toContainText('Was £569.45, now £528.50 for 2 nights, 4 guests');
         // The host's offer shows on the card
         await expect(card).toContainText('10% off');
         await expect(card).toContainText('Test offer');

@@ -1,6 +1,6 @@
 'use client';
 
-import { extraGuestNote, nightlyPriceLabel } from '@/app/libs/pricing';
+import { includedGuestsNote, nightlyPriceLabel } from '@/app/libs/pricing';
 import { useCallback, useMemo, useState } from "react";
 import { emptyRange } from "@/app/libs/dateRange";
 
@@ -111,7 +111,7 @@ const ListingClient: React.FC<ListingClientProps> = ({
                                 discounts={listing.discounts}
                                 cleaningFee={listing.cleaningFee}
                                 priceForGuests={nightly.forGuests}
-                                extraGuestNote={extraGuestNote(listing)}
+                                guestsNote={includedGuestsNote(listing)}
                                 onChangeDate={(value) => setDateRange(value)}
                                 dateRange={dateRange}
                                 onSubmit={onCreateReservation}

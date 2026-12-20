@@ -1,7 +1,7 @@
 'use client';
 
 import { formatPounds } from '@/app/libs/money';
-import { nightlyPriceLabel } from '@/app/libs/pricing';
+import { cardPrice } from '@/app/libs/pricing';
 import Link from "next/link";
 import { minStayLabel } from "@/app/libs/dateRange";
 
@@ -15,7 +15,7 @@ import FavouriteButton from "../FavouriteButton";
 import { FAVOURITES_ENABLED } from "@/app/libs/features";
 import Button from "../Button";
 import { isSyncedReservation } from "@/app/libs/reservationSource";
-import { currentOffers, discountConditions, discountHeadline, featuredOffer, offerNightlyPrice } from "@/app/libs/discounts";
+import { currentOffers, discountConditions, discountHeadline, featuredOffer } from "@/app/libs/discounts";
 
 interface ListingCardProps {
     data: SafeListing;
@@ -27,6 +27,8 @@ interface ListingCardProps {
     actionDanger?: boolean;
     currentUser?: SafeUser | null;
     guests?: number | null; // from a search: show the price for this many guests
+    startDate?: string | null; // from a search: show the total for these dates
+    endDate?: string | null;
 }
 
 const ListingCard: React.FC<ListingCardProps> = ({
@@ -39,6 +41,8 @@ const ListingCard: React.FC<ListingCardProps> = ({
     actionDanger,
     currentUser,
     guests,
+    startDate,
+    endDate,
 }) => {
     const handleCancel = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
         e.stopPropagation();
@@ -50,12 +54,12 @@ const ListingCard: React.FC<ListingCardProps> = ({
         onAction?.(actionId);
     }, [onAction, actionId, disabled]);
 
-    const nightly = nightlyPriceLabel(data, guests);
-    const price = reservation ? reservation.totalPrice : nightly.amount;
+    const stay = cardPrice(data, { guests, startDate, endDate });
+    const price = reservation ? reservation.totalPrice : stay.total;
+    const wasPrice = reservation ? null : stay.was;
     const offers = useMemo(() => currentOffers(data.discounts), [data.discounts]);
     const offer = reservation ? null : featuredOffer(offers);
     const offerConditions = offer ? discountConditions(offer) : null;
-    const offerPrice = offer ? offerNightlyPrice(nightly.amount, offer, data.minStay) : null;
 
     const reservationDate = useMemo(() => {
         if (!reservation) {
@@ -122,22 +126,18 @@ const ListingCard: React.FC<ListingCardProps> = ({
                 <p className="text-sm text-slate-600">{data.areaName ?? PROPERTY_AREA}</p>
                 {!(reservation && isSyncedReservation(reservation)) && (
                     <p className="mt-2 text-[0.95rem] text-ink">
-                        {!reservation && nightly.from && 'from '}
-                        {offerPrice ? (
+                        {!reservation && stay.from && 'from '}
+                        {wasPrice ? (
                             <>
                                 <span className="sr-only">Was </span>
-                                <s className="mr-1.5 text-slate-500">{formatPounds(price)}</s>
+                                <s className="mr-1.5 text-slate-500">{formatPounds(wasPrice)}</s>
                                 <span className="sr-only">, now </span>
-                                <span className="text-xl font-extrabold text-primary">{formatPounds(offerPrice.amount)}</span>
                             </>
-                        ) : (
-                            <span className="text-xl font-extrabold text-primary">{formatPounds(price)}</span>
-                        )}
-                        {reservation ? ' total' : ' / night'}
-                        {!reservation && nightly.forGuests && ` for ${nightly.forGuests} guest${nightly.forGuests === 1 ? '' : 's'}`}
-                        {offerPrice?.nights && offerPrice.nights > 1 && (
-                            <span className="block text-sm text-slate-600">on a {offerPrice.nights}-night stay with the offer</span>
-                        )}
+                        ) : null}
+                        <span className="text-xl font-extrabold text-primary">{formatPounds(price)}</span>
+                        {reservation
+                            ? ' total'
+                            : ` for ${stay.nights} night${stay.nights === 1 ? '' : 's'}${stay.forGuests ? `, ${stay.forGuests} guest${stay.forGuests === 1 ? '' : 's'}` : ''}`}
                     </p>
                 )}
                 {offer && (
