@@ -20,17 +20,16 @@ describe('discountApplies', () => {
 });
 
 describe('applyOffers', () => {
-    it('stacks every offer that applies', () => {
-        expect(applyOffers(1000, 5, [week, winter], '2027-01-10')).toEqual([
-            { id: 'w', label: 'Week offer', amount: 100 },
-            { id: 'x', label: 'Winter', amount: 50 },
-        ]);
+    it('gives the single offer that takes the most off', () => {
+        expect(applyOffers(1000, 5, [week, winter], '2027-01-10')).toEqual([{ id: 'w', label: 'Week offer', amount: 100 }]);
+        expect(applyOffers(1000, 5, [winter, week], '2027-01-10')).toEqual([{ id: 'w', label: 'Week offer', amount: 100 }]);
         expect(applyOffers(1000, 3, [week, winter], '2027-01-10')).toEqual([{ id: 'x', label: 'Winter', amount: 50 }]);
     });
 
     it('never takes more than 80% off', () => {
         const big = [{ id: 'a', label: 'A', percent: 60 }, { id: 'b', label: 'B', percent: 60 }];
-        expect(applyOffers(100, 2, big).map((o) => o.amount)).toEqual([60, 20]);
+        expect(applyOffers(100, 2, big).map((o) => o.amount)).toEqual([60]);
+        expect(applyOffers(100, 2, [{ id: 'c', label: 'C', amount: 500 }]).map((o) => o.amount)).toEqual([80]);
     });
 
     it('rounds to the penny and handles no discounts', () => {

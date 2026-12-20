@@ -58,7 +58,9 @@ const ListingCard: React.FC<ListingCardProps> = ({
     const price = reservation ? reservation.totalPrice : stay.total;
     const wasPrice = reservation ? null : stay.was;
     const offers = useMemo(() => currentOffers(data.discounts), [data.discounts]);
-    const offer = reservation ? null : featuredOffer(offers);
+    // The offer in the price gets the badge; otherwise the best offer is only described below
+    const appliedOffer = reservation ? null : offers.find((o) => o.id === stay.offerId) ?? null;
+    const offer = reservation ? null : appliedOffer ?? featuredOffer(offers);
     const offerConditions = offer ? discountConditions(offer) : null;
 
     const reservationDate = useMemo(() => {
@@ -101,9 +103,9 @@ const ListingCard: React.FC<ListingCardProps> = ({
                         <span className="truncate">{data.badge}</span>
                     </span>
                 )}
-                {offer && (
+                {appliedOffer && (
                     <span className="absolute bottom-3 left-3 inline-flex h-8 items-center rounded-lg bg-gold px-2.5 text-sm font-extrabold text-ink shadow-[0_6px_16px_-8px_rgba(0,30,80,0.5)]">
-                        {discountHeadline(offer)}
+                        {discountHeadline(appliedOffer)}
                     </span>
                 )}
                 {FAVOURITES_ENABLED && (

@@ -12,6 +12,11 @@ const inputClass = 'w-full min-h-[48px] rounded-xl border border-line bg-white p
 
 type Kind = 'percent' | 'amount';
 const emptyForm = { label: '', kind: 'percent' as Kind, value: '', minNights: '', startDate: '', endDate: '' };
+// Quick starts for the usual length-of-stay discounts; the host can change the numbers
+const presets = [
+    { name: 'Weekly', form: { ...emptyForm, label: 'Weekly stay', value: '8', minNights: '7' } },
+    { name: 'Monthly', form: { ...emptyForm, label: 'Monthly stay', value: '20', minNights: '28' } },
+];
 
 interface DiscountsManagerProps {
     listingId: string;
@@ -20,7 +25,8 @@ interface DiscountsManagerProps {
 
 // Special offers for one home (e.g. 10% off a week, £50 off in January).
 // They show as separate lines on the price and come off before the 5%
-// direct booking discount. Saved straight away.
+// direct booking discount. Offers don't stack: a stay gets the one that
+// takes the most off. Saved straight away.
 const DiscountsManager: React.FC<DiscountsManagerProps> = ({ listingId, discounts: initial }) => {
     const router = useRouter();
     const [discounts, setDiscounts] = useState<ListingDiscount[]>(initial);
@@ -120,6 +126,23 @@ const DiscountsManager: React.FC<DiscountsManagerProps> = ({ listingId, discount
 
             <form id={`discount-form-${listingId}`} onSubmit={add} className="mt-5 flex flex-col gap-4" aria-label={editingId ? 'Edit discount' : 'Add a discount'}>
                 <h3 className="font-bold text-ink">{editingId ? `Edit "${discounts.find((d) => d.id === editingId)?.label ?? ''}"` : 'Add a discount'}</h3>
+                {!editingId && (
+                    <div className="-mt-1 flex flex-wrap items-center gap-2 text-sm">
+                        <span className="text-slate-600">Start from:</span>
+                        {presets.map((preset) => (
+                            <button
+                                key={preset.name}
+                                type="button"
+                                disabled={saving}
+                                onClick={() => setForm(preset.form)}
+                                className="min-h-[40px] rounded-lg border border-line px-3 font-semibold text-ink hover:bg-band disabled:opacity-50"
+                            >
+                                {preset.name} discount
+                            </button>
+                        ))}
+                    </div>
+                )}
+                <p className="-mt-1 text-sm text-slate-600">Discounts don&apos;t add together. A stay gets the one that saves the guest most.</p>
                 <label className="block text-sm">
                     <span className="mb-1.5 block font-semibold text-ink">Name guests see</span>
                     <input required maxLength={40} value={form.label} onChange={update('label')} placeholder="e.g. Week-long stay" disabled={saving} className={inputClass} />

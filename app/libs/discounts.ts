@@ -35,20 +35,18 @@ export function discountApplies(discount: ListingDiscount, nights: number, check
     return true;
 }
 
-// Offers for a stay, in the order the host listed them
+// The offer for a stay: offers don't stack, so the guest gets the one that
+// takes the most off (a list of one, or empty). Never more than 80% off.
 export function applyOffers(subtotal: number, nights: number, discounts: ListingDiscount[] | null | undefined, checkIn?: string | null): AppliedOffer[] {
     const cap = roundMoney(subtotal * MAX_OFFER_SHARE);
-    let taken = 0;
-    const applied: AppliedOffer[] = [];
+    let best: AppliedOffer | null = null;
     for (const discount of discounts ?? []) {
         if (!discountApplies(discount, nights, checkIn)) continue;
         const raw = discount.percent ? (subtotal * discount.percent) / 100 : discount.amount ?? 0;
-        const amount = roundMoney(Math.min(raw, cap - taken));
-        if (amount <= 0) continue;
-        taken = roundMoney(taken + amount);
-        applied.push({ id: discount.id, label: discount.label, amount });
+        const amount = roundMoney(Math.min(raw, cap));
+        if (amount > 0 && (!best || amount > best.amount)) best = { id: discount.id, label: discount.label, amount };
     }
-    return applied;
+    return best ? [best] : [];
 }
 
 // Short headline for a discount, e.g. "10% off" or "£50 off"

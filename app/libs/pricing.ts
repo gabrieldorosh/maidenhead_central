@@ -1,5 +1,5 @@
 import { roundMoney } from './money';
-import { AppliedOffer, ListingDiscount, applyOffers } from './discounts';
+import { AppliedOffer, ListingDiscount, applyOffers, currentOffers, featuredOffer } from './discounts';
 import { ChosenExtra } from './extras';
 
 // Website prices (#52): guests booking direct get a discount on the nightly
@@ -98,6 +98,7 @@ export function quoteStay(nights: number, nightlyPrice: number, options: QuoteOp
 export interface CardPrice {
     total: number; // what the guest pays for the stay, cleaning included
     was: number | null; // total before host offers, when one applies
+    offerId: string | null; // the host offer in the total, if any
     nights: number;
     datesSearched: boolean; // true: total for the searched dates; false: for the minimum stay
     from: boolean; // price depends on guests and none were searched for
@@ -120,22 +121,31 @@ function nightsBetween(start: string, end: string): number {
 // searched dates when there are some, else for the minimum stay.
 export function cardPrice(
     listing: GuestPricing & { minStay?: number | null; cleaningFee?: number | null; discounts?: ListingDiscount[] | null },
-    search: { guests?: number | null; startDate?: unknown; endDate?: unknown } = {},
+    search: { guests?: number | null; startDate?: unknown; endDate?: unknown; today?: string } = {},
 ): CardPrice {
     const nightly = nightlyPriceLabel(listing, search.guests);
     const start = dayParam(search.startDate);
     const end = dayParam(search.endDate);
     const searchedNights = start && end ? nightsBetween(start, end) : 0;
     const datesSearched = searchedNights > 0;
+    // Without dates, price the minimum stay at the earliest check-in that the
+    // best offer for that length covers, so the card's offer and price agree
     const nights = datesSearched ? searchedNights : Math.max(1, listing.minStay || 2);
+    let checkIn = datesSearched ? start : null;
+    if (!datesSearched) {
+        const today = search.today ?? new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date());
+        const offer = featuredOffer(currentOffers(listing.discounts, today).filter((d) => (d.minNights ?? 0) <= nights));
+        checkIn = offer?.startDate && offer.startDate > today ? offer.startDate : today;
+    }
     const quote = quoteStay(nights, nightly.amount, {
         discounts: listing.discounts,
-        checkIn: datesSearched ? start : null,
+        checkIn,
         cleaningFee: listing.cleaningFee,
     });
     return {
         total: quote.total,
         was: quote.offersTotal > 0 ? quoteStay(nights, nightly.amount, { cleaningFee: listing.cleaningFee }).total : null,
+        offerId: quote.offers[0]?.id ?? null,
         nights,
         datesSearched,
         from: nightly.from,
