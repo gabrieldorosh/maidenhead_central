@@ -133,7 +133,7 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
                     onClick={onSubmit}
                 />
                 <p className="mt-2 text-center text-sm text-slate-600">
-                    You won&apos;t pay anything yet. {DIRECT_BOOKING_DISCOUNT_PERCENT}% off for booking direct.
+                    You won&apos;t pay anything yet.
                 </p>
             </div>
         </div>
