@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { IoChevronBack, IoChevronForward } from 'react-icons/io5';
 
 import { SafeListing } from '@/app/types';
@@ -62,11 +62,32 @@ const HeroSlideshow: React.FC<{ slides: HeroSlide[] }> = ({ slides }) => {
         return () => query.removeEventListener('change', update);
     }, []);
 
+    // Restarts after every change, so a swipe or tap gets the full few seconds
     useEffect(() => {
         if (paused || reducedMotion || slides.length < 2) return;
-        const timer = window.setInterval(() => setIndex((i) => (i + 1) % slides.length), SLIDE_INTERVAL_MS);
-        return () => window.clearInterval(timer);
-    }, [paused, reducedMotion, slides.length]);
+        const timer = window.setTimeout(() => setIndex((i) => (i + 1) % slides.length), SLIDE_INTERVAL_MS);
+        return () => window.clearTimeout(timer);
+    }, [index, paused, reducedMotion, slides.length]);
+
+    // Swipe left or right on touch screens; a swipe doesn't open the home
+    const touchStart = useRef<{ x: number; y: number } | null>(null);
+    const swiped = useRef(false);
+    const onTouchStart = (e: React.TouchEvent) => {
+        const touch = e.touches[0];
+        touchStart.current = { x: touch.clientX, y: touch.clientY };
+        swiped.current = false;
+    };
+    const onTouchEnd = (e: React.TouchEvent) => {
+        const start = touchStart.current;
+        touchStart.current = null;
+        if (!start || slides.length < 2) return;
+        const touch = e.changedTouches[0];
+        const dx = touch.clientX - start.x;
+        const dy = touch.clientY - start.y;
+        if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+        swiped.current = true;
+        setIndex((i) => (i + (dx < 0 ? 1 : -1) + slides.length) % slides.length);
+    };
 
     if (slides.length === 0) return null;
     const current = slides[index % slides.length];
@@ -80,6 +101,13 @@ const HeroSlideshow: React.FC<{ slides: HeroSlide[] }> = ({ slides }) => {
             onMouseLeave={() => setPaused(false)}
             onFocus={() => setPaused(true)}
             onBlur={() => setPaused(false)}
+            onTouchStart={onTouchStart}
+            onTouchEnd={onTouchEnd}
+            onTouchCancel={() => { touchStart.current = null; }}
+            onClickCapture={(e) => {
+                if (swiped.current) { e.preventDefault(); e.stopPropagation(); swiped.current = false; }
+            }}
+            style={{ touchAction: 'pan-y pinch-zoom' }}
             aria-roledescription="carousel"
             aria-label="Photos of our homes"
         >
@@ -89,7 +117,7 @@ const HeroSlideshow: React.FC<{ slides: HeroSlide[] }> = ({ slides }) => {
                     href={`/listings/${slide.listingId}`}
                     tabIndex={i === index ? 0 : -1}
                     aria-hidden={i === index ? undefined : true}
-                    className={`absolute inset-0 transition-opacity duration-1000 ease-out ${i === index ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+                    className={`absolute inset-0 transition-opacity duration-700 ease-out ${i === index ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
                 >
                     <Image
                         src={slide.src}

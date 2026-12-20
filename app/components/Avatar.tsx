@@ -18,7 +18,8 @@ const Avatar: React.FC<AvatarProps> = ({
     if (src) {
         return (
             <Image
-                className="rounded-full"
+                className="shrink-0 rounded-full object-cover"
+                style={{ width: size, height: size }}
                 height={size}
                 width={size}
                 alt=""

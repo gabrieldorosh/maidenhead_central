@@ -22,6 +22,7 @@ import Input from "@/app/components/inputs/Input";
 import PhotoManager from "@/app/components/listings/PhotoManager";
 import DiscountsManager from "@/app/components/DiscountsManager";
 import ExtrasManager from "@/app/components/ExtrasManager";
+import HostManager from "@/app/components/listings/HostManager";
 import { visibilityOf } from "@/app/libs/listingVisibility";
 
 interface ListingManageClientProps {
@@ -39,6 +40,7 @@ const SECTIONS = [
     { id: 'calendar', label: 'Calendars' },
     { id: 'blocked-dates', label: 'Block dates' },
     { id: 'check-in', label: 'Check-in details' },
+    { id: 'host', label: 'Host' },
 ];
 
 const atLeast = (min: number, message: string) => ({
@@ -292,6 +294,18 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
 
                 <section id="check-in" className="scroll-mt-40">
                     <GuestInfoManager listingId={listing.id} />
+                </section>
+
+                <section id="host" className={card} aria-labelledby="host-heading">
+                    <h2 id="host-heading" className="text-xl font-bold text-ink">Host</h2>
+                    <p className="mt-1 text-sm text-slate-600">The name and photo guests see under &quot;Hosted by&quot; on the listing page.</p>
+                    <HostManager
+                        listingId={listing.id}
+                        hostName={listing.hostName ?? null}
+                        hostImage={listing.hostImage ?? null}
+                        hostBio={listing.hostBio ?? null}
+                        accountName={listing.user?.name ?? null}
+                    />
                 </section>
             </div>
         </Container>

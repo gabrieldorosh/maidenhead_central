@@ -2,18 +2,18 @@
 
 import dynamic from "next/dynamic";
 import { minStayLabel } from "@/app/libs/dateRange";
-import { IoBedOutline, IoMoonOutline, IoPeopleOutline, IoWaterOutline } from "react-icons/io5";
+import { IoBedOutline, IoDocumentTextOutline, IoMoonOutline, IoPeopleOutline, IoWaterOutline } from "react-icons/io5";
 
-import { PublicUser } from "@/app/types";
 import { PROPERTY_AREA, PROPERTY_AREA_LATLNG } from "@/app/libs/siteLocation";
 import Avatar from "../Avatar";
 import Markdown from "@/app/components/Markdown";
 import CancellationPolicyBox from "./CancellationPolicyBox";
+import InfoDialogBox from "./InfoDialogBox";
 
 const Map = dynamic(() => import("../Map"), { ssr: false });
 
 interface ListingInfoProps {
-    user: PublicUser,
+    host: { name: string | null; image: string | null; bio: string },
     description: string,
     guestCount: number,
     roomCount: number,
@@ -35,7 +35,7 @@ export interface StayRules {
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 const ListingInfo: React.FC<ListingInfoProps> = ({
-    user,
+    host,
     areaName,
     areaLat,
     areaLng,
@@ -53,6 +53,11 @@ const ListingInfo: React.FC<ListingInfoProps> = ({
         { icon: IoMoonOutline, label: minStayLabel(minStay) },
     ];
 
+    const timesLine = [stayRules?.checkInTime && `Check in after ${stayRules.checkInTime}`, stayRules?.checkOutTime && `check out before ${stayRules.checkOutTime}`]
+        .filter(Boolean).join(', ').replace(/^c/, 'C');
+    const firstRule = stayRules?.houseRules?.split('\n').find((line) => line.trim())?.trim() ?? '';
+    const hasRules = Boolean(timesLine || firstRule);
+
     return (
         <div className="col-span-4 flex flex-col gap-8">
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -69,31 +74,23 @@ const ListingInfo: React.FC<ListingInfoProps> = ({
                 <Markdown className="mt-2 text-[1.05rem] leading-relaxed text-slate-700">{description}</Markdown>
             </section>
 
-            <section className="flex flex-col gap-4">
-            {(stayRules?.houseRules || stayRules?.checkInTime || stayRules?.checkOutTime) && (
-                <div>
-                    <h2 id="rules-heading" className="text-xl font-bold text-ink">House rules</h2>
-                    {(stayRules.checkInTime || stayRules.checkOutTime) && (
-                        <p className="mt-2 font-semibold text-ink">
-                            {[stayRules.checkInTime && `Check in after ${stayRules.checkInTime}`, stayRules.checkOutTime && `check out before ${stayRules.checkOutTime}`]
-                                .filter(Boolean).join(', ').replace(/^c/, 'C')}
-                        </p>
-                    )}
-                    {stayRules.houseRules && (
-                        <p className="mt-2 whitespace-pre-line leading-relaxed text-slate-700">{stayRules.houseRules}</p>
-                    )}
-                </div>
-            )}
-                <div className="sm:max-w-md">
-                    <CancellationPolicyBox />
-                </div>
+            <section aria-label="House rules and cancellation" className="grid gap-3 sm:grid-cols-2">
+                {hasRules && (
+                    <InfoDialogBox id="house-rules" icon={IoDocumentTextOutline} title="House rules" summary={timesLine || firstRule}>
+                        {timesLine && <p className="mt-3 font-semibold text-ink">{timesLine}</p>}
+                        {stayRules?.houseRules && (
+                            <p className="mt-3 whitespace-pre-line leading-relaxed text-slate-700">{stayRules.houseRules}</p>
+                        )}
+                    </InfoDialogBox>
+                )}
+                <CancellationPolicyBox />
             </section>
 
             <section className="flex items-center gap-4 rounded-2xl border border-line p-5">
-                <Avatar large src={user?.image} name={user?.name} />
+                <Avatar large src={host.image} name={host.name} />
                 <div>
-                    <p className="font-bold text-ink">Hosted by {user?.name}</p>
-                    <p className="text-sm text-slate-600">A local, family-run host. We reply to every booking request by email.</p>
+                    <p className="font-bold text-ink">Hosted by {host.name}</p>
+                    <p className="text-sm text-slate-600">{host.bio}</p>
                 </div>
             </section>
 

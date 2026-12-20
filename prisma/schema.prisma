@@ -169,6 +169,10 @@ model Listing {
   slideshowImages String[] @default([]) // photos the host picked for the homepage slideshow (new photos start off it)
   // Optional short label set by the host, e.g. "Most popular"
   badge String?
+  // "Hosted by" on the listing page; falls back to the account's name and photo
+  hostName String?
+  hostImage String?
+  hostBio String?
   // Approximate area for the public map, from the postcode (never the exact address)
   areaName String?
   areaLat Float?

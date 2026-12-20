@@ -3,6 +3,7 @@
 import { includedGuestsNote, nightlyPriceLabel } from '@/app/libs/pricing';
 import { useCallback, useMemo, useState } from "react";
 import { emptyRange } from "@/app/libs/dateRange";
+import { listingHost } from "@/app/libs/host";
 
 import { PublicUser, SafeListing, BookedDates, SafeUser } from "@/app/types";
 import Container from "@/app/components/Container";
@@ -84,7 +85,7 @@ const ListingClient: React.FC<ListingClientProps> = ({
                     />
                     <div className="mt-4 grid grid-cols-1 md:grid-cols-7 md:gap-10">
                         <ListingInfo
-                            user={listing.user}
+                            host={listingHost(listing)}
                             minStay={listing.minStay || 2}
                             description={listing.description}
                             roomCount={listing.roomCount}

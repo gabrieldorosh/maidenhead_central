@@ -33,7 +33,10 @@ const ListingGallery: React.FC<ListingGalleryProps> = ({ title, photos }) => {
     const scrollViewerTo = useCallback((index: number) => {
         const slides = viewerRef.current?.children;
         const clamped = Math.max(0, Math.min(photos.length - 1, index));
-        (slides?.[clamped] as HTMLElement | undefined)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        // Slide to the next or previous photo; jump straight to any other one,
+        // so picking the last thumbnail doesn't scroll past every photo
+        const behavior = Math.abs(clamped - indexRef.current) === 1 ? 'smooth' : 'instant';
+        (slides?.[clamped] as HTMLElement | undefined)?.scrollIntoView({ behavior, inline: 'center', block: 'nearest' });
         setViewerIndex(clamped);
     }, [photos.length]);
 

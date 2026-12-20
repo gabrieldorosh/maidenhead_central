@@ -131,6 +131,28 @@ export async function PATCH(
 
     // Photos: imageSrc is the cover, images are the rest of the gallery
     const isPhotoUrl = (value: unknown) => typeof value === "string" && /^https:\/\//.test(value);
+
+    // "Hosted by": optional name, photo and a line about the host; empty clears
+    const host: Record<string, string | null> = {};
+    const hostText: [string, number, string][] = [["hostName", 60, "name"], ["hostBio", 200, "line about the host"]];
+    for (const [key, max, label] of hostText) {
+        if (body[key] === undefined) continue;
+        if (body[key] !== null && typeof body[key] !== "string") {
+            return NextResponse.json({ error: `The host ${label} must be text` }, { status: 400 });
+        }
+        const value = (body[key] ?? "").trim();
+        if (value.length > max) {
+            return NextResponse.json({ error: `Keep the host ${label} to ${max} characters or fewer` }, { status: 400 });
+        }
+        host[key] = value || null;
+    }
+    if (body.hostImage !== undefined) {
+        if (body.hostImage !== null && body.hostImage !== "" && !isPhotoUrl(body.hostImage)) {
+            return NextResponse.json({ error: "The host photo must be an uploaded image" }, { status: 400 });
+        }
+        host.hostImage = body.hostImage || null;
+    }
+    Object.assign(data, host);
     if (body.imageSrc !== undefined) {
         if (!isPhotoUrl(body.imageSrc)) {
             return NextResponse.json({ error: "The cover photo must be an uploaded image" }, { status: 400 });
@@ -168,6 +190,11 @@ export async function PATCH(
         where: { id: listingId },
         data,
     });
+
+    // The same host details can be copied to every home in one go
+    if (body.hostForAllHomes === true && Object.keys(host).length > 0) {
+        await prisma.listing.updateMany({ where: { id: { not: listingId } }, data: host });
+    }
 
     return NextResponse.json(listing);
 }

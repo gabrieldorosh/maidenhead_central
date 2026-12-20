@@ -47,9 +47,11 @@ test.describe('guest booking journey', () => {
         await days.filter({ has: page.locator('span.rdrDayNumber', { hasText: /^10$/ }) }).first().click();
         await days.filter({ has: page.locator('span.rdrDayNumber', { hasText: /^13$/ }) }).first().click();
         // House rules and times show; the private check-in details don't
-        await expect(page.getByRole('heading', { name: 'House rules' })).toBeVisible();
-        await expect(page.getByText('Check in after 15:00, check out before 10:00')).toBeVisible();
-        await expect(page.getByText(/Quiet hours 23:00 to 07:00/)).toBeVisible();
+        await page.getByRole('button', { name: /House rules/ }).click();
+        const rules = page.getByRole('dialog', { name: 'House rules' });
+        await expect(rules.getByText('Check in after 15:00, check out before 10:00')).toBeVisible();
+        await expect(rules.getByText(/Quiet hours 23:00 to 07:00/)).toBeVisible();
+        await rules.getByRole('button', { name: 'Close' }).click();
         const html = await page.content();
         expect(html).not.toContain('test-wifi-pass');
         expect(html).not.toContain('1 Test Street');
