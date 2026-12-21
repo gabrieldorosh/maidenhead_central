@@ -62,11 +62,11 @@ const Modal: React.FC<ModalProps> = ({
         const dialog = dialogRef.current;
         // On phones, focusing a field pops up the keyboard (or a dropdown's
         // picker) the moment the popup opens, so only focus the dialog itself.
-        // On desktop, focus the first text field; never a dropdown.
+        // On desktop, focus the first text field; never a dropdown or tick box.
         const touch = window.matchMedia('(pointer: coarse)').matches;
         const first = touch
             ? null
-            : dialog?.querySelector<HTMLElement>('input:not([disabled]):not([type="hidden"]), textarea:not([disabled])');
+            : dialog?.querySelector<HTMLElement>('input:not([disabled]):not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), textarea:not([disabled])');
         // preventScroll: focusing mid-animation made the page jump
         (first ?? dialog)?.focus({ preventScroll: true });
         return () => {
