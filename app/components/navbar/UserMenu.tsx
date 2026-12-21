@@ -4,8 +4,10 @@ import { signOut } from "next-auth/react";
 import { useCallback, useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AiOutlineMenu } from "react-icons/ai";
+import { PiPlus, PiSignIn, PiSignOut, PiUserPlus } from "react-icons/pi";
 
 import Avatar from "../Avatar";
+import AccountNavIcon from "../account/AccountNavIcon";
 import useRegisterModal from "@/app/hooks/useRegisterModal";
 import useLogInModal from "@/app/hooks/useLogInModal";
 import useRentModal from "@/app/hooks/useRentModal";
@@ -21,6 +23,7 @@ interface UserMenuProps {
 }
 
 const itemClass = "oam__item min-h-[44px] px-3 py-2.5 text-[0.95rem] font-medium text-ink";
+const iconClass = "h-[18px] w-[18px] shrink-0 text-slate-500";
 
 // Account menu that springs open from its button (ui-patterns C04).
 const UserMenu: React.FC<UserMenuProps> = ({ currentUser, pendingCount = 0 }) => {
@@ -89,10 +92,11 @@ const UserMenu: React.FC<UserMenuProps> = ({ currentUser, pendingCount = 0 }) =>
                         <>
                             {nav.map((item) => (
                                 <li key={item.href}>
-                                    <button type="button" className={`${itemClass} !flex items-center justify-between gap-3`} onClick={() => go(item.href)}>
+                                    <button type="button" className={`${itemClass} !flex items-center gap-3`} onClick={() => go(item.href)}>
+                                        <AccountNavIcon icon={item.icon} className={iconClass} />
                                         {item.label}
                                         {item.href === '/bookings' && pendingCount > 0 && (
-                                            <span className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-gold px-1.5 text-xs font-bold text-ink" aria-label={`${pendingCount} waiting for you`}>
+                                            <span className="ml-auto inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-gold px-1.5 text-xs font-bold text-ink" aria-label={`${pendingCount} waiting for you`}>
                                                 {pendingCount}
                                             </span>
                                         )}
@@ -100,15 +104,15 @@ const UserMenu: React.FC<UserMenuProps> = ({ currentUser, pendingCount = 0 }) =>
                                 </li>
                             ))}
                             {currentUser?.isAdmin && (
-                                <li><button type="button" className={`${itemClass} text-primary`} onClick={rentModal.onOpen}>Add a property</button></li>
+                                <li><button type="button" className={`${itemClass} !flex items-center gap-3 !text-primary`} onClick={rentModal.onOpen}><PiPlus aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />Add a property</button></li>
                             )}
                             <li role="separator" className="my-1 h-px bg-line" />
-                            <li><button type="button" className={itemClass} onClick={() => signOut()}>Log out</button></li>
+                            <li><button type="button" className={`${itemClass} !flex items-center gap-3`} onClick={() => signOut()}><PiSignOut aria-hidden="true" className={iconClass} />Log out</button></li>
                         </>
                     ) : (
                         <>
-                            <li><button type="button" className={itemClass} onClick={logInModal.onOpen}>Log in</button></li>
-                            <li><button type="button" className={itemClass} onClick={registerModal.onOpen}>Sign up</button></li>
+                            <li><button type="button" className={`${itemClass} !flex items-center gap-3`} onClick={logInModal.onOpen}><PiSignIn aria-hidden="true" className={iconClass} />Log in</button></li>
+                            <li><button type="button" className={`${itemClass} !flex items-center gap-3`} onClick={registerModal.onOpen}><PiUserPlus aria-hidden="true" className={iconClass} />Sign up</button></li>
                         </>
                     )}
                 </ul>

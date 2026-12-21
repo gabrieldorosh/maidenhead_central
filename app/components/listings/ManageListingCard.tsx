@@ -2,7 +2,7 @@
 
 import { formatPounds } from '@/app/libs/money';
 import { useRouter } from "next/navigation";
-import { minStayLabel } from "@/app/libs/dateRange";
+import IconFacts, { homeFacts } from "../IconFacts";
 import Link from "next/link";
 import { SafeListing } from "@/app/types";
 import { useCallback } from "react";
@@ -53,8 +53,9 @@ const ManageListingCard: React.FC<ManageListingCardProps> = ({
             <div className="min-w-0 flex-1">
                 <h2 className="text-lg font-bold text-ink">{data.title}</h2>
                 <p className="text-slate-700">
-                    <span className="font-semibold text-ink">{formatPounds(data.price)}</span> / night · {minStayLabel(data.minStay)} · {data.guestCount} guests
+                    <span className="font-semibold text-ink">{formatPounds(data.price)}</span> / night
                 </p>
+                <IconFacts facts={homeFacts(data)} className="mt-0.5 text-sm text-slate-700" />
                 <div className="mt-2 flex flex-wrap gap-2">
                     {visibility === 'published' ? (
                         <span className={`${badge} bg-emerald-50 text-emerald-800`}>Published</span>

@@ -1,14 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { IoShieldCheckmarkOutline } from 'react-icons/io5';
+import { PiShieldCheck } from 'react-icons/pi';
 
 import { CANCELLATION_POLICY_LINES, CANCELLATION_POLICY_SHORT } from '@/app/libs/cancellation';
 import InfoDialogBox from './InfoDialogBox';
 
 // Small box next to the house rules; the full policy opens in a dialog
 const CancellationPolicyBox = () => (
-    <InfoDialogBox id="cancellation" icon={IoShieldCheckmarkOutline} title="Cancellation policy" summary={CANCELLATION_POLICY_SHORT}>
+    <InfoDialogBox id="cancellation" icon={PiShieldCheck} title="Cancellation policy" summary={CANCELLATION_POLICY_SHORT}>
         <ul className="mt-3 list-disc space-y-1.5 pl-5 text-slate-700">
             {CANCELLATION_POLICY_LINES.map((line) => <li key={line}>{line}</li>)}
         </ul>
