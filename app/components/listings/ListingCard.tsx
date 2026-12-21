@@ -3,7 +3,7 @@
 import { formatPounds } from '@/app/libs/money';
 import { cardPrice } from '@/app/libs/pricing';
 import Link from "next/link";
-import { PiMapPin } from "react-icons/pi";
+import { PiMapPinBold } from "react-icons/pi";
 import IconFacts, { homeFacts } from "../IconFacts";
 
 import { SafeUser, SafeListing, SafeReservation } from "@/app/types";
@@ -132,8 +132,8 @@ const ListingCard: React.FC<ListingCardProps> = ({
                 {reservationDate
                     ? <p className="text-sm text-slate-600">{reservationDate}</p>
                     : <IconFacts facts={homeFacts(data)} className="text-sm text-slate-700" />}
-                <p className="flex items-center gap-1.5 text-sm text-slate-600">
-                    <PiMapPin aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-500" />
+                <p className="flex items-center gap-1 text-sm text-slate-600">
+                    <PiMapPinBold aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />
                     {data.areaName ?? PROPERTY_AREA}
                 </p>
                 {tooShort ? (

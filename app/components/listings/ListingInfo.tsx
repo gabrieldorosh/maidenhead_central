@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { minStayLabel } from "@/app/libs/dateRange";
-import { PiBathtub, PiBed, PiFileText, PiMoon, PiUsers } from "react-icons/pi";
+import { PiBathtubBold, PiBedBold, PiFileText, PiMoonBold, PiUsersBold } from "react-icons/pi";
 
 import { PROPERTY_AREA, PROPERTY_AREA_LATLNG } from "@/app/libs/siteLocation";
 import Avatar from "../Avatar";
@@ -47,10 +47,10 @@ const ListingInfo: React.FC<ListingInfoProps> = ({
     stayRules,
 }) => {
     const facts = [
-        { icon: PiUsers, label: `Up to ${plural(guestCount, 'guest')}` },
-        { icon: PiBed, label: plural(roomCount, 'bedroom') },
-        { icon: PiBathtub, label: plural(bathroomCount, 'bathroom') },
-        { icon: PiMoon, label: minStayLabel(minStay) },
+        { icon: PiUsersBold, label: `Up to ${plural(guestCount, 'guest')}` },
+        { icon: PiBedBold, label: plural(roomCount, 'bedroom') },
+        { icon: PiBathtubBold, label: plural(bathroomCount, 'bathroom') },
+        { icon: PiMoonBold, label: minStayLabel(minStay) },
     ];
 
     const timesLine = [stayRules?.checkInTime && `Check in after ${stayRules.checkInTime}`, stayRules?.checkOutTime && `check out before ${stayRules.checkOutTime}`]
