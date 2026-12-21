@@ -23,7 +23,7 @@ import { accountNavFor } from "./libs/accountNav";
 
 export const dynamic = "force-dynamic";
 
-const siteDescription = "Family-run holiday homes in Maidenhead. Book direct with us.";
+const siteDescription = "Our family's homes around Maidenhead, for work trips, family visits and weekends away. Send a request and we'll get back to you.";
 
 // Absolute base for link-preview URLs. NEXT_PUBLIC_SITE_URL wins (set it once
 // there's a custom domain); Vercel previews fall back to their own URL.

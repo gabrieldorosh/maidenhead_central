@@ -44,7 +44,7 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
                                 Stay in Maidenhead
                             </h1>
                             <p className="home-fade-up mt-4 max-w-[46ch] text-lg leading-relaxed text-slate-600">
-                                Family-run holiday homes. Book direct with us.
+                                Our family&apos;s homes around Maidenhead, for work trips, family visits and weekends away. Send a request and we&apos;ll get back to you.
                             </p>
                             <button
                                 type="button"
