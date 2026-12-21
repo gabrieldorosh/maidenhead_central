@@ -60,7 +60,13 @@ const Modal: React.FC<ModalProps> = ({
         }
         const opener = document.activeElement as HTMLElement | null;
         const dialog = dialogRef.current;
-        const first = dialog?.querySelector<HTMLElement>('input:not([disabled]), textarea:not([disabled]), select:not([disabled])');
+        // On phones, focusing a field pops up the keyboard (or a dropdown's
+        // picker) the moment the popup opens, so only focus the dialog itself.
+        // On desktop, focus the first text field; never a dropdown.
+        const touch = window.matchMedia('(pointer: coarse)').matches;
+        const first = touch
+            ? null
+            : dialog?.querySelector<HTMLElement>('input:not([disabled]):not([type="hidden"]), textarea:not([disabled])');
         // preventScroll: focusing mid-animation made the page jump
         (first ?? dialog)?.focus({ preventScroll: true });
         return () => {
@@ -125,7 +131,7 @@ const Modal: React.FC<ModalProps> = ({
                     focus:outline-none
                     bg-[#0d1b3a]/50
                     backdrop-blur-[2px]
-                    min-h-screen
+                    min-h-[100dvh]
                 "
             >
                 <div
@@ -157,7 +163,7 @@ const Modal: React.FC<ModalProps> = ({
                         m-0
                         md:mx-6
                         md:mb-6
-                        h-full
+                        h-[100dvh]
                         md:h-auto
                         md:max-h-[84vh]
                         md:min-h-0
