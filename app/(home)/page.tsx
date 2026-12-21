@@ -6,7 +6,7 @@ import EmptyState from "@/app/components/EmptyState";
 import HomeShowcase from "@/app/components/home/HomeShowcase";
 import SearchResultsHeader from "@/app/components/home/SearchResultsHeader";
 import ListingCard from "@/app/components/listings/ListingCard";
-import { guestsParam } from "@/app/libs/pricing";
+import { cardPrice, guestsParam } from "@/app/libs/pricing";
 
 interface HomeProps {
   searchParams: Promise<IListingParams>;
@@ -56,12 +56,23 @@ const Home = async ({ searchParams: searchParamsPromise }: HomeProps) => {
     )
   }
 
+  // Homes whose minimum stay is longer than the search still show, greyed
+  // out, after the ones that can be booked
+  const tooShort = (listing: typeof listings[number]) =>
+    cardPrice(listing, { startDate: searchParams?.startDate, endDate: searchParams?.endDate }).tooShort;
+  const bookable = listings.filter((listing) => !tooShort(listing));
+  const needLonger = listings.filter(tooShort);
+
   return (
     <Container>
       <section className="py-8 md:py-12">
-        <SearchResultsHeader resultCount={listings.length} />
+        <SearchResultsHeader
+          resultCount={bookable.length}
+          needLongerCount={needLonger.length}
+          shortestStay={needLonger.length ? Math.min(...listings.map((l) => Math.max(1, l.minStay || 2))) : null}
+        />
         <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-          {listings.map((listing) => (
+          {[...bookable, ...needLonger].map((listing) => (
             <ListingCard
               key={listing.id}
               data={listing}

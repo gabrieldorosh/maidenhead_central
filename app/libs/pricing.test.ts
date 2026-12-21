@@ -120,13 +120,13 @@ describe('cardPrice', () => {
 
     it('totals the minimum stay with cleaning and the direct discount', () => {
         // 2 × 150 = 300, less 5% = 285, plus 160 cleaning
-        expect(cardPrice(stonefield)).toEqual({ total: 445, was: null, offerId: null, nights: 2, datesSearched: false, from: true, forGuests: null });
+        expect(cardPrice(stonefield)).toEqual({ total: 445, was: null, offerId: null, nights: 2, datesSearched: false, from: true, forGuests: null, minStay: 2, tooShort: false });
     });
 
     it('uses the searched dates and guests', () => {
         const p = cardPrice(stonefield, { guests: 4, startDate: '2027-03-15T00:00:00+00:00', endDate: '2027-03-18T00:00:00+00:00' });
         // 3 × 190 = 570, less 5% = 541.5, plus 160
-        expect(p).toEqual({ total: 701.5, was: null, offerId: null, nights: 3, datesSearched: true, from: false, forGuests: 4 });
+        expect(p).toEqual({ total: 701.5, was: null, offerId: null, nights: 3, datesSearched: true, from: false, forGuests: 4, minStay: 2, tooShort: false });
     });
 
     it('keeps the picked day across clock changes', () => {
@@ -157,5 +157,11 @@ describe('cardPrice', () => {
 
     it('ignores a broken date range', () => {
         expect(cardPrice(stonefield, { startDate: 'nope', endDate: '2027-03-18' })).toMatchObject({ nights: 2, datesSearched: false });
+    });
+
+    it('flags a search shorter than the minimum stay', () => {
+        expect(cardPrice(stonefield, { startDate: '2027-03-15', endDate: '2027-03-16' })).toMatchObject({ nights: 1, minStay: 2, tooShort: true });
+        expect(cardPrice(stonefield, { startDate: '2027-03-15', endDate: '2027-03-17' })).toMatchObject({ tooShort: false });
+        expect(cardPrice({ ...stonefield, minStay: null })).toMatchObject({ minStay: 2, tooShort: false });
     });
 });

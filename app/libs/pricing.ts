@@ -103,6 +103,8 @@ export interface CardPrice {
     datesSearched: boolean; // true: total for the searched dates; false: for the minimum stay
     from: boolean; // price depends on guests and none were searched for
     forGuests: number | null;
+    minStay: number;
+    tooShort: boolean; // the searched stay is shorter than the home's minimum
 }
 
 // Calendar day from a search param such as "2027-03-15T00:00:00+01:00"
@@ -130,7 +132,8 @@ export function cardPrice(
     const datesSearched = searchedNights > 0;
     // Without dates, price the minimum stay at the earliest check-in that the
     // best offer for that length covers, so the card's offer and price agree
-    const nights = datesSearched ? searchedNights : Math.max(1, listing.minStay || 2);
+    const minStay = Math.max(1, listing.minStay || 2);
+    const nights = datesSearched ? searchedNights : minStay;
     let checkIn = datesSearched ? start : null;
     if (!datesSearched) {
         const today = search.today ?? new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date());
@@ -150,5 +153,7 @@ export function cardPrice(
         datesSearched,
         from: nightly.from,
         forGuests: nightly.forGuests,
+        minStay,
+        tooShort: datesSearched && searchedNights < minStay,
     };
 }

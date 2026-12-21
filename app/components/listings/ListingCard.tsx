@@ -55,6 +55,9 @@ const ListingCard: React.FC<ListingCardProps> = ({
     }, [onAction, actionId, disabled]);
 
     const stay = cardPrice(data, { guests, startDate, endDate });
+    // Searched stay is shorter than this home allows: still shown, but greyed
+    // out with the minimum instead of a price
+    const tooShort = !reservation && stay.tooShort;
     const price = reservation ? reservation.totalPrice : stay.total;
     const wasPrice = reservation ? null : stay.was;
     const offers = useMemo(() => currentOffers(data.discounts), [data.discounts]);
@@ -97,7 +100,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
                     alt=""
                     src={data.imageSrc}
                     sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
-                    className="object-cover transition duration-700 group-hover:scale-[1.03]"
+                    className={`object-cover transition duration-700 group-hover:scale-[1.03] ${tooShort ? 'opacity-60 grayscale' : ''}`}
                 />
                 {data.badge && (
                     <span className="absolute left-3 top-3 inline-flex h-9 max-w-[calc(100%-1.5rem)] items-center gap-1.5 overflow-hidden rounded-lg bg-white/95 px-3 text-sm shadow-[0_6px_16px_-8px_rgba(0,30,80,0.5)] font-semibold text-ink">
@@ -107,7 +110,12 @@ const ListingCard: React.FC<ListingCardProps> = ({
                         <span className="truncate">{data.badge}</span>
                     </span>
                 )}
-                {appliedOffer && (
+                {tooShort && (
+                    <span className="absolute bottom-3 left-3 inline-flex h-8 items-center rounded-lg bg-white/95 px-2.5 text-sm font-bold text-ink shadow-[0_6px_16px_-8px_rgba(0,30,80,0.5)]">
+                        Not available for {stay.nights} night{stay.nights === 1 ? '' : 's'}
+                    </span>
+                )}
+                {appliedOffer && !tooShort && (
                     <span className="absolute bottom-3 left-3 inline-flex h-8 items-center rounded-lg bg-gold px-2.5 text-sm font-extrabold text-ink shadow-[0_6px_16px_-8px_rgba(0,30,80,0.5)]">
                         {discountHeadline(appliedOffer)}
                     </span>
@@ -130,7 +138,11 @@ const ListingCard: React.FC<ListingCardProps> = ({
                     {reservationDate || facts}
                 </p>
                 <p className="text-sm text-slate-600">{data.areaName ?? PROPERTY_AREA}</p>
-                {!(reservation && isSyncedReservation(reservation)) && (
+                {tooShort ? (
+                    <p className="mt-2 text-[0.95rem] text-slate-600">
+                        <span className="font-bold text-ink">Minimum {stay.minStay} nights.</span> Pick longer dates to book.
+                    </p>
+                ) : !(reservation && isSyncedReservation(reservation)) && (
                     <p className="mt-2 text-[0.95rem] text-ink">
                         {!reservation && stay.from && 'from '}
                         {wasPrice ? (
@@ -146,7 +158,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
                             : ` for ${stay.nights} night${stay.nights === 1 ? '' : 's'}${stay.forGuests ? `, ${stay.forGuests} guest${stay.forGuests === 1 ? '' : 's'}` : ''}`}
                     </p>
                 )}
-                {offer && (
+                {offer && !tooShort && (
                     <div className="mt-auto pt-3">
                     <div className="flex items-start gap-2.5 rounded-xl bg-band px-3 py-2.5">
                         <svg viewBox="0 0 24 24" aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-primary">

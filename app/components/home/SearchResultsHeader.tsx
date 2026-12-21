@@ -7,12 +7,27 @@ import Search from '../navbar/Search';
 
 interface SearchResultsHeaderProps {
     resultCount: number;
+    needLongerCount?: number; // homes shown greyed out: the search is shorter than their minimum stay
+    shortestStay?: number | null;
+}
+
+function subtitleFor(resultCount: number, needLongerCount: number, shortestStay: number | null): string {
+    const homes = (n: number) => `${n} home${n === 1 ? '' : 's'}`;
+    if (!needLongerCount) {
+        return `${homes(resultCount)} match your search`;
+    }
+    if (!resultCount) {
+        return `No homes for that many nights. Stays start at ${shortestStay} nights.`;
+    }
+    return `${homes(resultCount)} match your search. ${homes(needLongerCount)} more need a longer stay.`;
 }
 
 // Shown above filtered results on the home page, so guests can change or clear
 // their search without the hero (which is hidden while filters are active).
 const SearchResultsHeader: React.FC<SearchResultsHeaderProps> = ({
     resultCount,
+    needLongerCount = 0,
+    shortestStay = null,
 }) => {
     const router = useRouter();
 
@@ -21,7 +36,7 @@ const SearchResultsHeader: React.FC<SearchResultsHeaderProps> = ({
             <Heading
                 level={1}
                 title="Homes for your dates"
-                subtitle={`${resultCount} home${resultCount === 1 ? "" : "s"} match your search`}
+                subtitle={subtitleFor(resultCount, needLongerCount, shortestStay)}
             />
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                 <Search />
