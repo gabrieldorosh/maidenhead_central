@@ -140,7 +140,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
                 <p className="text-sm text-slate-600">{data.areaName ?? PROPERTY_AREA}</p>
                 {tooShort ? (
                     <p className="mt-2 text-[0.95rem] text-slate-600">
-                        <span className="font-bold text-ink">Minimum {stay.minStay} nights.</span> Pick longer dates to book.
+                        Choose at least <span className="font-bold text-ink">{stay.minStay} nights</span> to book this home.
                     </p>
                 ) : !(reservation && isSyncedReservation(reservation)) && (
                     <p className="mt-2 text-[0.95rem] text-ink">
