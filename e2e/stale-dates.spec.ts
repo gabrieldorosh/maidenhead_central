@@ -47,17 +47,15 @@ test.describe('dates that go out of date in an open tab', () => {
         await expect(page.getByRole('button', { name: 'Reserve' })).toBeEnabled();
     });
 
-    test('an open form asks for new dates and keeps what was typed', async ({ page }) => {
+    test('an open form goes back to the calendar and keeps what was typed', async ({ page }) => {
         const checkIn = await chooseTenthToThirteenth(page);
         await page.getByRole('button', { name: 'Reserve' }).click();
         await page.locator('#name').fill('Olive Overnight');
         await page.locator('#email').fill('olive@example.test');
         await comeBackTheNextDay(page, checkIn);
 
-        const dialog = page.getByRole('dialog', { name: 'Request to book' });
-        await expect(dialog.getByText(PASSED)).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Send request' })).toHaveCount(0);
-        await page.getByRole('button', { name: 'Choose new dates' }).click();
+        await expect(page.getByRole('dialog', { name: 'Request to book' })).toHaveCount(0);
+        await expect(page.getByText(PASSED)).toBeInViewport();
 
         await day(page, 15).click();
         await day(page, 18).click();

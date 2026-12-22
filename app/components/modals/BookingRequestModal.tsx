@@ -5,12 +5,12 @@ import { DIRECT_BOOKING_DISCOUNT_PERCENT, nightlyPriceFor, quoteStay } from '@/a
 import { ListingDiscount } from '@/app/libs/discounts';
 import { CANCELLATION_POLICY_SHORT } from '@/app/libs/cancellation';
 import { ListingExtra, chooseExtras, extraPriceLabel } from '@/app/libs/extras';
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { FieldValues, SubmitHandler, useForm } from 'react-hook-form';
 import { toast } from 'react-hot-toast';
 import axios from 'axios';
 import { format } from 'date-fns';
-import { CHECK_IN_PASSED, isRealDate } from '@/app/libs/dateRange';
+import { isRealDate } from '@/app/libs/dateRange';
 
 import Modal from './Modal';
 import { emailRules, phoneRules } from '@/app/libs/formRules';
@@ -71,6 +71,14 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
     });
 
     const [sentTo, setSentTo] = useState<string | null>(null);
+
+    // Go back to the calendar, which says why. No reset, so what the guest has
+    // typed is still there when they reserve again.
+    useEffect(() => {
+        if (isOpen && datesPassed && !isLoading && !sentTo) {
+            onClose();
+        }
+    }, [isOpen, datesPassed, isLoading, sentTo, onClose]);
 
     const onSubmit: SubmitHandler<FieldValues> = async (data) => {
         if (!isRealDate(dateRange.startDate) || !isRealDate(dateRange.endDate)) {
@@ -202,25 +210,6 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
                         </div>
                         {summary}
             <p className="-mt-2 text-sm text-slate-600">{CANCELLATION_POLICY_SHORT}</p>
-                    </div>
-                }
-            />
-        );
-    }
-
-    // Closing this way keeps what the guest has typed for when they reopen the form
-    if (datesPassed && !isLoading) {
-        return (
-            <Modal
-                isOpen={isOpen}
-                title="Request to book"
-                actionLabel="Choose new dates"
-                onClose={onClose}
-                onSubmit={onClose}
-                body={
-                    <div role="alert">
-                        <p className="font-semibold text-ink">{CHECK_IN_PASSED}</p>
-                        <p className="mt-2 text-neutral-600">We&apos;ll keep the details you&apos;ve filled in.</p>
                     </div>
                 }
             />
