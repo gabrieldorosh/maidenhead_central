@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useMemo } from "react";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { DateRange, Range, RangeKeyDict } from "react-date-range";
+
+import useUkToday from "@/app/hooks/useUkToday";
 
 import 'react-date-range/dist/styles.css'; 
 import 'react-date-range/dist/theme/default.css';
@@ -18,6 +20,9 @@ const Calendar: React.FC<CalendarProps> = ({
     onChange,
     disabledDates,
 }) => {
+    const ukToday = useUkToday();
+    const today = useMemo(() => parseISO(ukToday), [ukToday]);
+
     // Booked days are struck through; past days are only faded
     const booked = useMemo(
         () => new Set((disabledDates ?? []).map((d) => format(d, "yyyy-MM-dd"))),
@@ -35,11 +40,11 @@ const Calendar: React.FC<CalendarProps> = ({
         <DateRange 
             rangeColors={["#0047ab"]}
             ranges={[value]}
-            date={new Date()}
+            date={today}
             onChange={onChange}
             direction="vertical"
             showDateDisplay={false}
-            minDate={new Date()}
+            minDate={today}
             disabledDates={disabledDates}
             dayContentRenderer={renderDay}
             ariaLabels={{

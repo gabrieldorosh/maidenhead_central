@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { emptyRange, isRealDate } from "@/app/libs/dateRange";
+import { CHECK_IN_PASSED, checkInHasPassed, emptyRange, isRealDate } from "@/app/libs/dateRange";
 import { useCallback, useMemo, useState } from "react";
 import { Range } from "react-date-range";
 import { formatISO } from "date-fns";
@@ -11,6 +11,7 @@ import Modal from "./Modal";
 import Heading from "../Heading";
 
 import useSearchModal from "@/app/hooks/useSearchModal";
+import useUkToday from "@/app/hooks/useUkToday";
 import Calendar from "../inputs/Calendar";
 import Counter from "../inputs/Counter";
 import { SearchQueryParams } from "@/app/types";
@@ -30,6 +31,9 @@ const SearchModal = () => {
     const [roomCount, setRoomCount] = useState(1);
     const [bathroomCount, setBathroomCount] = useState(1);
     const [dateRange, setDateRange] = useState<Range>(emptyRange);
+    // Dates picked earlier in a tab left open overnight can go out of date
+    const datesPassed = checkInHasPassed(dateRange, useUkToday());
+    const selectableRange = useMemo(() => (datesPassed ? emptyRange() : dateRange), [datesPassed, dateRange]);
 
     const onBack = useCallback(() => {
         setStep((value) => value - 1);
@@ -41,8 +45,16 @@ const SearchModal = () => {
 
     const onSubmit = useCallback(async () => {
         if (step !== STEPS.INFO) {
+            // Dates are optional: moving on without new ones searches without dates
+            if (datesPassed) {
+                setDateRange(emptyRange());
+            }
             return onNext();
-        } 
+        }
+
+        if (datesPassed) {
+            return setStep(STEPS.DATE);
+        }
 
         let currentQuery = {};
 
@@ -83,6 +95,7 @@ const SearchModal = () => {
         roomCount,
         bathroomCount,
         dateRange,
+        datesPassed,
         searchParams,
         onNext,
         router,
@@ -109,10 +122,10 @@ const SearchModal = () => {
         <div className="flex flex-col gap-4">
             <Heading
                 title="Select your dates"
-                subtitle="Pick your check-in and check-out days."
+                subtitle={datesPassed ? CHECK_IN_PASSED : "Pick your check-in and check-out days."}
             />
             <Calendar
-                value={dateRange}
+                value={selectableRange}
                 onChange={(value) => setDateRange(value.selection)}
             />
         </div>

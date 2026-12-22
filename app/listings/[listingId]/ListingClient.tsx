@@ -2,7 +2,7 @@
 
 import { includedGuestsNote, nightlyPriceLabel } from '@/app/libs/pricing';
 import { useCallback, useMemo, useState } from "react";
-import { emptyRange } from "@/app/libs/dateRange";
+import { checkInHasPassed, emptyRange } from "@/app/libs/dateRange";
 import { listingHost } from "@/app/libs/host";
 
 import { PublicUser, SafeListing, BookedDates, SafeUser } from "@/app/types";
@@ -10,6 +10,7 @@ import Container from "@/app/components/Container";
 import ListingHead from "@/app/components/listings/ListingHead";
 import ListingInfo, { StayRules } from "@/app/components/listings/ListingInfo";
 import useBookingRequestModal from "@/app/hooks/useBookingRequestModal";
+import useUkToday from "@/app/hooks/useUkToday";
 import { eachDayOfInterval } from "date-fns";
 import { toCalendarDay } from "@/app/libs/stayDates";
 import ListingReservation from "@/app/components/listings/ListingReservation";
@@ -64,6 +65,11 @@ const ListingClient: React.FC<ListingClientProps> = ({
     // States
     const [ dateRange, setDateRange ] = useState<Range>(emptyRange);
 
+    // A tab left open overnight can hold a check-in day that has gone by. Treat
+    // it as nothing chosen, and say why, until new dates are picked.
+    const datesPassed = checkInHasPassed(dateRange, useUkToday());
+    const selectableRange = useMemo(() => (datesPassed ? emptyRange() : dateRange), [datesPassed, dateRange]);
+
     // Open booking request modal
     const onCreateReservation = useCallback(() => {
         bookingRequestModal.onOpen();
@@ -114,7 +120,8 @@ const ListingClient: React.FC<ListingClientProps> = ({
                                 priceForGuests={nightly.forGuests}
                                 guestsNote={includedGuestsNote(listing)}
                                 onChangeDate={(value) => setDateRange(value)}
-                                dateRange={dateRange}
+                                dateRange={selectableRange}
+                                datesPassed={datesPassed}
                                 onSubmit={onCreateReservation}
                                 disabledDates={disabledDates}
                                 minStay={listing.minStay || 2} // default min 2 nights
@@ -140,6 +147,7 @@ const ListingClient: React.FC<ListingClientProps> = ({
                     extras: listing.extras,
                 }}
                 dateRange={dateRange}
+                datesPassed={datesPassed}
                 initialGuestCount={initialGuests}
             />
         </Container>

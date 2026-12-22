@@ -10,7 +10,7 @@ import { FieldValues, SubmitHandler, useForm } from 'react-hook-form';
 import { toast } from 'react-hot-toast';
 import axios from 'axios';
 import { format } from 'date-fns';
-import { isRealDate } from '@/app/libs/dateRange';
+import { CHECK_IN_PASSED, isRealDate } from '@/app/libs/dateRange';
 
 import Modal from './Modal';
 import { emailRules, phoneRules } from '@/app/libs/formRules';
@@ -35,6 +35,7 @@ interface BookingRequestModalProps {
         extras?: ListingExtra[] | null;
     };
     dateRange: Range;
+    datesPassed?: boolean; // check-in has gone by while the page was open
     initialGuestCount?: number | null; // from a search
 }
 
@@ -43,6 +44,7 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
     onClose,
     listing,
     dateRange,
+    datesPassed,
     initialGuestCount,
 }) => {
     const [isLoading, setIsLoading] = useState(false);
@@ -200,6 +202,25 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
                         </div>
                         {summary}
             <p className="-mt-2 text-sm text-slate-600">{CANCELLATION_POLICY_SHORT}</p>
+                    </div>
+                }
+            />
+        );
+    }
+
+    // Closing this way keeps what the guest has typed for when they reopen the form
+    if (datesPassed && !isLoading) {
+        return (
+            <Modal
+                isOpen={isOpen}
+                title="Request to book"
+                actionLabel="Choose new dates"
+                onClose={onClose}
+                onSubmit={onClose}
+                body={
+                    <div role="alert">
+                        <p className="font-semibold text-ink">{CHECK_IN_PASSED}</p>
+                        <p className="mt-2 text-neutral-600">We&apos;ll keep the details you&apos;ve filled in.</p>
                     </div>
                 }
             />
