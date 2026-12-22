@@ -5,7 +5,7 @@ import { DIRECT_BOOKING_DISCOUNT_PERCENT, nightlyPriceFor, quoteStay } from '@/a
 import { ListingDiscount } from '@/app/libs/discounts';
 import { CANCELLATION_POLICY_SHORT } from '@/app/libs/cancellation';
 import { ListingExtra, chooseExtras, extraPriceLabel } from '@/app/libs/extras';
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { FieldValues, SubmitHandler, useForm } from 'react-hook-form';
 import { toast } from 'react-hot-toast';
 import axios from 'axios';
@@ -35,6 +35,7 @@ interface BookingRequestModalProps {
         extras?: ListingExtra[] | null;
     };
     dateRange: Range;
+    datesPassed?: boolean; // check-in has gone by while the page was open
     initialGuestCount?: number | null; // from a search
 }
 
@@ -43,6 +44,7 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
     onClose,
     listing,
     dateRange,
+    datesPassed,
     initialGuestCount,
 }) => {
     const [isLoading, setIsLoading] = useState(false);
@@ -69,6 +71,14 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
     });
 
     const [sentTo, setSentTo] = useState<string | null>(null);
+
+    // Go back to the calendar, which says why. No reset, so what the guest has
+    // typed is still there when they reserve again.
+    useEffect(() => {
+        if (isOpen && datesPassed && !isLoading && !sentTo) {
+            onClose();
+        }
+    }, [isOpen, datesPassed, isLoading, sentTo, onClose]);
 
     const onSubmit: SubmitHandler<FieldValues> = async (data) => {
         if (!isRealDate(dateRange.startDate) || !isRealDate(dateRange.endDate)) {

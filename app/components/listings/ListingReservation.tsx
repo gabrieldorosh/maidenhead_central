@@ -2,7 +2,7 @@
 
 import { formatPounds } from '@/app/libs/money';
 import { Range } from 'react-date-range';
-import { isRealDate, minStayLabel } from "@/app/libs/dateRange";
+import { CHECK_IN_PASSED, isRealDate, minStayLabel } from "@/app/libs/dateRange";
 import Calendar from '../inputs/Calendar';
 import Button from '../Button';
 import { differenceInCalendarDays, format } from 'date-fns';
@@ -13,9 +13,11 @@ interface ListingReservationProps {
     price: number;
     dateRange: Range;
     onChangeDate: (value: Range) => void;
+    datesPassed?: boolean; // the check-in chosen earlier has gone by
     onSubmit: () => void;
     disabled?: boolean;
-    disabledDates: Date[];
+    bookedDates: Date[];
+    tooShortDates: Date[]; // free, but in a gap shorter than the minimum stay
     minStay?: number;
     discounts?: ListingDiscount[] | null; // host offers
     cleaningFee?: number | null;
@@ -28,9 +30,11 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
     price,
     dateRange,
     onChangeDate,
+    datesPassed,
     onSubmit,
     disabled,
-    disabledDates,
+    bookedDates,
+    tooShortDates,
     minStay = 2, // default minimum stay
     guestsNote,
     priceFrom,
@@ -67,13 +71,18 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
             <div className="border-y border-line">
                 <Calendar
                     value={dateRange}
-                    disabledDates={disabledDates}
+                    bookedDates={bookedDates}
+                    tooShortDates={tooShortDates}
                     onChange={(value) => onChangeDate(value.selection)}
                 />
             </div>
 
             <div className="flex min-h-[74px] items-center px-5 py-3" aria-live="polite">
-                {!hasSelectedDates && (
+                {datesPassed && (
+                    <p className="w-full text-center text-sm font-semibold text-ink">{CHECK_IN_PASSED}</p>
+                )}
+
+                {!datesPassed && !hasSelectedDates && (
                     <p className="w-full text-center text-sm text-slate-600">
                         {isRealDate(dateRange.startDate) && selectedNights === 0
                             ? 'Now choose your check-out date'

@@ -150,7 +150,7 @@ body {
     color: #0d1b3a !important;
 }
 
-/* Past days: faded, so they don't look booked */
+/* Past days, and gaps shorter than the minimum stay: faded, so they don't look booked */
 .rdrDayDisabled {
     background: transparent !important;
     cursor: not-allowed !important;
