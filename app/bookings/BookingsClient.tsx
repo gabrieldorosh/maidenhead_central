@@ -7,6 +7,8 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'react-hot-toast';
 import { differenceInCalendarDays, format } from 'date-fns';
 import { IoChevronDown } from 'react-icons/io5';
+import { PiMoon, PiUsers } from 'react-icons/pi';
+import IconFacts, { IconFact } from '../components/IconFacts';
 
 import type { SafeBookingRequest } from '../actions/getBookingRequests';
 import type { SafeReservation } from '../types';
@@ -49,6 +51,12 @@ const actionCopy: Record<RequestAction, { title: string; label: string; done: st
 const dayFmt = (iso: string, pattern: string) => format(toCalendarDay(iso), pattern);
 const nightsBetween = (start: string, end: string) => differenceInCalendarDays(toCalendarDay(end), toCalendarDay(start));
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+// Nights and guests as icon + number, like the home cards
+const stayFacts = (nights: number, guests?: number | null): IconFact[] => [
+    { icon: PiMoon, value: nights, label: plural(nights, 'night') },
+    ...(guests ? [{ icon: PiUsers, value: guests, label: plural(guests, 'guest') }] : []),
+];
 const dateRange = (start: string, end: string) => {
     const sameYear = toCalendarDay(start).getFullYear() === toCalendarDay(end).getFullYear();
     return `${dayFmt(start, sameYear ? 'EEE d MMM' : 'EEE d MMM yyyy')} – ${dayFmt(end, 'EEE d MMM yyyy')}`;
@@ -308,10 +316,10 @@ const RequestCard: React.FC<{ request: SafeBookingRequest; onAction: (r: SafeBoo
                 <p className="text-lg font-bold text-ink">{request.guestName}</p>
                 <p className="text-sm text-slate-600">{request.listing.title} · received {format(new Date(request.createdAt), 'd MMM')}</p>
                 <p className="mt-3 font-semibold text-ink">{dateRange(request.startDate, request.endDate)}</p>
+                <IconFacts facts={stayFacts(request.nights, request.guestCount)} className="text-sm text-slate-700" />
                 <p className="text-sm text-slate-700">
-                    {plural(request.nights, 'night')} · {plural(request.guestCount, 'guest')}
-                    {request.extras?.length ? <> · {request.extras.map((extra) => extra.name).join(', ')}</> : null}
-                    {' · '}<span className="font-bold text-ink">{formatPounds(request.totalPrice)}</span>
+                    {request.extras?.length ? <>{request.extras.map((extra) => extra.name).join(', ')} · </> : null}
+                    <span className="font-bold text-ink">{formatPounds(request.totalPrice)}</span>
                 </p>
                 <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
                     <a href={`mailto:${request.guestEmail}`} className="font-medium text-primary underline underline-offset-2">{request.guestEmail}</a>
@@ -390,10 +398,8 @@ const BookingRow: React.FC<BookingRowProps> = ({ booking, today, isPast, expande
                             {status}
                         </span>
                         <span className="mt-0.5 block truncate text-sm text-slate-600">{listingTitle}</span>
-                        <span className="block text-sm text-slate-700">
-                            {plural(nights, 'night')} · until {dayFmt(endIso, 'EEE d MMM')}
-                            {request && <> · {plural(request.guestCount, 'guest')}</>}
-                        </span>
+                        <IconFacts facts={stayFacts(nights, request?.guestCount)} className="mt-0.5 text-sm text-slate-700" />
+                        <span className="block text-sm text-slate-700">Checkout {dayFmt(endIso, 'EEE d MMM')}</span>
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1">
                         {total > 0 && <span className="font-bold text-ink">{formatPounds(total)}</span>}

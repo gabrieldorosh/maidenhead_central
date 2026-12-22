@@ -1,17 +1,17 @@
 import {
-    IoAirplaneOutline, IoCalendarOutline, IoHomeOutline, IoMailUnreadOutline, IoPeopleOutline, IoSparklesOutline, IoStatsChartOutline,
-} from "react-icons/io5";
+    PiAirplaneTilt, PiCalendarBlank, PiChartBar, PiEnvelopeSimple, PiHouse, PiSparkle, PiUsersThree,
+} from "react-icons/pi";
 
 import type { AccountNavIcon as IconName } from "@/app/libs/accountNav";
 
 const ICONS: Record<IconName, React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>> = {
-    bookings: IoMailUnreadOutline,
-    calendar: IoCalendarOutline,
-    homes: IoHomeOutline,
-    cleaning: IoSparklesOutline,
-    earnings: IoStatsChartOutline,
-    team: IoPeopleOutline,
-    trips: IoAirplaneOutline,
+    bookings: PiEnvelopeSimple,
+    calendar: PiCalendarBlank,
+    homes: PiHouse,
+    cleaning: PiSparkle,
+    earnings: PiChartBar,
+    team: PiUsersThree,
+    trips: PiAirplaneTilt,
 };
 
 const AccountNavIcon: React.FC<{ icon: IconName; className?: string }> = ({ icon, className }) => {

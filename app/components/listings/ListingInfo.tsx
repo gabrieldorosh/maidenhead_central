@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { minStayLabel } from "@/app/libs/dateRange";
-import { IoBedOutline, IoDocumentTextOutline, IoMoonOutline, IoPeopleOutline, IoWaterOutline } from "react-icons/io5";
+import { PiBathtubBold, PiBedBold, PiFileText, PiMoonBold, PiUsersBold } from "react-icons/pi";
 
 import { PROPERTY_AREA, PROPERTY_AREA_LATLNG } from "@/app/libs/siteLocation";
 import Avatar from "../Avatar";
@@ -47,10 +47,10 @@ const ListingInfo: React.FC<ListingInfoProps> = ({
     stayRules,
 }) => {
     const facts = [
-        { icon: IoPeopleOutline, label: `Up to ${plural(guestCount, 'guest')}` },
-        { icon: IoBedOutline, label: plural(roomCount, 'bedroom') },
-        { icon: IoWaterOutline, label: plural(bathroomCount, 'bathroom') },
-        { icon: IoMoonOutline, label: minStayLabel(minStay) },
+        { icon: PiUsersBold, label: `Up to ${plural(guestCount, 'guest')}` },
+        { icon: PiBedBold, label: plural(roomCount, 'bedroom') },
+        { icon: PiBathtubBold, label: plural(bathroomCount, 'bathroom') },
+        { icon: PiMoonBold, label: minStayLabel(minStay) },
     ];
 
     const timesLine = [stayRules?.checkInTime && `Check in after ${stayRules.checkInTime}`, stayRules?.checkOutTime && `check out before ${stayRules.checkOutTime}`]
@@ -76,7 +76,7 @@ const ListingInfo: React.FC<ListingInfoProps> = ({
 
             <section aria-label="House rules and cancellation" className="grid gap-3 sm:grid-cols-2">
                 {hasRules && (
-                    <InfoDialogBox id="house-rules" icon={IoDocumentTextOutline} title="House rules" summary={timesLine || firstRule}>
+                    <InfoDialogBox id="house-rules" icon={PiFileText} title="House rules" summary={timesLine || firstRule}>
                         {timesLine && <p className="mt-3 font-semibold text-ink">{timesLine}</p>}
                         {stayRules?.houseRules && (
                             <p className="mt-3 whitespace-pre-line leading-relaxed text-slate-700">{stayRules.houseRules}</p>

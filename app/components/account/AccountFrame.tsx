@@ -56,8 +56,9 @@ const AccountFrame: React.FC<AccountFrameProps> = ({ currentUser, pendingCount =
                                 key={item.href}
                                 href={item.href}
                                 aria-current={active ? 'page' : undefined}
-                                className="flex min-h-[40px] shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold text-slate-700 aria-[current=page]:bg-primary aria-[current=page]:text-white"
+                                className="group flex min-h-[40px] shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold text-slate-700 aria-[current=page]:bg-primary aria-[current=page]:text-white"
                             >
+                                <AccountNavIcon icon={item.icon} className="h-[18px] w-[18px] shrink-0 text-slate-500 group-aria-[current=page]:text-white" />
                                 {item.label}
                                 {badge(item.href, active)}
                             </Link>

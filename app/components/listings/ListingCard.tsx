@@ -4,7 +4,8 @@ import { formatPounds } from '@/app/libs/money';
 import { listingPath } from '@/app/libs/listingAddress';
 import { cardPrice } from '@/app/libs/pricing';
 import Link from "next/link";
-import { minStayLabel } from "@/app/libs/dateRange";
+import { PiMapPinBold } from "react-icons/pi";
+import IconFacts, { homeFacts } from "../IconFacts";
 
 import { SafeUser, SafeListing, SafeReservation } from "@/app/types";
 import { PROPERTY_AREA } from "@/app/libs/siteLocation";
@@ -82,12 +83,6 @@ const ListingCard: React.FC<ListingCardProps> = ({
         return `${format(start, 'PP')} - ${format(end, 'PP')}`;
     }, [reservation]);
 
-    const facts = [
-        `${data.roomCount} bedroom${data.roomCount === 1 ? '' : 's'}`,
-        `${data.guestCount} guests`,
-        !reservation && data.minStay ? minStayLabel(data.minStay) : null,
-    ].filter(Boolean).join(' · ');
-
     return (
         <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white transition hover:-translate-y-0.5 hover:shadow-[0_24px_48px_-32px_rgba(0,40,110,0.45)]">
             <Link
@@ -135,10 +130,13 @@ const ListingCard: React.FC<ListingCardProps> = ({
                 <h2 className="property-title text-xl font-bold leading-tight text-ink">
                     {data.title}
                 </h2>
-                <p className="text-sm text-slate-600">
-                    {reservationDate || facts}
+                {reservationDate
+                    ? <p className="text-sm text-slate-600">{reservationDate}</p>
+                    : <IconFacts facts={homeFacts(data)} className="text-sm text-slate-700" />}
+                <p className="flex items-center gap-1 text-sm text-slate-600">
+                    <PiMapPinBold aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />
+                    {data.areaName ?? PROPERTY_AREA}
                 </p>
-                <p className="text-sm text-slate-600">{data.areaName ?? PROPERTY_AREA}</p>
                 {tooShort ? (
                     <p className="mt-2 text-[0.95rem] text-slate-600">
                         Choose at least <span className="font-bold text-ink">{stay.minStay} nights</span> to book this home.
