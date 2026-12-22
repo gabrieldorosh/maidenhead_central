@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/pages/api/auth/[...nextauth]";
 import prisma from "@/app/libs/prismadb";
 import { isAdminUser, isCleanerUser } from "@/app/libs/admin";
+import { isLoginStillValid } from "@/app/libs/hostSecurity";
 
 export async function getSession() {
     return await getServerSession(authOptions);
@@ -36,9 +37,14 @@ export default async function getCurrentUser() {
             return null;
         }
 
-        // Never send the password hash to the browser
+        // Logged in too long ago for a host, or before a password change
+        if (!isLoginStillValid(currentUser, session.signedInAt)) {
+            return null;
+        }
+
+        // Never send the password hash or security details to the browser
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const { hashedPassword: _hashedPassword, ...user } = currentUser;
+        const { hashedPassword: _hashedPassword, passwordChangedAt: _passwordChangedAt, knownDevices: _knownDevices, ...user } = currentUser;
 
         return {
             ...user, // Return user data like this to avoid hydration errors

@@ -24,6 +24,8 @@ model User {
   role String?
   // Properties a cleaner is assigned to
   cleanerListingIds String[] @db.ObjectId
+  passwordChangedAt DateTime? // sign-ins from before this stop working
+  knownDevices String[] // hashes of browsers a host has signed in from
 
   // Relations
   accounts Account[]
@@ -47,6 +49,18 @@ model PasswordResetToken {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+// Failed log-ins, to limit password guessing. Only keyed hashes are stored, and
+// they are deleted after a day.
+model LoginAttempt {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  emailHash String
+  ipHash String
+  createdAt DateTime @default(now())
+
+  @@index([emailHash, createdAt])
+  @@index([ipHash, createdAt])
 }
 
 // Messages sent from the contact page. Kept so the hosts have a record and
@@ -195,6 +209,8 @@ model Listing {
   lastIcsSyncSummary String? // e.g. "2 new, 1 changed, 0 removed" (#51)
   lastIcsSyncError String? // set when the latest attempt failed, cleared on success
   lastIcsSyncErrorAt DateTime?
+  // When any of this home's calendars were last checked on demand (cool-down)
+  calendarCheckedAt DateTime?
   minStay Int @default(2)
   // Written when a booking request is accepted, so concurrent accepts on the
   // same listing conflict instead of double-booking
@@ -268,6 +284,8 @@ model Reservation {
   note String?
   // Synced from an extra feed (ListingCalendarFeed); missing for the main feed
   feedId String? @db.ObjectId
+  // Imported from Airbnb as "Not available" (dates the host closed there), not a stay
+  isBlock Boolean?
 
   // Relations
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -313,13 +331,22 @@ model BookingRequest {
   paymentReference String? // shown to the guest, e.g. MC5DY0315K7 (older ones have dashes)
   paymentStatus String? // "AWAITING" or "PAID"; see app/libs/payments.ts
   paidAt DateTime?
-  paymentDueAt DateTime? // only with PAYMENT_DEADLINE_DAYS; unpaid bookings are cancelled after this
+  paymentDueAt DateTime? // the host is told once this day has passed unpaid; never cancelled automatically
+  paymentOverdueNoticeAt DateTime?
+  // Cancelling a booking: who asked ("guest" or "host"), the day the guest asked, and the refund owed
+  cancelledBy String?
+  cancelRequestedOn String? // UK date, YYYY-MM-DD
+  refundAmount Float?
   // Door code (#58), encrypted with DOOR_CODE_SECRET; see app/libs/doorCode.ts
   doorCodeEncrypted String?
   doorCodeSetAt DateTime?
   hostReminderSentAt DateTime?
   // Check-in email (#59)
   checkInEmailSentAt DateTime?
+  // Handed to Resend on the morning of check-in, to go out at this time
+  checkInEmailScheduledFor DateTime?
+  checkInEmailScheduledId String?
+  noDoorCodeAlertAt DateTime?
   preArrivalSentAt DateTime? // "almost time" email, 8 days before check-in
   checkoutReminderSentAt DateTime? // evening before check-out
   thankYouSentAt DateTime? // after check-out

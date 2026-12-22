@@ -4,6 +4,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import { createMailer } from '@/app/libs/mailer';
 import { siteUrl } from '@/app/libs/siteUrl';
 
+import { clearLoginAttempts } from './loginLimit';
+import { passwordProblem } from './passwordRules';
 import prisma from './prismadb';
 import { createPasswordResetEmail } from './emailTemplates';
 
@@ -15,7 +17,6 @@ import { createPasswordResetEmail } from './emailTemplates';
 
 export const RESET_TOKEN_TTL_MINUTES = 60;
 export const RESET_COOLDOWN_MS = 60 * 1000;
-export const MIN_PASSWORD_LENGTH = 8;
 
 const from = () => `${process.env.EMAIL_FROM_NAME || 'Maidenhead Central'} <${process.env.EMAIL_FROM_ADDRESS}>`;
 
@@ -83,7 +84,7 @@ export type ResetResult = 'reset' | 'expired' | 'invalid' | 'weak-password';
 /** Sets a new password if the token is valid, then uses the token up. */
 export async function resetPassword(token: unknown, password: unknown, now = new Date()): Promise<ResetResult> {
     if (typeof token !== 'string' || !token || token.length > 200) return 'invalid';
-    if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH || password.length > 200) return 'weak-password';
+    if (typeof password !== 'string' || passwordProblem(password)) return 'weak-password';
 
     const record = await prisma.passwordResetToken.findUnique({ where: { tokenHash: hashResetToken(token) } });
     if (!record) return 'invalid';
@@ -96,17 +97,20 @@ export async function resetPassword(token: unknown, password: unknown, now = new
     const { count } = await prisma.passwordResetToken.deleteMany({ where: { id: record.id } });
     if (count !== 1) return 'invalid';
 
-    const user = await prisma.user.findUnique({ where: { id: record.userId }, select: { emailVerified: true } });
+    const user = await prisma.user.findUnique({ where: { id: record.userId }, select: { email: true, emailVerified: true } });
     if (!user) return 'invalid';
 
     await prisma.user.update({
         where: { id: record.userId },
         data: {
             hashedPassword: await bcrypt.hash(password, 12),
+            // Logs out every device that was logged in before now
+            passwordChangedAt: now,
             // Opening the link proves they own the inbox
             ...(user.emailVerified ? {} : { emailVerified: now }),
         },
     });
     await prisma.passwordResetToken.deleteMany({ where: { userId: record.userId } });
+    if (user.email) await clearLoginAttempts(user.email);
     return 'reset';
 }

@@ -10,6 +10,11 @@ import { createBookingDecisionEmail } from '@/app/libs/emailTemplates';
 import { computePaymentDueAt, generatePaymentReference, referencePropertyCode, getBankDetails, getPaymentDeadlineDays, PAYMENT_STATUS } from '@/app/libs/payments';
 import { RESERVATION_SOURCE } from '@/app/libs/reservationSource';
 import { manageableListingWhere } from '@/app/libs/admin';
+import { guestCancellationRefund } from '@/app/libs/cancellation';
+import { cancelScheduledCheckInEmail } from '@/app/libs/checkInEmail';
+import { syncListingCalendars } from '@/app/libs/calendarFreshness';
+import { ukDateKey } from '@/app/libs/checkIn';
+import { roundMoney } from '@/app/libs/money';
 
 const resend = createMailer();
 
@@ -41,6 +46,10 @@ class ActionError extends Error {
 /**
  * Host decides on a booking request: accept, decline or cancel.
  * Body: { action: 'accept' | 'decline' | 'cancel', message?: string }
+ * Accepting checks the home's Airbnb calendar first. If that can't be read it
+ * stops with code "calendar-unchecked"; send skipCalendarCheck: true to accept anyway.
+ * Cancelling a paid booking needs cancelledBy: 'guest' | 'host', and for a guest
+ * requestedOn: 'YYYY-MM-DD', the day they asked, which decides the refund.
  */
 export async function PATCH(
     request: Request,
@@ -63,6 +72,23 @@ export async function PATCH(
     }
     const hostMessage =
         typeof body.message === 'string' ? body.message.trim().slice(0, 2000) || null : null;
+
+    const cancelledBy: 'guest' | 'host' | null = body.cancelledBy === 'guest' || body.cancelledBy === 'host' ? body.cancelledBy : null;
+    const requestedOn = typeof body.requestedOn === 'string' ? body.requestedOn : null;
+
+    // Bookings made on Airbnb since the last sync should stop this one
+    if (action === 'accept' && body.skipCalendarCheck !== true) {
+        const pending = await prisma.bookingRequest.findFirst({
+            where: { id: requestId, status: 'PENDING', listing: manageableListingWhere(currentUser) },
+            select: { listingId: true },
+        });
+        if (pending && (await syncListingCalendars(pending.listingId)) === 'failed') {
+            return NextResponse.json(
+                { error: "We couldn't check the Airbnb calendar just now, so these dates may already be taken there.", code: 'calendar-unchecked' },
+                { status: 503 }
+            );
+        }
+    }
 
     try {
         const updated = await prisma.$transaction(async (tx) => {
@@ -132,6 +158,27 @@ export async function PATCH(
                 };
             }
 
+            let cancellation: { cancelledBy: string; cancelRequestedOn: string | null; refundAmount: number | null } | null = null;
+            if (action === 'cancel') {
+                const isPaid = bookingRequest.paymentStatus === PAYMENT_STATUS.PAID;
+                if (isPaid && !cancelledBy) {
+                    throw new ActionError('Say whether the guest asked to cancel or you are cancelling', 400);
+                }
+                let refundAmount = isPaid ? roundMoney(bookingRequest.totalPrice) : null;
+                if (cancelledBy === 'guest') {
+                    const askedOn = requestedOn ?? ukDateKey(new Date());
+                    const asked = new Date(`${askedOn}T12:00:00Z`);
+                    if (!/^\d{4}-\d{2}-\d{2}$/.test(askedOn) || isNaN(asked.getTime()) || asked.toISOString().slice(0, 10) !== askedOn
+                        || askedOn > ukDateKey(new Date()) || askedOn < ukDateKey(bookingRequest.createdAt)) {
+                        throw new ActionError('Choose the day the guest asked to cancel, between the day they booked and today', 400);
+                    }
+                    if (isPaid) refundAmount = guestCancellationRefund(bookingRequest.startDate, asked, bookingRequest.totalPrice).amount;
+                    cancellation = { cancelledBy, cancelRequestedOn: askedOn, refundAmount };
+                } else {
+                    cancellation = { cancelledBy: 'host', cancelRequestedOn: null, refundAmount };
+                }
+            }
+
             if (action === 'cancel' && bookingRequest.reservationId) {
                 await tx.reservation.deleteMany({ where: { id: bookingRequest.reservationId } });
                 reservationId = null;
@@ -146,14 +193,18 @@ export async function PATCH(
                     decidedAt: new Date(),
                     reservationId,
                     ...(payment || {}),
+                    ...(cancellation || {}),
                 },
             });
             if (count !== 1) {
                 throw new ActionError('This request was just updated. Refresh and try again.', 409);
             }
 
-            return { ...bookingRequest, status: nextStatus[action], hostMessage, reservationId, ...(payment || {}) };
+            return { ...bookingRequest, status: nextStatus[action], hostMessage, reservationId, ...(payment || {}), ...(cancellation || {}) };
         });
+
+        // A door code already queued for today must not go out for a cancelled stay
+        const codeStopped = action !== 'cancel' || (await cancelScheduledCheckInEmail(updated));
 
         // Tell the guest (best effort; the decision is saved either way)
         let emailSent = false;
@@ -178,7 +229,9 @@ export async function PATCH(
                     extras: updated.extras,
                     status: updated.status as 'ACCEPTED' | 'DECLINED' | 'CANCELLED',
                     hostMessage: updated.hostMessage,
-                    // Cancelling a paid booking: tell the guest what they paid (#60)
+                    // Cancelling a paid booking: what they paid and get back (#57, #60)
+                    cancelledBy: updated.cancelledBy as 'guest' | 'host' | null,
+                    refundAmount: updated.refundAmount,
                     paidAmount: updated.status === 'CANCELLED' && updated.paymentStatus === PAYMENT_STATUS.PAID
                         ? updated.totalPrice
                         : null,
@@ -204,6 +257,8 @@ export async function PATCH(
             status: updated.status,
             reservationId: updated.reservationId,
             emailSent,
+            refundAmount: action === 'cancel' ? updated.refundAmount : null,
+            doorCodeMayStillSend: !codeStopped,
         });
     } catch (error) {
         if (error instanceof ActionError) {

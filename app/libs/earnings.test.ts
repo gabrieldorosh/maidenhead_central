@@ -77,4 +77,26 @@ describe('computeEarnings', () => {
         expect(none.totals.revenue.total).toBe(0);
         expect(none.totals.occupancy).toBe(0);
     });
+
+    it('counts what was kept from cancelled bookings, in their check-in month', () => {
+        const booking = { listingId: 'a', startDate: day('2027-05-10'), totalPrice: 400 };
+        const { months, totals } = computeEarnings({
+            ...base, reservations: [], requests: [],
+            cancelled: [{ ...booking, refundAmount: 200 }, { ...booking, refundAmount: 400 }, { ...booking, refundAmount: null }, { ...booking, listingId: 'zzz', refundAmount: 0 }],
+        });
+        expect(months[4]).toMatchObject({ kept: 200, paid: 200, bookings: 0, revenue: { website: 200, total: 200 } });
+        expect(totals.kept).toBe(200);
+    });
+
+    it('counts a blocked night once, and not when it is booked', () => {
+        const { months } = computeEarnings({
+            ...base, requests: [],
+            reservations: [
+                { id: 's', listingId: 'a', startDate: day('2027-05-10'), endDate: day('2027-05-12'), totalPrice: 0, source: 'website' },
+                { id: 'x', listingId: 'a', startDate: day('2027-05-10'), endDate: day('2027-05-14'), totalPrice: 0, source: 'ical', isBlock: true },
+                { id: 'b', listingId: 'a', startDate: day('2027-05-13'), endDate: day('2027-05-14'), totalPrice: 0, source: 'blocked' },
+            ],
+        });
+        expect(months[4]).toMatchObject({ blockedNights: 2, cleans: 1, nights: { website: 2, airbnb: 0, manual: 0 } });
+    });
 });

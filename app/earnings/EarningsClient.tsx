@@ -32,7 +32,7 @@ const EarningsClient: React.FC<EarningsClientProps> = ({ earnings, homes, select
 
     const tiles = [
         { label: 'Booking revenue', value: pounds(totals.revenue.total), note: `Website ${pounds(totals.revenue.website)} · Direct ${pounds(totals.revenue.manual)}` },
-        { label: 'Paid', value: pounds(totals.paid), note: totals.awaiting ? `${pounds(totals.awaiting)} awaiting payment` : 'Nothing awaiting payment' },
+        { label: 'Paid', value: pounds(totals.paid), note: [totals.awaiting ? `${pounds(totals.awaiting)} awaiting payment` : 'Nothing awaiting payment', totals.kept ? `${pounds(totals.kept)} kept from cancelled bookings` : ''].filter(Boolean).join(' · ') },
         { label: 'Nights booked', value: String(bookedNights), note: `${totals.nights.airbnb} from Airbnb (no prices in the feed)` },
         { label: 'Occupancy', value: percent(totals.occupancy), note: `${totals.bookings} stay${totals.bookings === 1 ? '' : 's'} checking in` },
     ];

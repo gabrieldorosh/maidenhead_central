@@ -434,9 +434,10 @@ interface BookingDecisionEmailProps {
   extras?: { name: string; amount: number }[] | null; // included in totalPrice
   status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED';
   hostMessage?: string | null;
-  // On a cancellation after the guest paid (#60): what they paid. The refund
-  // itself is arranged by the host until a cancellation policy is set (#57).
+  // On a cancellation: who asked for it, and what the guest paid and gets back (#57, #60)
+  cancelledBy?: 'guest' | 'host' | null;
   paidAmount?: number | null;
+  refundAmount?: number | null;
   // Bank transfer details, included when a request is accepted (#53)
   payment?: {
     reference: string;
@@ -482,8 +483,12 @@ export function createBookingDecisionEmail({
   hostMessage,
   payment,
   paidAmount,
+  refundAmount,
+  cancelledBy,
 }: BookingDecisionEmailProps): string {
-  const copy = decisionCopy[status];
+  const copy = status === 'CANCELLED' && cancelledBy === 'guest'
+    ? { title: decisionCopy.CANCELLED.title, body: 'We have cancelled your booking, as you asked. Reply to this email if you have any questions.' }
+    : decisionCopy[status];
   const row = (label: string, value: string) => `
     <tr>
       <td style="padding: 8px 0; font-size: 15px; color: #5b6475;">${label}</td>
@@ -528,7 +533,7 @@ export function createBookingDecisionEmail({
             ${status === 'CANCELLED' && paidAmount ? `
             <tr>
                 <td style="padding: 0 40px 24px;">
-                    <div style="padding: 16px 20px; border: 1px solid #e3e8f1; border-radius: 12px; font-size: 15px; color: #2b3550;"><strong>About your payment:</strong> you paid ${formatPounds(paidAmount)} for this booking. The host will contact you about your refund. Reply to this email if you have any questions.</div>
+                    <div style="padding: 16px 20px; border: 1px solid #e3e8f1; border-radius: 12px; font-size: 15px; color: #2b3550;"><strong>About your payment:</strong> ${refundText(paidAmount, refundAmount, cancelledBy)}</div>
                 </td>
             </tr>` : ''}
             <tr>
@@ -554,6 +559,15 @@ export function createBookingDecisionEmail({
     </body>
     </html>
   `;
+}
+
+function refundText(paid: number, refund: number | null | undefined, cancelledBy: 'guest' | 'host' | null | undefined): string {
+  const youPaid = `you paid ${formatPounds(paid)} for this booking.`;
+  if (refund === null || refund === undefined) return `${youPaid} We will contact you about your refund.`;
+  const how = 'We will pay it back the same way you paid, within 14 days.';
+  if (cancelledBy !== 'guest') return `${youPaid} You will get a full refund of ${formatPounds(refund)}. ${how}`;
+  if (refund <= 0) return `${youPaid} Under our cancellation policy, no refund is due this close to check-in.`;
+  return `${youPaid} Under our cancellation policy your refund is ${formatPounds(refund)}. ${how}`;
 }
 
 function detailRow(label: string, value: string): string {
@@ -584,7 +598,7 @@ function paymentBlock(
                             ${detailRow('Account number', escapeHtml(bank.accountNumber))}
                         </table>` : `
                         <p style="margin: 0; font-size: 15px; color: #2b3550;">The host will send you bank details shortly. Please use the reference <strong>${escapeHtml(payment.reference)}</strong> when you pay ${formatPounds(totalPrice)}.</p>`}
-                        ${payment.dueBy ? `<p style="margin: 12px 0 0 0; font-size: 15px; color: #b45309;"><strong>Please pay by ${escapeHtml(payment.dueBy)}.</strong> If payment hasn't arrived by then, the booking will be cancelled and the dates released.</p>` : ''}
+                        ${payment.dueBy ? `<p style="margin: 12px 0 0 0; font-size: 15px; color: #b45309;"><strong>Please pay by ${escapeHtml(payment.dueBy)}.</strong> If payment hasn't arrived by then, we may cancel the booking and release the dates.</p>` : ''}
                     </div>
                 </td>
             </tr>`;
@@ -693,6 +707,7 @@ interface HostLockboxReminderProps {
   guestName: string;
   checkInDate: string;
   doorCode: string | null;
+  codeFromPrevious?: boolean; // no new code set, so the guest gets the last one
   paid: boolean;
   requestsUrl: string;
 }
@@ -703,6 +718,7 @@ export function createHostLockboxReminderEmail({
   guestName,
   checkInDate,
   doorCode,
+  codeFromPrevious,
   paid,
   requestsUrl,
 }: HostLockboxReminderProps): string {
@@ -714,7 +730,9 @@ export function createHostLockboxReminderEmail({
         <div style="max-width: 600px; margin: 0 auto;">
             <h1 style="font-size: 22px; margin: 0 0 12px 0;">Set the lockbox for ${escapeHtml(guestName)}</h1>
             <p style="margin: 0 0 12px 0;">${escapeHtml(guestName)} checks in to ${escapeHtml(listingTitle)} on ${escapeHtml(checkInDate)}.</p>
-            ${doorCode
+            ${doorCode && codeFromPrevious
+              ? `<p style="margin: 0 0 12px 0;">No new code is set, so the guest will be sent the last one used on this website: <strong style="font-family: 'Courier New', monospace; font-size: 20px; letter-spacing: 3px;">${escapeHtml(doorCode)}</strong>. If the lockbox has been changed since, for example for an Airbnb guest, enter the current code on the Bookings page.</p>`
+              : doorCode
               ? `<p style="margin: 0 0 12px 0;">Set the lockbox to <strong style="font-family: 'Courier New', monospace; font-size: 20px; letter-spacing: 3px;">${escapeHtml(doorCode)}</strong>.</p>`
               : `<p style="margin: 0 0 12px 0;"><strong>No door code is set yet.</strong> Generate or enter one on the Bookings page, or the guest won't get their check-in email.</p>`}
             ${paid ? '' : `<p style="margin: 0 0 12px 0;"><strong>Payment hasn't been marked as received.</strong> The guest only gets the code once you mark the booking as paid.</p>`}

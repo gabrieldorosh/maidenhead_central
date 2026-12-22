@@ -1,6 +1,7 @@
 import prisma from '@/app/libs/prismadb';
 import { checkInEmailBlocker } from '@/app/libs/checkIn';
 import { manageableListingWhere } from '@/app/libs/admin';
+import { isPaymentOverdue } from '@/app/libs/payments';
 
 interface IParams {
     hostId: string;
@@ -19,11 +20,25 @@ export default async function getBookingRequests({ hostId, isAdmin }: IParams) {
 
     const now = new Date();
 
-    return requests.map(({ doorCodeEncrypted, ...request }) => ({
+    // Without a code of its own, a booking uses the last one before it at that home
+    const hasEarlierCode = (request: { listingId: string; startDate: Date }) =>
+        requests.some((r) => r.listingId === request.listingId && r.status === 'ACCEPTED' && r.doorCodeEncrypted && r.startDate < request.startDate);
+
+    return requests.map(({ doorCodeEncrypted, checkInEmailScheduledId: _scheduledId, ...stored }) => {
+        // Queued with Resend and past its time: it has gone out
+        const sentAt = stored.checkInEmailSentAt
+            ?? (stored.checkInEmailScheduledFor && stored.checkInEmailScheduledFor <= now ? stored.checkInEmailScheduledFor : null);
+        return { ...stored, checkInEmailSentAt: sentAt, doorCodeEncrypted };
+    }).map(({ doorCodeEncrypted, ...request }) => ({
         ...request,
+        usesLastDoorCode: !doorCodeEncrypted && hasEarlierCode(request),
+        paymentOverdue: isPaymentOverdue(request, now),
+        checkInEmailScheduledFor: request.checkInEmailScheduledFor?.toISOString() || null,
+        paymentOverdueNoticeAt: request.paymentOverdueNoticeAt?.toISOString() || null,
+        noDoorCodeAlertAt: null,
         // The code itself is only fetched on demand by the host
-        hasDoorCode: !!doorCodeEncrypted,
-        checkInEmailBlocker: checkInEmailBlocker({ ...request, doorCodeEncrypted }, now, { checkInTime: request.listing.guestInfo?.checkInTime }),
+        hasDoorCode: !!doorCodeEncrypted || hasEarlierCode(request),
+        checkInEmailBlocker: checkInEmailBlocker({ ...request, doorCodeEncrypted: doorCodeEncrypted ?? (hasEarlierCode(request) ? 'last' : null) }, now, { checkInTime: request.listing.guestInfo?.checkInTime }),
         paidAt: request.paidAt?.toISOString() || null,
         paymentDueAt: request.paymentDueAt?.toISOString() || null,
         doorCodeSetAt: request.doorCodeSetAt?.toISOString() || null,

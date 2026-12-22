@@ -10,7 +10,12 @@ type SendPayload = Parameters<Resend['emails']['send']>[0];
 type SendResult = Awaited<ReturnType<Resend['emails']['send']>>;
 
 export interface Mailer {
-    emails: { send: (payload: SendPayload) => Promise<SendResult> };
+    emails: {
+        send: (payload: SendPayload) => Promise<SendResult>;
+        // Missing in the demo, which can't schedule: emails there go when they're due
+        cancel?: Resend['emails']['cancel'];
+        get?: Resend['emails']['get'];
+    };
 }
 
 const asList = (value: unknown): string[] =>

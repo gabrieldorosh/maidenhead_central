@@ -41,11 +41,16 @@ const EarningsPage = async ({ searchParams }: Props) => {
     const to = new Date(Date.UTC(year + 1, 0, 2));
     const reservations = await prisma.reservation.findMany({
         where: { listingId: { in: listingIds }, startDate: { lt: to }, endDate: { gt: from } },
-        select: { id: true, listingId: true, startDate: true, endDate: true, totalPrice: true, source: true },
+        select: { id: true, listingId: true, startDate: true, endDate: true, totalPrice: true, source: true, isBlock: true },
     });
     const requests = await prisma.bookingRequest.findMany({
         where: { reservationId: { in: reservations.map((r) => r.id) } },
         select: { reservationId: true, paymentStatus: true },
+    });
+
+    const cancelled = await prisma.bookingRequest.findMany({
+        where: { listingId: { in: listingIds }, status: 'CANCELLED', paymentStatus: 'PAID', startDate: { gte: from, lt: to } },
+        select: { listingId: true, startDate: true, totalPrice: true, refundAmount: true },
     });
 
     const fee = getCleaningFee();
@@ -54,6 +59,7 @@ const EarningsPage = async ({ searchParams }: Props) => {
         listingIds,
         reservations,
         requests,
+        cancelled,
         cleaningFee: fee.amount,
     });
 

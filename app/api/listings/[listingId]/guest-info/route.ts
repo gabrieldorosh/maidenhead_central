@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/app/libs/prismadb';
 import { manageableListingWhere } from '@/app/libs/admin';
 import getCurrentUser from '@/app/actions/getCurrentUser';
+import { refreshScheduledCheckInEmails } from '@/app/libs/checkInEmail';
 import { lookupArea } from '@/app/libs/approxArea';
 
 const FIELDS = {
@@ -62,6 +63,9 @@ export async function PUT(request: Request, { params }: { params: Promise<{ list
         create: { listingId: listing.id, ...data },
         update: data,
     });
+
+    // Today's queued check-in emails were written with the old details
+    await refreshScheduledCheckInEmails(listing.id);
 
     // Keep the public map's approximate area in step with the address
     if (data.address) {

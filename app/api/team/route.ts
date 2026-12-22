@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import prisma from '@/app/libs/prismadb';
 import { isAdminEmail, requireAdmin } from '@/app/libs/admin';
+import { noticeNewHost } from '@/app/libs/hostSecurity';
 import { isRole } from '@/app/libs/roles';
 
 export const dynamic = 'force-dynamic';
@@ -50,7 +51,7 @@ export async function PUT(request: Request) {
 
     const matches = await prisma.user.findMany({
         where: { email: { equals: email, mode: 'insensitive' } },
-        select: { id: true, email: true, emailVerified: true },
+        select: { id: true, email: true, emailVerified: true, role: true },
         take: 2,
     });
     // Older sign-ups could differ only by capital letters; don't guess which is real
@@ -92,6 +93,8 @@ export async function PUT(request: Request) {
         data: { role, cleanerListingIds },
         select: teamSelect,
     });
+
+    if (role === 'admin' && target.role !== 'admin') await noticeNewHost(updated, currentUser);
 
     return NextResponse.json(updated);
 }

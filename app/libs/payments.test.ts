@@ -72,9 +72,10 @@ describe('isPaid', () => {
 describe('payment deadline', () => {
     const day = (iso: string) => new Date(iso);
 
-    it('is off unless PAYMENT_DEADLINE_DAYS is a whole number from 1 to 30', () => {
-        expect(getPaymentDeadlineDays({})).toBeNull();
-        expect(getPaymentDeadlineDays({ PAYMENT_DEADLINE_DAYS: '' })).toBeNull();
+    it('is 3 days unless PAYMENT_DEADLINE_DAYS says otherwise', () => {
+        expect(getPaymentDeadlineDays({})).toBe(3);
+        expect(getPaymentDeadlineDays({ PAYMENT_DEADLINE_DAYS: '' })).toBe(3);
+        expect(getPaymentDeadlineDays({ PAYMENT_DEADLINE_DAYS: '7' })).toBe(7);
         expect(getPaymentDeadlineDays({ PAYMENT_DEADLINE_DAYS: '0' })).toBeNull();
         expect(getPaymentDeadlineDays({ PAYMENT_DEADLINE_DAYS: '31' })).toBeNull();
         expect(getPaymentDeadlineDays({ PAYMENT_DEADLINE_DAYS: '2.5' })).toBeNull();
@@ -100,11 +101,11 @@ describe('payment deadline', () => {
         expect(computePaymentDueAt(day('2027-03-01T10:00:00Z'), day('2027-04-01T00:00:00Z'), null)).toBeNull();
     });
 
-    it('is overdue only for accepted, unpaid bookings past the deadline', () => {
+    it('is overdue only for accepted, unpaid bookings once the due day is over', () => {
         const base = { status: 'ACCEPTED', paymentStatus: 'AWAITING', paymentDueAt: day('2027-03-04T10:00:00Z') };
-        const after = day('2027-03-04T10:00:01Z');
+        const after = day('2027-03-05T00:00:01Z');
         expect(isPaymentOverdue(base, after)).toBe(true);
-        expect(isPaymentOverdue(base, day('2027-03-04T10:00:00Z'))).toBe(false);
+        expect(isPaymentOverdue(base, day('2027-03-04T23:59:00Z'))).toBe(false);
         expect(isPaymentOverdue({ ...base, paymentStatus: 'PAID' }, after)).toBe(false);
         expect(isPaymentOverdue({ ...base, status: 'CANCELLED' }, after)).toBe(false);
         expect(isPaymentOverdue({ ...base, paymentDueAt: null }, after)).toBe(false);

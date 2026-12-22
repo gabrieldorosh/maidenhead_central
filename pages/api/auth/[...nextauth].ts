@@ -11,6 +11,11 @@ import {
     isOAuthEmailVerified,
     sendVerificationEmail,
 } from "../../../app/libs/emailVerification"
+import { allowLoginAttempt, clearLoginAttempts, clientIp, TOO_MANY_ATTEMPTS_ERROR } from "../../../app/libs/loginLimit"
+import { noticeNewDevice } from "../../../app/libs/hostSecurity"
+
+// Checked when there's no such account, so the answer takes as long either way
+const UNKNOWN_ACCOUNT_HASH = bcrypt.hashSync("no such account", 12)
 
 export const authOptions: AuthOptions = {
     adapter: PrismaAdapter(prisma),
@@ -25,7 +30,7 @@ export const authOptions: AuthOptions = {
                 email: { label: "Email", type: "text" },
                 password: { label: "Password", type: "password" }
             },
-            async authorize(credentials) {
+            async authorize(credentials, req) {
                 if (!credentials?.email || !credentials?.password) {
                     throw new Error("Missing credentials")
                 }
@@ -33,6 +38,9 @@ export const authOptions: AuthOptions = {
                 // Exact match first; otherwise ignore case, but only when exactly
                 // one account matches (older accounts may have mixed-case emails)
                 const email = credentials.email.trim()
+                if (!(await allowLoginAttempt(email, clientIp(req.headers)))) {
+                    throw new Error(TOO_MANY_ATTEMPTS_ERROR)
+                }
                 let user = await prisma.user.findUnique({ where: { email } })
                 if (!user) {
                     const matches = await prisma.user.findMany({
@@ -44,7 +52,8 @@ export const authOptions: AuthOptions = {
 
                 // Check if the user exists
                 if (!user || !user?.hashedPassword) {
-                    throw new Error("Invalid credentials")  
+                    await bcrypt.compare(credentials.password, UNKNOWN_ACCOUNT_HASH)
+                    throw new Error("Invalid credentials")
                 }
 
                 // Check if the password is correct
@@ -57,6 +66,8 @@ export const authOptions: AuthOptions = {
                 if (!isCorrectPassword) {
                     throw new Error("Invalid credentials")
                 }
+
+                await clearLoginAttempts(email)
 
                 // Email-and-password accounts must confirm their email before
                 // signing in, including accounts made before this was required.
@@ -72,6 +83,9 @@ export const authOptions: AuthOptions = {
                     }
                     throw new Error(EMAIL_NOT_VERIFIED_ERROR)
                 }
+
+                const userAgent = req.headers?.["user-agent"]
+                await noticeNewDevice(user, typeof userAgent === "string" ? userAgent : "")
 
                 return user;
             }
@@ -90,12 +104,15 @@ export const authOptions: AuthOptions = {
         async jwt({ token, user }) {
             if (user) {
                 token.id = user.id;
+                // When they logged in; unlike iat, this never moves on by itself
+                token.signedInAt = Date.now();
             }
             return token;
         },
         async session({ session, token }) {
             if (session.user) {
                 session.user.id = token.id as string;
+                session.signedInAt = token.signedInAt;
             }
             return session;
         }

@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-import { appEnv, BASE_URL, E2E_PORT } from './e2e/env';
+import { appEnv, BASE_URL, E2E_PORT, OFFLINE } from './e2e/env';
 
 // End-to-end tests (#65, #66). They need a local MongoDB replica set:
 //   npm run e2e:db     (starts one in Docker on port 27018)
@@ -26,8 +26,8 @@ export default defineConfig({
     projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
     webServer: {
         command: process.env.E2E_SKIP_BUILD
-            ? `npx next start -p ${E2E_PORT}`
-            : `npx next build && npx next start -p ${E2E_PORT}`,
+            ? `${OFFLINE} npx next start -p ${E2E_PORT}`
+            : `npx next build && ${OFFLINE} npx next start -p ${E2E_PORT}`,
         url: BASE_URL,
         env: appEnv,
         timeout: 300_000,

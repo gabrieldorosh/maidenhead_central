@@ -16,6 +16,7 @@ export const HAND_ADDED_SOURCES: string[] = [RESERVATION_SOURCE.MANUAL, RESERVAT
 type ReservationLike = {
     source?: string | null;
     totalPrice: number;
+    isBlock?: boolean | null;
 };
 
 // True for reservations imported from an external calendar (e.g. Airbnb iCal).
@@ -32,7 +33,7 @@ export type ReservationKind = 'airbnb' | 'website' | 'manual' | 'blocked';
 
 export function reservationKind(reservation: ReservationLike): ReservationKind {
     if (reservation.source === RESERVATION_SOURCE.MANUAL) return 'manual';
-    if (reservation.source === RESERVATION_SOURCE.BLOCKED) return 'blocked';
+    if (reservation.source === RESERVATION_SOURCE.BLOCKED || reservation.isBlock) return 'blocked';
     return isSyncedReservation(reservation) ? 'airbnb' : 'website';
 }
 
@@ -59,5 +60,14 @@ export const notSyncedReservationWhere: Prisma.ReservationWhereInput = {
         { source: { in: [RESERVATION_SOURCE.WEBSITE, ...HAND_ADDED_SOURCES] } },
         { source: { isSet: false }, totalPrice: { gt: 0 } },
         { source: null, totalPrice: { gt: 0 } },
+    ],
+};
+
+// Real stays only: not dates closed here or on Airbnb. Spelled out because on
+// MongoDB a plain "not" filter skips documents without the field.
+export const guestStayWhere: Prisma.ReservationWhereInput = {
+    AND: [
+        { OR: [{ source: { not: RESERVATION_SOURCE.BLOCKED } }, { source: { isSet: false } }, { source: null }] },
+        { OR: [{ isBlock: false }, { isBlock: { isSet: false } }, { isBlock: null }] },
     ],
 };

@@ -14,6 +14,7 @@ export interface EarningsReservation {
     endDate: string | Date;
     totalPrice: number;
     source?: string | null;
+    isBlock?: boolean | null;
 }
 
 export interface EarningsRequest {
@@ -21,11 +22,20 @@ export interface EarningsRequest {
     paymentStatus: string | null;
 }
 
+// A booking cancelled after the guest paid, where the policy lets the host keep some of it
+export interface CancelledPayment {
+    listingId: string;
+    startDate: string | Date;
+    totalPrice: number;
+    refundAmount: number | null;
+}
+
 export interface MonthEarnings {
     month: number; // 0-11
     revenue: { website: number; manual: number; total: number };
     // Website bookings by payment state (by check-in month)
     paid: number;
+    kept: number; // from cancelled bookings, included in paid and website revenue
     awaiting: number;
     bookings: number; // stays checking in this month, not counting blocks
     nights: Record<Exclude<ReservationKind, 'blocked'>, number>;
@@ -47,6 +57,7 @@ const emptyMonth = (month: number): MonthEarnings => ({
     month,
     revenue: { website: 0, manual: 0, total: 0 },
     paid: 0,
+    kept: 0,
     awaiting: 0,
     bookings: 0,
     nights: { website: 0, airbnb: 0, manual: 0 },
@@ -71,6 +82,7 @@ export function computeEarnings({
     listingIds,
     reservations,
     requests,
+    cancelled = [],
     cleaningFee,
     serviceFeeRate = SERVICE_FEE_RATE,
 }: {
@@ -78,6 +90,7 @@ export function computeEarnings({
     listingIds: string[];
     reservations: EarningsReservation[];
     requests: EarningsRequest[];
+    cancelled?: CancelledPayment[];
     cleaningFee: number;
     serviceFeeRate?: number;
 }): YearEarnings {
@@ -87,6 +100,11 @@ export function computeEarnings({
     );
     const months = Array.from({ length: 12 }, (_, m) => emptyMonth(m));
     const yearKey = String(year);
+
+    // A home can be blocked on a night that is also booked (Airbnb blocks dates
+    // it sees booked here), or blocked twice: count each blocked night once
+    const bookedNights = new Set<string>();
+    const blockedNights = new Set<string>();
 
     for (const reservation of reservations) {
         if (!homes.has(reservation.listingId)) continue;
@@ -98,9 +116,13 @@ export function computeEarnings({
         // Nights, in the month each falls in
         for (let day = start; day < end; day = nextDay(day)) {
             if (!day.startsWith(yearKey)) continue;
-            const m = months[Number(day.slice(5, 7)) - 1];
-            if (kind === 'blocked') m.blockedNights++;
-            else m.nights[kind]++;
+            const night = `${day} ${reservation.listingId}`;
+            if (kind === 'blocked') {
+                blockedNights.add(night);
+            } else {
+                bookedNights.add(night);
+                months[Number(day.slice(5, 7)) - 1].nights[kind]++;
+            }
         }
 
         if (kind === 'blocked') continue;
@@ -123,6 +145,22 @@ export function computeEarnings({
         }
     }
 
+    for (const night of blockedNights) {
+        if (!bookedNights.has(night)) months[Number(night.slice(5, 7)) - 1].blockedNights++;
+    }
+
+    // Money kept from cancelled bookings, in the month they would have checked
+    // in. Cancelled before refunds were recorded: unknown, so left out.
+    for (const booking of cancelled) {
+        const start = stayDayKey(booking.startDate);
+        if (!homes.has(booking.listingId) || !start.startsWith(yearKey) || booking.refundAmount === null) continue;
+        const kept = roundPounds(booking.totalPrice - booking.refundAmount);
+        const m = months[Number(start.slice(5, 7)) - 1];
+        m.kept += kept;
+        m.paid += kept;
+        m.revenue.website += kept;
+    }
+
     for (const m of months) {
         const days = monthDays(year, m.month).length;
         m.revenue.total = m.revenue.website + m.revenue.manual;
@@ -138,6 +176,7 @@ export function computeEarnings({
         sum.revenue.manual += m.revenue.manual;
         sum.revenue.total += m.revenue.total;
         sum.paid += m.paid;
+        sum.kept += m.kept;
         sum.awaiting += m.awaiting;
         sum.bookings += m.bookings;
         sum.nights.website += m.nights.website;

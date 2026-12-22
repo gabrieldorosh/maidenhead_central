@@ -2,9 +2,11 @@ import * as ical from 'node-ical';
 import { describe, expect, it } from 'vitest';
 
 import {
+    dropEchoes,
     ExistingSyncedReservation,
     extractFeedEvents,
     FeedEvent,
+    isAirbnbBlock,
     planSync,
     toReservationDate,
 } from './calendarSyncPlan';
@@ -57,8 +59,8 @@ describe('extractFeedEvents', () => {
             windowStart
         );
         expect(events).toEqual([
-            { uid: 'airbnb-1', startDate: utc('2027-01-10'), endDate: utc('2027-01-13') },
-            { uid: 'airbnb-2', startDate: utc('2027-01-20'), endDate: utc('2027-01-22') },
+            { uid: 'airbnb-1', startDate: utc('2027-01-10'), endDate: utc('2027-01-13'), isBlock: false },
+            { uid: 'airbnb-2', startDate: utc('2027-01-20'), endDate: utc('2027-01-22'), isBlock: false },
         ]);
     });
 
@@ -93,7 +95,7 @@ describe('extractFeedEvents', () => {
 
 describe('planSync', () => {
     const now = utc('2027-01-15');
-    const ev = (uid: string, start: string, end: string): FeedEvent => ({ uid, startDate: utc(start), endDate: utc(end) });
+    const ev = (uid: string, start: string, end: string): FeedEvent => ({ uid, startDate: utc(start), endDate: utc(end), isBlock: false });
     const res = (id: string, icalUid: string | null, start: string | Date, end: string | Date): ExistingSyncedReservation => ({
         id,
         icalUid,
@@ -171,5 +173,22 @@ describe('planSync', () => {
 
     it('an empty feed with no reservations does nothing', () => {
         expect(planSync([], [], now)).toEqual({ create: [], update: [], delete: [] });
+    });
+});
+
+describe('blocked dates', () => {
+    it('tells an Airbnb block from a stay, and never treats a Booking.com stay as a block', () => {
+        expect(isAirbnbBlock('Airbnb (Not available)')).toBe(true);
+        expect(isAirbnbBlock('Reserved')).toBe(false);
+        expect(isAirbnbBlock('CLOSED - Not available')).toBe(false);
+        expect(isAirbnbBlock(undefined)).toBe(false);
+    });
+
+    it('drops blocks that only repeat a booking from this site, but keeps real stays on those dates', () => {
+        const dates = { startDate: utc('2027-02-01'), endDate: utc('2027-02-04') };
+        const block = { uid: 'b', ...dates, isBlock: true };
+        const stay = { uid: 's', ...dates, isBlock: false };
+        expect(dropEchoes([block, stay], [{ ...dates }])).toEqual([stay]);
+        expect(dropEchoes([block], [])).toEqual([block]);
     });
 });

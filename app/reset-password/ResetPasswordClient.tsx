@@ -9,8 +9,8 @@ import Button from '../components/Button';
 import Heading from '../components/Heading';
 import Input from '../components/inputs/Input';
 import useLogInModal from '../hooks/useLogInModal';
-
-const MIN = 8;
+import { newPasswordRules } from '../libs/formRules';
+import { MIN_PASSWORD_LENGTH as MIN } from '../libs/passwordRules';
 
 const ResetPasswordClient: React.FC<{ token: string }> = ({ token }) => {
     const logInModal = useLogInModal();
@@ -46,7 +46,7 @@ const ResetPasswordClient: React.FC<{ token: string }> = ({ token }) => {
                         <Input
                             id="password" label="New password" type="password" autoComplete="new-password" hint={`At least ${MIN} characters`}
                             disabled={isLoading || !token} register={register} errors={errors} required requiredMessage="Enter a new password"
-                            rules={{ minLength: { value: MIN, message: `Use at least ${MIN} characters` } }}
+                            rules={newPasswordRules}
                         />
                         <Input
                             id="confirm" label="Type it again" type="password" autoComplete="new-password"

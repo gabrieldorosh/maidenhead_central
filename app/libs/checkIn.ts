@@ -67,6 +67,14 @@ export function sendTimeFor(checkInTime: string | null | undefined): string {
     return `${String(Math.floor(safe / 60)).padStart(2, '0')}:${String(safe % 60).padStart(2, '0')}`;
 }
 
+// The moment the check-in email goes out: that UK time on check-in day
+export function sendInstantFor(startDate: Date, checkInTime: string | null | undefined): Date {
+    const midnight = Date.parse(`${ukDateKey(startDate)}T00:00:00Z`);
+    // UK clocks are 0 or 60 minutes ahead of UTC; read it at noon, after any change
+    const offset = ukMinutes(new Date(midnight + 12 * 60 * 60 * 1000)) - 12 * 60;
+    return new Date(midnight + (parseClockTime(sendTimeFor(checkInTime))! - offset) * 60 * 1000);
+}
+
 export interface BlockerOptions {
     checkInTime?: string | null; // the home's check-in time, e.g. "16:00"
     anyTimeOnTheDay?: boolean; // host pressing Send: skip the time of day

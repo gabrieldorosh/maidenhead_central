@@ -63,17 +63,21 @@ export function isPaid(request: { paymentStatus?: string | null }): boolean {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-// Optional payment deadline. Off unless PAYMENT_DEADLINE_DAYS is set (1-30).
+export const DEFAULT_PAYMENT_DEADLINE_DAYS = 3; // as in the booking terms
+
+// Days a guest has to pay after we accept. PAYMENT_DEADLINE_DAYS changes it
+// (1-30), and 0 turns it off.
 export function getPaymentDeadlineDays(env: Record<string, string | undefined> = process.env): number | null {
     const raw = env.PAYMENT_DEADLINE_DAYS?.trim();
-    if (!raw || !/^\d+$/.test(raw)) return null;
+    if (!raw) return DEFAULT_PAYMENT_DEADLINE_DAYS;
+    if (!/^\d+$/.test(raw)) return null;
     const days = Number(raw);
     return days >= 1 && days <= 30 ? days : null;
 }
 
 /**
  * When an accepted booking must be paid by: N days after accepting, but no
- * later than a day before check-in. Returns null (no auto-cancel) when the
+ * later than a day before check-in. Returns null (no due date) when the
  * deadline is off, or the stay is too soon to leave the guest at least a
  * day to pay; the host handles those by hand.
  */
@@ -84,6 +88,9 @@ export function computePaymentDueAt(acceptedAt: Date, startDate: Date, days: num
     return new Date(due);
 }
 
+const ukDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' });
+
+// Guests are told a day ("pay by Friday"), so it's only late once that UK day is over
 export function isPaymentOverdue(
     request: { status: string; paymentStatus?: string | null; paymentDueAt?: Date | null },
     now: Date
@@ -92,6 +99,6 @@ export function isPaymentOverdue(
         request.status === 'ACCEPTED' &&
         request.paymentStatus === PAYMENT_STATUS.AWAITING &&
         !!request.paymentDueAt &&
-        now > request.paymentDueAt
+        ukDay.format(now) > ukDay.format(request.paymentDueAt)
     );
 }

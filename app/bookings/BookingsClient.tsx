@@ -22,6 +22,7 @@ import { RESERVATION_KIND_LABEL } from '../libs/reservationSource';
 
 type Booking = HostBooking<SafeBookingRequest, SafeReservation>;
 type RequestAction = 'accept' | 'decline' | 'cancel';
+type CancelledBy = 'guest' | 'host';
 type View = 'upcoming' | 'past' | 'closed';
 
 const actionCopy: Record<RequestAction, { title: string; label: string; done: string; body: string }> = {
@@ -92,34 +93,49 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations 
     // Accept, decline or cancel a request (emails the guest)
     const [pending, setPending] = useState<{ request: SafeBookingRequest; action: RequestAction } | null>(null);
     const [hostMessage, setHostMessage] = useState('');
+    const [cancelledBy, setCancelledBy] = useState<CancelledBy | null>(null);
+    const [requestedOn, setRequestedOn] = useState(today);
+    const [calendarUnchecked, setCalendarUnchecked] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
 
     const openAction = useCallback((request: SafeBookingRequest, action: RequestAction) => {
         setHostMessage('');
+        setCancelledBy(null);
+        setRequestedOn(today);
+        setCalendarUnchecked(false);
         setPending({ request, action });
-    }, []);
+    }, [today]);
     const closeAction = useCallback(() => { if (!isLoading) setPending(null); }, [isLoading]);
     const confirmAction = useCallback(async () => {
         if (!pending) return;
+        const isPaidCancel = pending.action === 'cancel' && !!pending.request.paidAt;
+        if (isPaidCancel && !cancelledBy) {
+            toast.error('Choose who is cancelling');
+            return;
+        }
         setIsLoading(true);
         try {
             const { data } = await axios.patch(`/api/booking-requests/${pending.request.id}`, {
                 action: pending.action,
                 message: hostMessage || undefined,
+                ...(pending.action === 'cancel' && cancelledBy ? { cancelledBy, requestedOn: cancelledBy === 'guest' ? requestedOn : undefined } : {}),
+                ...(calendarUnchecked ? { skipCalendarCheck: true } : {}),
             });
-            toast.success(actionCopy[pending.action].done);
+            toast.success(data.refundAmount ? `Booking cancelled. Pay back ${formatPounds(data.refundAmount)}.` : actionCopy[pending.action].done, data.refundAmount ? { duration: 10000 } : undefined);
+            if (data.doorCodeMayStillSend) toast.error('The door code email for today could not be stopped. Change the lockbox code.', { duration: 10000 });
             if (!data.emailSent) toast.error('The guest email could not be sent. Please contact the guest directly.');
             // Keep an accepted booking open so payment and the door code are right there
             if (pending.action === 'accept') setOpen((current) => new Set(current).add(pending.request.id));
             setPending(null);
             router.refresh();
         } catch (error) {
-            const message = axios.isAxiosError<{ error?: string }>(error) ? error.response?.data?.error : undefined;
-            toast.error(message || 'Something went wrong');
+            const data = axios.isAxiosError<{ error?: string; code?: string }>(error) ? error.response?.data : undefined;
+            if (data?.code === 'calendar-unchecked') setCalendarUnchecked(true);
+            else toast.error(data?.error || 'Something went wrong');
         } finally {
             setIsLoading(false);
         }
-    }, [pending, hostMessage, router]);
+    }, [pending, hostMessage, cancelledBy, requestedOn, calendarUnchecked, router]);
 
     // Remove a booking that was added by hand (no email is sent)
     const [removing, setRemoving] = useState<SafeReservation | null>(null);
@@ -232,8 +248,8 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations 
                 onClose={closeAction}
                 onSubmit={confirmAction}
                 title={pending ? actionCopy[pending.action].title : ''}
-                body={pending ? <ActionBody request={pending.request} action={pending.action} message={hostMessage} onMessage={setHostMessage} disabled={isLoading} /> : undefined}
-                actionLabel={isLoading ? 'Saving…' : pending ? actionCopy[pending.action].label : ''}
+                body={pending ? <ActionBody request={pending.request} action={pending.action} message={hostMessage} onMessage={setHostMessage} disabled={isLoading} cancelledBy={cancelledBy} onCancelledBy={setCancelledBy} requestedOn={requestedOn} onRequestedOn={setRequestedOn} today={today} calendarUnchecked={calendarUnchecked} /> : undefined}
+                actionLabel={isLoading ? 'Saving…' : calendarUnchecked ? 'Accept anyway' : pending ? actionCopy[pending.action].label : ''}
                 secondaryAction={closeAction}
                 secondaryActionLabel="Back"
                 disabled={isLoading}
@@ -343,7 +359,7 @@ const BookingRow: React.FC<BookingRowProps> = ({ booking, today, isPast, expande
     const status = request?.status === 'DECLINED' ? <span className={chipStyles.closed}>Declined</span>
         : request?.status === 'CANCELLED' ? <span className={chipStyles.cancelled}>Cancelled</span>
         : stayingNow ? <span className={chipStyles.now}>Staying now</span>
-        : todo === 'payment' ? <span className={chipStyles.todo}>Awaiting payment</span>
+        : todo === 'payment' ? <span className={request?.paymentOverdue ? chipStyles.cancelled : chipStyles.todo}>{request?.paymentOverdue ? 'Payment overdue' : 'Awaiting payment'}</span>
         : todo === 'door-code' ? <span className={chipStyles.todo}>Paid · no door code</span>
         : request && !isPast ? <span className={chipStyles.ready}>Paid</span>
         : null;
@@ -459,7 +475,13 @@ const ActionBody: React.FC<{
     message: string;
     onMessage: (value: string) => void;
     disabled: boolean;
-}> = ({ request: r, action, message, onMessage, disabled }) => {
+    cancelledBy: CancelledBy | null;
+    onCancelledBy: (value: CancelledBy) => void;
+    requestedOn: string;
+    onRequestedOn: (value: string) => void;
+    today: string;
+    calendarUnchecked: boolean;
+}> = ({ request: r, action, message, onMessage, disabled, cancelledBy, onCancelledBy, requestedOn, onRequestedOn, today, calendarUnchecked }) => {
     const rows: [string, React.ReactNode][] = [
         ['Home', r.listing.title],
         ['Check-in', dayFmt(r.startDate, 'EEE d MMM yyyy')],
@@ -469,7 +491,7 @@ const ActionBody: React.FC<{
         ...(r.extras?.length ? [['Extras', r.extras.map((extra) => extra.name).join(', ')] as [string, React.ReactNode]] : []),
         ['Total', <span key="t" className="font-extrabold text-primary">{formatPounds(r.totalPrice)}</span>],
     ];
-    const refund = action === 'cancel' && r.paidAt ? guestCancellationRefund(new Date(r.startDate), new Date(), r.totalPrice) : null;
+    const refund = requestedOn ? guestCancellationRefund(new Date(r.startDate), new Date(`${requestedOn}T12:00:00Z`), r.totalPrice) : null;
     return (
         <div className="flex flex-col gap-5">
             <div>
@@ -484,12 +506,40 @@ const ActionBody: React.FC<{
                     </div>
                 ))}
             </dl>
-            {refund && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" data-testid="refund-note">
-                    <p className="font-semibold">Refund under the cancellation policy</p>
-                    <p>If the guest asked to cancel: {formatPounds(refund.amount)} ({refund.percent}%).</p>
-                    <p>If you&apos;re cancelling: the full {formatPounds(r.totalPrice)}.</p>
-                </div>
+            {calendarUnchecked && (
+                <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                    We couldn&apos;t check the Airbnb calendar just now. Look on Airbnb that these dates are still free before you accept.
+                </p>
+            )}
+            {action === 'cancel' && r.paidAt && (
+                <fieldset className="flex flex-col gap-3">
+                    <legend className="mb-1.5 text-sm font-semibold text-ink">Who is cancelling?</legend>
+                    {([['guest', 'The guest asked to cancel'], ['host', 'We are cancelling']] as const).map(([value, label]) => (
+                        <label key={value} className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-line px-3 text-sm text-ink">
+                            <input type="radio" name="cancelledBy" value={value} checked={cancelledBy === value} onChange={() => onCancelledBy(value)} disabled={disabled} />
+                            {label}
+                        </label>
+                    ))}
+                    {cancelledBy === 'guest' && (
+                        <label className="flex items-center justify-between gap-3 text-sm text-slate-700">
+                            Day they asked
+                            <input
+                                type="date"
+                                value={requestedOn}
+                                min={ukToday(new Date(r.createdAt))}
+                                max={today}
+                                onChange={(event) => onRequestedOn(event.target.value)}
+                                disabled={disabled}
+                                className="min-h-[44px] rounded-xl border border-line px-3 text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
+                            />
+                        </label>
+                    )}
+                    {cancelledBy && (cancelledBy === 'host' || refund) && (
+                        <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" data-testid="refund-note">
+                            Refund to pay: <strong>{formatPounds(cancelledBy === 'host' ? r.totalPrice : refund!.amount)}</strong> ({cancelledBy === 'host' ? 100 : refund!.percent}%). The guest&apos;s email will say this.
+                        </p>
+                    )}
+                </fieldset>
             )}
             <div>
                 <label htmlFor="hostMessage" className="mb-1.5 block text-sm font-semibold text-ink">

@@ -2,8 +2,7 @@ import bcrypt from 'bcrypt';
 import prisma from '../../libs/prismadb';
 import { NextResponse } from 'next/server';
 import { sendVerificationEmail } from '../../libs/emailVerification';
-
-const MIN_PASSWORD_LENGTH = 8;
+import { passwordProblem } from '../../libs/passwordRules';
 
 export async function POST(
     request: Request
@@ -19,11 +18,9 @@ export async function POST(
     if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return NextResponse.json({ error: 'Enter your name and a valid email address' }, { status: 400 });
     }
-    if (password.length < MIN_PASSWORD_LENGTH) {
-        return NextResponse.json(
-            { error: `Use a password of at least ${MIN_PASSWORD_LENGTH} characters` },
-            { status: 400 }
-        );
+    const problem = passwordProblem(password, email);
+    if (problem) {
+        return NextResponse.json({ error: problem }, { status: 400 });
     }
 
     const existing = await prisma.user.findFirst({

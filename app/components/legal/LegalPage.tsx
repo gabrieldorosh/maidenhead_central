@@ -12,7 +12,7 @@ export const BUSINESS_NAME = 'Ivan Dorosh, trading as Maidenhead Central';
 export const BUSINESS_ADDRESS = '11 Edith Road, Maidenhead, SL6 5DY';
 // A real inbox someone reads (booking emails come from a no-reply address)
 export const LEGAL_CONTACT_EMAIL = CONTACT_EMAIL || 'ind@dorosh.co.uk';
-export const UPDATED = '18 December 2026';
+export const UPDATED = '22 December 2026';
 
 export const Mail: React.FC = () => (
     <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="underline">{LEGAL_CONTACT_EMAIL}</a>

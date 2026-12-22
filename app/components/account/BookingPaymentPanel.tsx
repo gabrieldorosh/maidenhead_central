@@ -114,7 +114,7 @@ const BookingPaymentPanel: React.FC<BookingPaymentPanelProps> = ({ request, deta
                 <>
                     <span className="block">Awaiting bank transfer</span>
                     {request.paymentReference && <span className="block font-normal text-slate-600">Ref {request.paymentReference}</span>}
-                    {request.paymentDueAt && <span className="block font-normal text-amber-800">Due by {format(new Date(request.paymentDueAt), 'd MMM')}</span>}
+                    {request.paymentDueAt && <span className="block font-normal text-amber-800">{request.paymentOverdue ? 'Overdue since' : 'Due by'} {format(new Date(request.paymentDueAt), 'd MMM')}</span>}
                 </>
             ),
             action: paid && <button type="button" onClick={togglePaid} disabled={busy} className={link}>Mark as not paid</button>,
@@ -145,7 +145,10 @@ const BookingPaymentPanel: React.FC<BookingPaymentPanelProps> = ({ request, deta
             ) : hasCode ? (
                 code
                     ? <span className="font-mono tracking-widest">{code}</span>
-                    : <button type="button" onClick={showCode} disabled={busy} className={link}>Show code</button>
+                    : <>
+                        {request.usesLastDoorCode && <span className="block font-normal text-slate-600">Same as the last guest</span>}
+                        <button type="button" onClick={showCode} disabled={busy} className={link}>Show code</button>
+                    </>
             ) : 'Not set',
             action: editing ? (
                 <span className="flex justify-end gap-4">
@@ -160,6 +163,8 @@ const BookingPaymentPanel: React.FC<BookingPaymentPanelProps> = ({ request, deta
             label: 'Check-in email',
             value: request.checkInEmailSentAt
                 ? `Sent ${format(new Date(request.checkInEmailSentAt), 'd MMM, HH:mm')}`
+                : request.checkInEmailScheduledFor
+                    ? `Scheduled for ${format(new Date(request.checkInEmailScheduledFor), 'd MMM, HH:mm')}`
                 : request.checkInEmailBlocker === null
                     ? 'Ready to send'
                     : <span className="font-normal text-slate-600">{checkInStatus[request.checkInEmailBlocker] ?? ''}</span>,

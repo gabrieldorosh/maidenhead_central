@@ -1,8 +1,8 @@
 name: Check-in emails
 
-# Sends door codes 30 minutes before check-in (agreed with the client). Vercel's
-# free plan only runs cron jobs once a day, so GitHub calls the check-in job
-# every 15 minutes instead. GitHub can start scheduled runs a few minutes late.
+# An extra run of the check-in job between Vercel's daily ones: guest emails,
+# host reminders and Airbnb calendars. GitHub often skips hours, so nothing
+# relies on this: the morning run queues the day's door codes with Resend.
 #
 # Needs the repository secret CRON_SECRET (same value as in Vercel) and the
 # repository variable SITE_URL (already used by the health check).

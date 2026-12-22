@@ -26,7 +26,7 @@ const PrivacyPage = () => (
                     <><strong>Bookings:</strong> booking reference, amounts and payment status. We do not collect or store card or bank details; you pay us by bank transfer from your own bank.</>,
                     <><strong>Enquiries:</strong> your name, email address, phone number (if you give it), the home you ask about and your message, when you use our contact form or email us.</>,
                     <><strong>Accounts</strong> (hosts, staff and anyone who signs up): name, email address, password (stored only as a one-way hash; password reset links expire after an hour and are also stored only as a hash) or the details your Google sign-in shares with us (name, email, profile picture).</>,
-                    <><strong>Technical data:</strong> a sign-in cookie if you log in, and anonymous page-view statistics (Vercel Web Analytics) that do not use cookies or identify you. We do not use advertising or tracking cookies, so we do not show a cookie banner.</>,
+                    <><strong>Technical data:</strong> a sign-in cookie if you log in; for up to a day after someone tries to log in, scrambled versions of the email address and IP address used, to stop password guessing; and anonymous page-view statistics (Vercel Web Analytics) that do not use cookies or identify you. We do not use advertising or tracking cookies, so we do not show a cookie banner.</>,
                 ]}
             />
         </Section>

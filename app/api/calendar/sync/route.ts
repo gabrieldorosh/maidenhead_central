@@ -40,7 +40,7 @@ export async function POST(request: Request) {
 
         let result;
         try {
-            result = await calendarSync({ listingId, icsUrl: listing.icsUrl, forceResync: forceResync === true });
+            result = await calendarSync({ listingId, icsUrl: listing.icsUrl, forceResync: forceResync === true, allowEmpty: true });
         } catch (error: unknown) {
             await recordSyncFailure(listingId, error);
             console.error('Calendar sync error:', error);

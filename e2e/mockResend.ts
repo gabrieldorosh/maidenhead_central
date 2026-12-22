@@ -3,6 +3,7 @@ import http from 'node:http';
 // A stand-in for the Resend API (the app reads RESEND_BASE_URL), so tests
 // can check which emails were sent without sending any.
 //   POST /emails        what the app calls
+//   POST /emails/:id/cancel, GET /emails/:id   for scheduled emails
 //   GET  /__emails      every email received so far (for tests)
 //   DELETE /__emails    clear
 
@@ -12,6 +13,8 @@ export interface SentEmail {
     subject: string;
     html: string;
     reply_to?: string[];
+    scheduled_at?: string;
+    cancelled?: boolean;
 }
 
 export function startMockResend(port: number): Promise<http.Server> {
@@ -27,6 +30,12 @@ export function startMockResend(port: number): Promise<http.Server> {
         if (req.url === '/__emails' && req.method === 'DELETE') {
             emails.length = 0;
             return send(200, { ok: true });
+        }
+        const one = req.url?.match(/^\/emails\/mock-(\d+)(\/cancel)?$/);
+        const email = one && emails[Number(one[1]) - 1];
+        if (email) {
+            if (one[2] && req.method === 'POST') email.cancelled = true;
+            return send(200, { object: 'email', id: `mock-${one[1]}`, last_event: email.cancelled ? 'canceled' : 'delivered' });
         }
         if (req.url === '/emails' && req.method === 'POST') {
             let raw = '';

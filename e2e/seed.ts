@@ -17,6 +17,7 @@ export async function resetAndSeed(databaseUrl: string) {
         await prisma.listing.deleteMany();
         await prisma.account.deleteMany();
         await prisma.emailVerificationToken.deleteMany();
+        await prisma.loginAttempt.deleteMany();
         await prisma.user.deleteMany();
 
         const host = await prisma.user.create({

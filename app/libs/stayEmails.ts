@@ -77,3 +77,24 @@ export function isStayEmailDue(
     const out = parseClockTime(checkOutTime) ?? parseClockTime(DEFAULT_CHECK_OUT_TIME)!;
     return minutes >= out + THANK_YOU_MINUTES_AFTER_CHECK_OUT;
 }
+
+/**
+ * When the check-out reminder or thank-you should go out, if that's later
+ * today. The morning job hands them to Resend with this time, so they don't
+ * depend on a job of ours running that evening. Null: not today, or already due.
+ */
+export function stayEmailLaterToday(
+    kind: StayEmailKind,
+    request: StayEmailState,
+    now: Date,
+    options: { checkOutTime?: string | null } = {}
+): Date | null {
+    if (kind === 'pre-arrival' || isStayEmailDue(kind, request, now, options)) return null;
+    const midnight = Date.parse(`${ukDateKey(now)}T00:00:00Z`);
+    const offset = ukMinutes(new Date(midnight + 12 * 60 * 60 * 1000)) - 12 * 60;
+    const minutes = kind === 'checkout-reminder'
+        ? parseClockTime(CHECKOUT_REMINDER_FROM)!
+        : (parseClockTime(options.checkOutTime) ?? parseClockTime(DEFAULT_CHECK_OUT_TIME)!) + THANK_YOU_MINUTES_AFTER_CHECK_OUT;
+    const at = new Date(midnight + (minutes - offset) * 60 * 1000);
+    return at > now && isStayEmailDue(kind, request, at, options) ? at : null;
+}

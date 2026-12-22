@@ -24,7 +24,7 @@ export async function POST(
     if (!feed) return NextResponse.json({ error: 'Calendar not found' }, { status: 404 });
 
     try {
-        const result = await calendarSync({ listingId: listingId!, icsUrl: feed.url, feedId: feed.id });
+        const result = await calendarSync({ listingId: listingId!, icsUrl: feed.url, feedId: feed.id, allowEmpty: true });
         await recordFeedSyncSuccess(feed.id, result);
         return NextResponse.json({ result });
     } catch (error: unknown) {

@@ -4,10 +4,12 @@ import getCurrentUser from "@/app/actions/getCurrentUser";
 import getListingById from "@/app/actions/getListingById";
 
 import { notFound } from "next/navigation";
+import { after } from "next/server";
 
 import ListingClient from "./ListingClient";
 import getReservations from "@/app/actions/getReservations";
 import { isPubliclyVisible } from "@/app/libs/listingVisibility";
+import { COOLDOWN, syncIfStale } from "@/app/libs/calendarFreshness";
 import prisma from "@/app/libs/prismadb";
 import { guestsParam } from "@/app/libs/pricing";
 import { stripMarkdown } from "@/app/components/Markdown";
@@ -68,6 +70,9 @@ const ListingPage = async ({ params, searchParams }: { params: Promise<IParams>;
     if (!listing || (!isPubliclyVisible(listing) && !currentUser?.isAdmin)) {
         notFound();
     }
+
+    // Once the page is sent, so visitors don't wait: keeps the dates fresh for the next look
+    after(() => syncIfStale(listing.id, COOLDOWN.visit));
 
     // Only the dates go to the browser: this page is public, and reservations
     // hold prices, and for manual bookings a guest name and note.

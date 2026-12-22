@@ -1,5 +1,7 @@
 import type { RegisterOptions } from 'react-hook-form';
 
+import { passwordProblem } from './passwordRules';
+
 // Shared field checks whose messages say how to fix the problem.
 export const emailRules: RegisterOptions = {
     pattern: {
@@ -8,9 +10,8 @@ export const emailRules: RegisterOptions = {
     },
 };
 
-// Matches MIN_PASSWORD_LENGTH in app/api/register/route.ts
 export const newPasswordRules: RegisterOptions = {
-    minLength: { value: 8, message: 'Use at least 8 characters' },
+    validate: (value) => passwordProblem(String(value ?? '')) ?? true,
 };
 
 export const phoneRules: RegisterOptions = {

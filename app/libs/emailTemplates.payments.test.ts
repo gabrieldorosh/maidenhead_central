@@ -97,7 +97,7 @@ describe('payment deadline in the acceptance email', () => {
             payment: { reference: 'MC-7K3P9Q', bank: null, dueBy: 'Thursday 4 March 2027' },
         });
         expect(html).toContain('Please pay by Thursday 4 March 2027');
-        expect(html).toContain('will be cancelled');
+        expect(html).toContain('we may cancel');
     });
 
     it('says nothing about cancelling without a deadline', () => {

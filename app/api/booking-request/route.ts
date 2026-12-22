@@ -5,6 +5,7 @@ import prismadb from '@/app/libs/prismadb';
 import { createBookingDecisionEmail, createBookingRequestEmail } from '@/app/libs/emailTemplates';
 import { formatUkDate, overlappingReservations, validateBooking } from '@/app/libs/bookingRules';
 import { isPubliclyVisible } from '@/app/libs/listingVisibility';
+import { COOLDOWN, syncIfStale } from '@/app/libs/calendarFreshness';
 import { hasAcceptedTerms, TERMS_VERSION } from '@/app/libs/terms';
 
 const resend = createMailer();
@@ -79,6 +80,10 @@ export async function POST(request: NextRequest) {
                 { status: 429 }
             );
         }
+
+        // Pick up bookings made on Airbnb in the meantime. If Airbnb can't be
+        // reached, carry on: it's checked again when the host accepts.
+        await syncIfStale(listing.id, COOLDOWN.request);
 
         // Reject dates that are already booked (website, imported or manual reservations)
         const clash = await prismadb.reservation.findFirst({

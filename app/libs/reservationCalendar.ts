@@ -12,6 +12,7 @@ export interface CalendarReservation {
     endDate: string | Date;
     totalPrice: number;
     source?: string | null;
+    isBlock?: boolean | null;
     guestName?: string | null;
 }
 
@@ -87,7 +88,9 @@ export function buildCalendarRows(
         let bookedNights = 0;
         const cells = days.map((date) => {
             // Nights run from check-in up to, not including, check-out
-            const match = stays.find(({ start, end }) => start <= date && date < end);
+            const matches = stays.filter(({ start, end }) => start <= date && date < end);
+            // Airbnb also blocks dates booked here: show the stay, not the block
+            const match = matches.find(({ r }) => reservationKind(r) !== 'blocked') ?? matches[0];
             if (!match) {
                 previousId = null;
                 return { date, stay: null };

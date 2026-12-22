@@ -6,7 +6,7 @@ import { formatUkDate } from './bookingRules';
 import { createCheckoutReminderEmail, createPreArrivalEmail, createThankYouEmail } from './emailTemplates';
 import { getNotificationEmails } from './notificationEmails.server';
 import { DIRECT_BOOKING_DISCOUNT_PERCENT } from './pricing';
-import { isStayEmailDue, StayEmailKind } from './stayEmails';
+import { isStayEmailDue, stayEmailLaterToday, StayEmailKind } from './stayEmails';
 
 const resend = createMailer();
 const from = () => `${process.env.EMAIL_FROM_NAME || 'Maidenhead Central'} <${process.env.EMAIL_FROM_ADDRESS}>`;
@@ -25,7 +25,10 @@ export async function sendStayEmailIfDue(kind: StayEmailKind, requestId: string,
     });
     if (!request) return false;
     const info = request.listing.guestInfo;
-    if (!isStayEmailDue(kind, request, now, { checkOutTime: info?.checkOutTime })) return false;
+    const options = { checkOutTime: info?.checkOutTime };
+    // Later today: hand it to Resend now, to send at that time
+    const laterToday = resend.emails.cancel ? stayEmailLaterToday(kind, request, now, options) : null;
+    if (!laterToday && !isStayEmailDue(kind, request, now, options)) return false;
 
     const field = SENT_FIELD[kind];
     // Null or missing: older bookings don't have the field at all (MongoDB)
@@ -63,6 +66,7 @@ export async function sendStayEmailIfDue(kind: StayEmailKind, requestId: string,
             to: [request.guestEmail],
             replyTo: await getNotificationEmails(request.listing.user.email),
             ...email,
+            ...(laterToday ? { scheduledAt: laterToday.toISOString() } : {}),
         });
         if (error) throw error;
         return true;

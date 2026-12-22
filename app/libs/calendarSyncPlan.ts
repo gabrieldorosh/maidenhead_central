@@ -11,6 +11,7 @@ export interface FeedEvent {
     uid: string;
     startDate: Date;
     endDate: Date;
+    isBlock: boolean; // dates closed on Airbnb, not a stay
 }
 
 export interface ExistingSyncedReservation {
@@ -18,6 +19,7 @@ export interface ExistingSyncedReservation {
     icalUid: string | null;
     startDate: Date;
     endDate: Date;
+    isBlock?: boolean | null;
 }
 
 export interface SyncPlan {
@@ -53,6 +55,33 @@ export function toReservationDate(value: IcalDate): Date {
     return utcDay(get('year'), get('month') - 1, get('day'));
 }
 
+// Airbnb calls bookings "Reserved" and closed dates "Airbnb (Not available)".
+// Only Airbnb's wording counts: Booking.com uses "CLOSED - Not available" for
+// real bookings too, so anything else is treated as a stay.
+export function isAirbnbBlock(summary: unknown): boolean {
+    const text = typeof summary === 'string' ? summary : (summary as { val?: unknown } | null)?.val;
+    return typeof text === 'string' && /^\s*airbnb\s*\(not available\)/i.test(text);
+}
+
+/**
+ * Removes blocks that only repeat this site's own bookings. Airbnb imports
+ * our calendar, closes those dates, and sends them back to us as "Not available".
+ */
+export function dropEchoes(events: FeedEvent[], own: { startDate: Date; endDate: Date }[]): FeedEvent[] {
+    const nights = new Set<number>();
+    for (const stay of own) {
+        const end = roundToUtcDay(stay.endDate).getTime();
+        for (let day = roundToUtcDay(stay.startDate).getTime(); day < end; day += DAY_MS) nights.add(day);
+    }
+    return events.filter((event) => {
+        if (!event.isBlock) return true;
+        for (let day = event.startDate.getTime(); day < event.endDate.getTime(); day += DAY_MS) {
+            if (!nights.has(day)) return true;
+        }
+        return false;
+    });
+}
+
 // Turns node-ical's parsed output into de-duplicated feed events, skipping
 // anything without usable dates or that ended before `windowStart`.
 export function extractFeedEvents(parsed: CalendarResponse, windowStart: Date): FeedEvent[] {
@@ -73,7 +102,7 @@ export function extractFeedEvents(parsed: CalendarResponse, windowStart: Date): 
         const rawUid = typeof event.uid === 'string' ? event.uid.trim() : '';
         const uid = rawUid || `nouid:${startDate.toISOString()}/${endDate.toISOString()}`;
 
-        byUid.set(uid, { uid, startDate, endDate });
+        byUid.set(uid, { uid, startDate, endDate, isBlock: isAirbnbBlock(event.summary) });
     }
 
     return Array.from(byUid.values());
@@ -125,7 +154,8 @@ export function planSync(
         const changed =
             res.icalUid !== event.uid ||
             res.startDate.getTime() !== event.startDate.getTime() ||
-            res.endDate.getTime() !== event.endDate.getTime();
+            res.endDate.getTime() !== event.endDate.getTime() ||
+            (res.isBlock ?? false) !== event.isBlock;
         if (changed) plan.update.push({ id: res.id, event });
     };
 

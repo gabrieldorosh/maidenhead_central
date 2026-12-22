@@ -1,20 +1,25 @@
 import { NextResponse } from 'next/server';
 
 import prisma from '@/app/libs/prismadb';
-import { sendCheckInEmailIfDue, sendHostReminderIfDue } from '@/app/libs/checkInEmail';
-import { autoCancelIfOverdue } from '@/app/libs/autoCancel';
+import { sendCheckInEmailIfDue, sendHostReminderIfDue, sendNoDoorCodeAlertIfDue } from '@/app/libs/checkInEmail';
+import { COOLDOWN, syncAllIfStale } from '@/app/libs/calendarFreshness';
+import { deleteOldLoginAttempts } from '@/app/libs/loginLimit';
+import { sendPaymentOverdueNoticeIfDue } from '@/app/libs/paymentOverdue';
 import { PAYMENT_STATUS } from '@/app/libs/payments';
 import { sendStayEmailIfDue } from '@/app/libs/stayEmails.server';
 import { PRE_ARRIVAL_DAYS } from '@/app/libs/stayEmails';
 
 export const dynamic = 'force-dynamic';
 
-// Called every 15 minutes by GitHub Actions (.github/workflows/check-in.yml),
-// and every morning by Vercel Cron as a backup (see vercel.json). It sends:
-// - hosts a reminder to set the lockbox, from the day before check-in;
-// - guests their check-in email from 30 minutes before check-in, if paid and a code is set;
-// - cancels unpaid bookings past their payment deadline (PAYMENT_DEADLINE_DAYS);
-// - guests the stay emails: 8 days before, the evening before check-out, and a thank-you after.
+// Run every morning by Vercel Cron (vercel.json), which is dependable, and by
+// GitHub Actions (check-in.yml), which is asked for every 15 minutes but often
+// skips hours. So nothing here relies on a second run the same day: emails due
+// later today are handed to Resend with a send time. It:
+// - sends hosts a reminder to set the lockbox, from the day before check-in;
+// - queues guests' check-in emails for 30 minutes before check-in, or sends them if that has passed;
+// - tells hosts about paid guests with no door code, and payments past their date;
+// - sends the stay emails: 8 days before, the evening before check-out, and a thank-you after;
+// - checks Airbnb calendars that haven't been checked for half an hour.
 export async function GET(request: Request) {
     // Vercel sends "Authorization: Bearer $CRON_SECRET". Switch to the shared
     // helper in app/libs/cronAuth.ts once PR #84 is merged.
@@ -26,14 +31,14 @@ export async function GET(request: Request) {
 
     const now = new Date();
 
-    // Cancel overdue unpaid bookings first so their dates are freed
-    const overdue = await prisma.bookingRequest.findMany({
-        where: { status: 'ACCEPTED', paymentStatus: PAYMENT_STATUS.AWAITING, paymentDueAt: { lt: now } },
+    // Tell the hosts about payments past their date. Never cancelled automatically.
+    const unpaid = await prisma.bookingRequest.findMany({
+        where: { status: 'ACCEPTED', paymentStatus: PAYMENT_STATUS.AWAITING, paymentDueAt: { lt: now }, endDate: { gt: now } },
         select: { id: true },
     });
-    let cancelled = 0;
-    for (const { id } of overdue) {
-        if (await autoCancelIfOverdue(id, now)) cancelled++;
+    let overdueNotices = 0;
+    for (const { id } of unpaid) {
+        if (await sendPaymentOverdueNoticeIfDue(id, now)) overdueNotices++;
     }
     const soon = new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000);
 
@@ -44,9 +49,14 @@ export async function GET(request: Request) {
 
     let reminders = 0;
     let checkInEmails = 0;
+    let checkInEmailsQueued = 0;
+    let noCodeAlerts = 0;
     for (const { id } of upcoming) {
         if (await sendHostReminderIfDue(id, now)) reminders++;
-        if ((await sendCheckInEmailIfDue(id, { now })).sent) checkInEmails++;
+        const checkIn = await sendCheckInEmailIfDue(id, { now });
+        if (checkIn.sent) checkInEmails++;
+        else if (checkIn.reason === 'scheduled') checkInEmailsQueued++;
+        if (await sendNoDoorCodeAlertIfDue(id, now)) noCodeAlerts++;
     }
 
     // Paid stays from 8 days ahead until a few days after check-out
@@ -67,5 +77,9 @@ export async function GET(request: Request) {
         }
     }
 
-    return NextResponse.json({ checked: upcoming.length, reminders, checkInEmails, cancelled, stayEmails });
+    // Last, so a slow Airbnb never holds up a guest's email
+    const calendars = await syncAllIfStale(COOLDOWN.timer, now);
+    await deleteOldLoginAttempts(now);
+
+    return NextResponse.json({ checked: upcoming.length, reminders, checkInEmails, checkInEmailsQueued, noCodeAlerts, overdueNotices, stayEmails, calendars });
 }

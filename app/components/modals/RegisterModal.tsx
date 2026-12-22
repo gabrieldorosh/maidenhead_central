@@ -14,6 +14,7 @@ import Input from '../inputs/Input';
 import toast from 'react-hot-toast';
 import Button from '../Button';
 import { emailRules, newPasswordRules } from '@/app/libs/formRules';
+import { MIN_PASSWORD_LENGTH } from '@/app/libs/passwordRules';
 import { signIn } from 'next-auth/react';
 
 const RegisterModal = () => {
@@ -97,7 +98,7 @@ const RegisterModal = () => {
                 id="password"
                 type="password"
                 label="Password"
-                hint="At least 8 characters"
+                hint={`At least ${MIN_PASSWORD_LENGTH} characters`}
                 autoComplete="new-password"
                 rules={newPasswordRules}
                 disabled={isLoading}

@@ -11,6 +11,7 @@ vi.mock('./prismadb', () => ({
         passwordResetToken: { findFirst: mocks.tokenFindFirst, findUnique: mocks.tokenFindUnique, create: mocks.tokenCreate, deleteMany: mocks.tokenDeleteMany },
     },
 }));
+vi.mock('./loginLimit', () => ({ clearLoginAttempts: vi.fn() }));
 vi.mock('@/app/libs/mailer', () => ({ createMailer: () => ({ emails: { send: mocks.send } }) }));
 
 import { hashResetToken, requestPasswordReset, resetPassword } from './passwordReset';
@@ -72,6 +73,7 @@ describe('resetPassword', () => {
         const data = mocks.userUpdate.mock.calls[0][0].data;
         expect(data.hashedPassword).toMatch(/^\$2[aby]\$/);
         expect(data.emailVerified).toEqual(now);
+        expect(data.passwordChangedAt).toEqual(now); // logs out other devices
         expect(mocks.tokenDeleteMany).toHaveBeenCalledWith({ where: { id: 't1' } });
     });
 

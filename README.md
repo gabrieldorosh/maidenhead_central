@@ -179,6 +179,8 @@ curl "http://localhost:3000/api/calendar/cron?token=<CRON_SECRET>"
 ## Cron Job Configuration
 
 **Vercel (Recommended)**
+Calendars are also checked when a guest sends a request, a host accepts one, or someone opens a home or the Bookings page, with a cool-down (`app/libs/calendarFreshness.ts`).
+
 The project includes `vercel.json` with cron configuration that runs daily at 6 AM:
 
 ```json

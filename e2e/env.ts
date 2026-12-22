@@ -29,3 +29,7 @@ export const appEnv: Record<string, string> = {
     CRON_SECRET: 'e2e-cron-secret',
     NEXT_TELEMETRY_DISABLED: '1',
 };
+
+// Nothing listens there, so the running site can't reach Airbnb and its
+// calendar counts as unreachable. Not for the build, which downloads fonts.
+export const OFFLINE = 'HTTPS_PROXY=http://127.0.0.1:9 https_proxy=http://127.0.0.1:9 NO_PROXY=localhost,127.0.0.1 no_proxy=localhost,127.0.0.1';

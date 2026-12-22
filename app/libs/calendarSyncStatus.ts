@@ -2,7 +2,7 @@
 // on the listing so admins can see it on the settings page and listing cards.
 // Pure, so client components can use it; saving lives in calendarSyncStatus.server.ts.
 
-// The cron runs daily; allow a missed run before calling a feed stale
+// It syncs at least daily; allow a missed run before calling a feed stale
 export const SYNC_STALE_HOURS = 36;
 
 export interface SyncCounts {
@@ -64,7 +64,7 @@ export function describeSyncStatus(listing: SyncStatusInput, now = new Date()): 
     }
 
     if (!lastOk) {
-        return { tone: 'never', label: 'Not synced yet', detail: 'Connected, but not synced yet. It syncs every morning, or press Sync now.' };
+        return { tone: 'never', label: 'Not synced yet', detail: 'Connected, but not synced yet. It syncs by itself through the day, or press Sync now.' };
     }
 
     const summary = listing.lastIcsSyncSummary ? ` (${listing.lastIcsSyncSummary})` : '';
@@ -72,7 +72,7 @@ export function describeSyncStatus(listing: SyncStatusInput, now = new Date()): 
         return {
             tone: 'stale',
             label: 'Calendar sync overdue',
-            detail: `Last synced ${formatSyncTime(lastOk)}${summary}. The daily sync hasn't run since, so check the cron job.`,
+            detail: `Last synced ${formatSyncTime(lastOk)}${summary}. The automatic sync hasn't run since, so check the cron job.`,
         };
     }
 
