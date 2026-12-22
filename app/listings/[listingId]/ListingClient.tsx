@@ -11,8 +11,7 @@ import ListingHead from "@/app/components/listings/ListingHead";
 import ListingInfo, { StayRules } from "@/app/components/listings/ListingInfo";
 import useBookingRequestModal from "@/app/hooks/useBookingRequestModal";
 import useUkToday from "@/app/hooks/useUkToday";
-import { eachDayOfInterval } from "date-fns";
-import { toCalendarDay } from "@/app/libs/stayDates";
+import { unbookableDays } from "@/app/libs/unbookableDays";
 import ListingReservation from "@/app/components/listings/ListingReservation";
 import BookingRequestModal from "@/app/components/modals/BookingRequestModal";
 import { Range } from "react-date-range";
@@ -39,25 +38,11 @@ const ListingClient: React.FC<ListingClientProps> = ({
 
     const bookingRequestModal = useBookingRequestModal();
 
-    // Check for dates that are already reserved
-    const disabledDates = useMemo(() => {
-        let dates: Date[] = [];
+    const minStay = listing.minStay || 2; // default min 2 nights
+    const today = useUkToday();
 
-        reservations.forEach((reservation) => {
-            const range = eachDayOfInterval({
-                start: toCalendarDay(reservation.startDate),
-                end: toCalendarDay(reservation.endDate),
-            });
-
-            // Only disable dates that are truly occupied (between check-in and check-out)
-            // Check-in dates can serve as check-out dates for previous bookings
-            // Check-out dates can serve as check-in dates for next bookings
-            const occupiedDates = range.slice(1, -1); // Remove both first and last dates
-            dates = [...dates, ...occupiedDates];
-        });
-
-        return dates;
-    }, [reservations]);
+    // Days that are booked, or free but in a gap too short for the minimum stay
+    const unbookable = useMemo(() => unbookableDays(reservations, minStay, today), [reservations, minStay, today]);
 
     // Price for the searched number of guests, or "from" the base price
     const nightly = nightlyPriceLabel(listing, initialGuests);
@@ -67,7 +52,7 @@ const ListingClient: React.FC<ListingClientProps> = ({
 
     // A tab left open overnight can hold a check-in day that has gone by. Treat
     // it as nothing chosen, and say why, until new dates are picked.
-    const datesPassed = checkInHasPassed(dateRange, useUkToday());
+    const datesPassed = checkInHasPassed(dateRange, today);
     const selectableRange = useMemo(() => (datesPassed ? emptyRange() : dateRange), [datesPassed, dateRange]);
 
     // Open booking request modal
@@ -92,7 +77,7 @@ const ListingClient: React.FC<ListingClientProps> = ({
                     <div className="mt-4 grid grid-cols-1 md:grid-cols-7 md:gap-10">
                         <ListingInfo
                             host={listingHost(listing)}
-                            minStay={listing.minStay || 2}
+                            minStay={minStay}
                             description={listing.description}
                             roomCount={listing.roomCount}
                             guestCount={listing.guestCount}
@@ -123,8 +108,9 @@ const ListingClient: React.FC<ListingClientProps> = ({
                                 dateRange={selectableRange}
                                 datesPassed={datesPassed}
                                 onSubmit={onCreateReservation}
-                                disabledDates={disabledDates}
-                                minStay={listing.minStay || 2} // default min 2 nights
+                                bookedDates={unbookable.booked}
+                                tooShortDates={unbookable.tooShort}
+                                minStay={minStay}
                             />
                         </div>
                     </div>

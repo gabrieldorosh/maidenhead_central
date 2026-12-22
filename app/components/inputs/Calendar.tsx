@@ -12,26 +12,34 @@ import 'react-date-range/dist/theme/default.css';
 interface CalendarProps {
     value: Range;  
     onChange: (value: RangeKeyDict) => void;
-    disabledDates?: Date[];
+    bookedDates?: Date[];
+    tooShortDates?: Date[]; // free, but in a gap shorter than the minimum stay
 }
+
+const dayKeys = (days: Date[] = []) => new Set(days.map((day) => format(day, "yyyy-MM-dd")));
 
 const Calendar: React.FC<CalendarProps> = ({
     value,
     onChange,
-    disabledDates,
+    bookedDates,
+    tooShortDates,
 }) => {
     const ukToday = useUkToday();
     const today = useMemo(() => parseISO(ukToday), [ukToday]);
 
-    // Booked days are struck through; past days are only faded
-    const booked = useMemo(
-        () => new Set((disabledDates ?? []).map((d) => format(d, "yyyy-MM-dd"))),
-        [disabledDates]
+    // Booked days are struck through; past days and short gaps are only faded
+    const booked = useMemo(() => dayKeys(bookedDates), [bookedDates]);
+    const tooShort = useMemo(() => dayKeys(tooShortDates), [tooShortDates]);
+    const disabledDates = useMemo(
+        () => [...(bookedDates ?? []), ...(tooShortDates ?? [])],
+        [bookedDates, tooShortDates]
     );
     const renderDay = (day: Date) => {
-        const isBooked = booked.has(format(day, "yyyy-MM-dd"));
+        const key = format(day, "yyyy-MM-dd");
+        const isBooked = booked.has(key);
+        const reason = isBooked ? "booked" : tooShort.has(key) ? "gap too short for the minimum stay" : null;
         return (
-            <span className={isBooked ? "mc-booked" : undefined} aria-label={isBooked ? `${format(day, "d MMMM")}, booked` : undefined}>
+            <span className={isBooked ? "mc-booked" : undefined} aria-label={reason ? `${format(day, "d MMMM")}, ${reason}` : undefined}>
                 {format(day, "d")}
             </span>
         );

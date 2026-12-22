@@ -16,7 +16,8 @@ interface ListingReservationProps {
     datesPassed?: boolean; // the check-in chosen earlier has gone by
     onSubmit: () => void;
     disabled?: boolean;
-    disabledDates: Date[];
+    bookedDates: Date[];
+    tooShortDates: Date[]; // free, but in a gap shorter than the minimum stay
     minStay?: number;
     discounts?: ListingDiscount[] | null; // host offers
     cleaningFee?: number | null;
@@ -32,7 +33,8 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
     datesPassed,
     onSubmit,
     disabled,
-    disabledDates,
+    bookedDates,
+    tooShortDates,
     minStay = 2, // default minimum stay
     guestsNote,
     priceFrom,
@@ -69,7 +71,8 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
             <div className="border-y border-line">
                 <Calendar
                     value={dateRange}
-                    disabledDates={disabledDates}
+                    bookedDates={bookedDates}
+                    tooShortDates={tooShortDates}
                     onChange={(value) => onChangeDate(value.selection)}
                 />
             </div>
