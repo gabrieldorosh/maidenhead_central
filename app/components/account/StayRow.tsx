@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { differenceInCalendarDays, format } from "date-fns";
 
+import { listingPath } from "@/app/libs/listingAddress";
 import { toCalendarDay } from "@/app/libs/stayDates";
 import { RESERVATION_KIND_LABEL, reservationKind } from "@/app/libs/reservationSource";
 import { SafeReservation } from "@/app/types";
@@ -42,12 +43,12 @@ const StayRow: React.FC<StayRowProps> = ({ reservation, showSource, actions }) =
 
     return (
         <li className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-4 sm:flex-row sm:items-center">
-            <Link href={`/listings/${reservation.listing.id}`} className="relative block aspect-[4/3] w-full shrink-0 overflow-hidden rounded-xl bg-band sm:w-32">
+            <Link href={listingPath(reservation.listing)} className="relative block aspect-[4/3] w-full shrink-0 overflow-hidden rounded-xl bg-band sm:w-32">
                 <Image src={reservation.listing.imageSrc} alt="" fill sizes="(max-width: 640px) 100vw, 128px" className="object-cover" />
             </Link>
             <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                    <Link href={`/listings/${reservation.listing.id}`} className="text-lg font-bold text-ink hover:text-primary">
+                    <Link href={listingPath(reservation.listing)} className="text-lg font-bold text-ink hover:text-primary">
                         {reservation.listing.title}
                     </Link>
                     {showSource && (

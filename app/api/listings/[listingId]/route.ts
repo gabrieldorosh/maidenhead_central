@@ -5,6 +5,7 @@ import prisma from "@/app/libs/prismadb";
 import { parseMoney } from "@/app/libs/money";
 import { validateDiscounts } from "@/app/libs/discounts";
 import { validateExtras } from "@/app/libs/extras";
+import { MAX_SLUG_LENGTH, findBySlug, freeSlug, listingSlug, slugify } from "@/app/libs/listingAddress";
 import { randomUUID } from "crypto";
 
 interface IParams {
@@ -172,18 +173,52 @@ export async function PATCH(
         data.slideshowImages = Array.from(new Set(body.slideshowImages as string[]));
     }
 
-    if (Object.keys(data).length === 0) {
+    if (body.slug !== undefined && body.slug !== null && typeof body.slug !== "string") {
+        return NextResponse.json({ error: "The web address must be text" }, { status: 400 });
+    }
+
+    if (Object.keys(data).length === 0 && body.slug === undefined) {
         return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
     }
 
     // Any admin can manage any listing
     const existingListing = await prisma.listing.findUnique({
         where: { id: listingId },
-        select: { id: true },
+        select: { id: true, title: true, slug: true, oldSlugs: true },
     });
 
     if (!existingListing) {
         return NextResponse.json({ error: "Listing not found" }, { status: 404 });
+    }
+
+    // Web address: only changes when the host changes it, so renaming a home
+    // doesn't move its page. Empty makes a new one from the name.
+    if (body.slug !== undefined || data.title !== undefined) {
+        const others = await prisma.listing.findMany({
+            where: { id: { not: listingId } },
+            select: { id: true, title: true, slug: true, oldSlugs: true },
+        });
+        const current = listingSlug(existingListing);
+        const typed = (body.slug ?? "").trim();
+        let slug: string | null;
+        if (typed) {
+            slug = slugify(typed);
+            if (!slug || typed.length > MAX_SLUG_LENGTH) {
+                return NextResponse.json({ error: `Use letters, numbers and dashes for the web address, up to ${MAX_SLUG_LENGTH} characters` }, { status: 400 });
+            }
+            if (slug !== current && findBySlug(others, slug)) {
+                return NextResponse.json({ error: "Another home has used that web address. Choose a different one." }, { status: 409 });
+            }
+        } else if (body.slug === undefined && current !== listingId) {
+            slug = current;
+        } else {
+            const fromTitle = slugify((data.title as string | undefined) ?? existingListing.title);
+            slug = fromTitle && freeSlug(fromTitle, others);
+        }
+        data.slug = slug;
+        // Links already sent out keep working
+        data.oldSlugs = Array.from(new Set([...existingListing.oldSlugs, current]))
+            .filter((old) => old !== slug && old !== listingId);
     }
 
     const listing = await prisma.listing.update({

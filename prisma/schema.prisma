@@ -176,6 +176,10 @@ type BookingExtra {
 model Listing {
   id String @id @default(auto()) @map("_id") @db.ObjectId
   title String
+  // Last part of the web address, e.g. "stonefield-park"; made from the title
+  // when missing. See app/libs/listingAddress.ts
+  slug String?
+  oldSlugs String[] @default([]) // earlier addresses, which still lead here
   description String
   imageSrc String // cover photo
   // More photos for the listing page gallery, after the cover

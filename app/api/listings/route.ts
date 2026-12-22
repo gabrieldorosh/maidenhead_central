@@ -3,6 +3,7 @@ import { parseMoney } from "@/app/libs/money";
 
 import prisma from "../../libs/prismadb";
 import { requireAdmin } from "@/app/libs/admin";
+import { freeSlug, slugify } from "@/app/libs/listingAddress";
 import { lookupArea } from "@/app/libs/approxArea";
 
 const UK_POSTCODE = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i;
@@ -49,10 +50,14 @@ export async function POST(
     // Approximate area for the public map; the listing is still created if the lookup fails
     const area = await lookupArea(address);
 
+    const slug = slugify(title);
+    const others = await prisma.listing.findMany({ select: { id: true, title: true, slug: true, oldSlugs: true } });
+
     const listing = await prisma.listing.create({
         data: {
             ...(area ?? {}),
             title,
+            slug: slug && freeSlug(slug, others),
             description,
             imageSrc,
             // Categories aren't shown any more; kept because older code reads them

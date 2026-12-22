@@ -5,11 +5,12 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { IoChevronBack, IoChevronForward } from 'react-icons/io5';
 
+import { listingPath } from '@/app/libs/listingAddress';
 import { SafeListing } from '@/app/types';
 
 export interface HeroSlide {
     src: string;
-    listingId: string;
+    href: string;
     title: string;
     badge?: string | null;
 }
@@ -21,7 +22,7 @@ export const SLIDE_INTERVAL_MS = 5000;
 // each home's cover is used.
 export function heroSlides(listings: SafeListing[]): HeroSlide[] {
     const slideFor = (listing: SafeListing, src: string): HeroSlide =>
-        ({ src, listingId: listing.id, title: listing.title, badge: listing.badge });
+        ({ src, href: listingPath(listing), title: listing.title, badge: listing.badge });
     let perListing = listings.map((listing) => {
         const photos = new Set([listing.imageSrc, ...(listing.images ?? [])].filter(Boolean));
         const picked = Array.from(new Set(listing.slideshowImages ?? [])).filter((src) => photos.has(src));
@@ -114,7 +115,7 @@ const HeroSlideshow: React.FC<{ slides: HeroSlide[] }> = ({ slides }) => {
             {slides.map((slide, i) => (
                 <Link
                     key={slide.src + i}
-                    href={`/listings/${slide.listingId}`}
+                    href={slide.href}
                     tabIndex={i === index ? 0 : -1}
                     aria-hidden={i === index ? undefined : true}
                     className={`absolute inset-0 transition-opacity duration-700 ease-out ${i === index ? 'opacity-100' : 'pointer-events-none opacity-0'}`}

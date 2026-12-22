@@ -23,6 +23,7 @@ import PhotoManager from "@/app/components/listings/PhotoManager";
 import DiscountsManager from "@/app/components/DiscountsManager";
 import ExtrasManager from "@/app/components/ExtrasManager";
 import HostManager from "@/app/components/listings/HostManager";
+import { MAX_SLUG_LENGTH, isListingId, listingPath, listingSlug } from "@/app/libs/listingAddress";
 import { visibilityOf } from "@/app/libs/listingVisibility";
 
 interface ListingManageClientProps {
@@ -73,6 +74,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
             extraGuestFee: listing.extraGuestFee ?? '',
             cleaningFee: listing.cleaningFee ?? '',
             title: listing.title,
+            slug: isListingId(listingSlug(listing)) ? '' : listingSlug(listing),
             description: listing.description
         }
     });
@@ -83,7 +85,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
         if (isLoading) return;
         setIsLoading(true);
         try {
-            await axios.patch(`/api/listings/${listing.id}`, {
+            const { data: saved } = await axios.patch(`/api/listings/${listing.id}`, {
                 guestCount: data.guestCount,
                 roomCount: data.roomCount,
                 bathroomCount: data.bathroomCount,
@@ -94,10 +96,11 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                 extraGuestFee: data.extraGuestFee === '' ? null : data.extraGuestFee,
                 cleaningFee: data.cleaningFee === '' ? null : data.cleaningFee,
                 title: data.title,
+                slug: data.slug,
                 description: data.description
             });
             toast.success('Listing updated successfully');
-            reset(data);
+            reset({ ...data, slug: saved.slug ?? '' }); // the address is tidied when saved
             router.refresh();
         } catch (error) {
             console.error('Error updating listing:', error);
@@ -139,7 +142,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                         Manage &quot;{listing.title}&quot;: price, visibility, calendar sync and what guests get on arrival day.
                     </p>
                 </div>
-                <Link href={`/listings/${listing.id}`} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-line px-4 text-sm font-semibold text-ink hover:bg-band">
+                <Link href={listingPath(listing)} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-line px-4 text-sm font-semibold text-ink hover:bg-band">
                     <IoEyeOutline size={18} aria-hidden="true" />
                     View public page
                 </Link>
@@ -172,6 +175,9 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                             <Input id="title" label="Name" hint='Keep it short, like "Stonefield Park". It shows on cards, the listing page and emails.'
                                 required requiredMessage="Enter a name for this home"
                                 rules={{ maxLength: { value: 60, message: 'Keep the name to 60 characters or fewer' } }}
+                                register={register} errors={errors} disabled={isLoading} />
+                            <Input id="slug" label="Web address" hint='The end of the link to this home, like "stonefield-park". Leave empty to make it from the name. Old links keep working.'
+                                rules={{ maxLength: { value: MAX_SLUG_LENGTH, message: `Keep the web address to ${MAX_SLUG_LENGTH} characters or fewer` } }}
                                 register={register} errors={errors} disabled={isLoading} />
                             <div>
                                 <label htmlFor="description" className="mb-1.5 block text-sm font-semibold text-ink">Description</label>

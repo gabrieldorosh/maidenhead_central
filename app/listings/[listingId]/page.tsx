@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import getCurrentUser from "@/app/actions/getCurrentUser";
 import getListingById from "@/app/actions/getListingById";
 
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { after } from "next/server";
 
 import ListingClient from "./ListingClient";
@@ -11,6 +11,7 @@ import getReservations from "@/app/actions/getReservations";
 import { isPubliclyVisible } from "@/app/libs/listingVisibility";
 import { COOLDOWN, syncIfStale } from "@/app/libs/calendarFreshness";
 import prisma from "@/app/libs/prismadb";
+import { listingPath, listingSlug } from "@/app/libs/listingAddress";
 import { guestsParam } from "@/app/libs/pricing";
 import { stripMarkdown } from "@/app/components/Markdown";
 
@@ -35,7 +36,7 @@ export async function generateMetadata({ params }: { params: Promise<IParams> })
         const description = plain.length > 160
             ? `${plain.slice(0, 157).trimEnd()}...`
             : plain;
-        const url = `/listings/${listing.id}`;
+        const url = listingPath(listing);
 
         return {
             title: listing.title,
@@ -59,16 +60,26 @@ export async function generateMetadata({ params }: { params: Promise<IParams> })
     }
 }
 
-const ListingPage = async ({ params, searchParams }: { params: Promise<IParams>; searchParams: Promise<{ guests?: string | string[] }> }) => {
+const ListingPage = async ({ params, searchParams }: { params: Promise<IParams>; searchParams: Promise<Record<string, string | string[] | undefined>> }) => {
     const resolvedParams = await params; // This is a server component so cannot use hooks here
     // Guests from a search, so the price shown is for that many people
-    const searchedGuests = guestsParam((await searchParams)?.guests);
+    const query = await searchParams;
+    const searchedGuests = guestsParam(query?.guests);
     const listing = await getListingById(resolvedParams);
     const currentUser = await getCurrentUser();
 
     // Hidden and archived listings are only visible to admins
     if (!listing || (!isPubliclyVisible(listing) && !currentUser?.isAdmin)) {
         notFound();
+    }
+
+    // Links with the id or an earlier address move to the current one. Not a
+    // permanent redirect: browsers remember those, and addresses can change back.
+    if (resolvedParams.listingId !== listingSlug(listing)) {
+        const search = new URLSearchParams(
+            Object.entries(query ?? {}).flatMap(([key, value]) => [value ?? []].flat().map((v) => [key, v]))
+        ).toString();
+        redirect(`${listingPath(listing)}${search ? `?${search}` : ''}`);
     }
 
     // Once the page is sent, so visitors don't wait: keeps the dates fresh for the next look

@@ -1,6 +1,8 @@
 import prisma from '../libs/prismadb';
+import { findBySlug, isListingId } from '../libs/listingAddress';
 
 interface IParams {
+    // The id, or the readable part of the web address
     listingId?: string;
 }
 
@@ -19,14 +21,25 @@ export default async function getListingById(
         // Don't need to check anything as this is not an API route
         // listingId can be used directly.
 
-        // Unknown or malformed IDs show "Listing not found" instead of an error page
-        if (!listingId || !/^[a-f0-9]{24}$/i.test(listingId)) {
+        if (!listingId) {
+            return null;
+        }
+
+        // Unknown addresses show "Listing not found" instead of an error page.
+        // There are only a few homes, so matching them here is cheap.
+        const id = isListingId(listingId)
+            ? listingId
+            : findBySlug(await prisma.listing.findMany({
+                select: { id: true, title: true, slug: true, oldSlugs: true },
+                orderBy: { createdAt: 'asc' },
+            }), listingId)?.id;
+        if (!id) {
             return null;
         }
 
         const listing = await prisma.listing.findUnique({
             where: {
-                id: listingId
+                id
             },
             include: {
                 // Only public fields: this is sent to every visitor

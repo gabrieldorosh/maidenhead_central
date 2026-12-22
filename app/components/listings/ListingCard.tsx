@@ -1,6 +1,7 @@
 'use client';
 
 import { formatPounds } from '@/app/libs/money';
+import { listingPath } from '@/app/libs/listingAddress';
 import { cardPrice } from '@/app/libs/pricing';
 import Link from "next/link";
 import { minStayLabel } from "@/app/libs/dateRange";
@@ -90,7 +91,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
     return (
         <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white transition hover:-translate-y-0.5 hover:shadow-[0_24px_48px_-32px_rgba(0,40,110,0.45)]">
             <Link
-                href={`/listings/${data.id}${guests ? `?guests=${guests}` : ''}`}
+                href={`${listingPath(data)}${guests ? `?guests=${guests}` : ''}`}
                 className="absolute inset-0 z-10 rounded-2xl"
                 aria-label={`Open ${data.title}`}
             />

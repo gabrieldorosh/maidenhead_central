@@ -29,7 +29,7 @@ describe('heroSlides', () => {
 
     it('keeps each slide linked to its home and badge', () => {
         const [slide] = heroSlides([listing('a', 'a0', [], 'Most popular')]);
-        expect(slide).toEqual({ src: 'a0', listingId: 'a', title: 'a', badge: 'Most popular' });
+        expect(slide).toEqual({ src: 'a0', href: '/listings/a', title: 'a', badge: 'Most popular' });
     });
 
     it('is empty without homes', () => {

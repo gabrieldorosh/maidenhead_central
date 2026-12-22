@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { minStayLabel } from "@/app/libs/dateRange";
 import Link from "next/link";
 import { SafeListing } from "@/app/types";
+import { listingPath } from "@/app/libs/listingAddress";
 import { useCallback } from "react";
 import Image from "next/image";
 import { LISTING_VISIBILITY_LABELS, visibilityOf } from "@/app/libs/listingVisibility";
@@ -47,7 +48,7 @@ const ManageListingCard: React.FC<ManageListingCardProps> = ({
 
     return (
         <article className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-4 sm:flex-row sm:items-center">
-            <Link href={`/listings/${data.id}`} className="relative block aspect-[4/3] w-full shrink-0 overflow-hidden rounded-xl bg-band sm:w-36" aria-label={`Open ${data.title}`}>
+            <Link href={listingPath(data)} className="relative block aspect-[4/3] w-full shrink-0 overflow-hidden rounded-xl bg-band sm:w-36" aria-label={`Open ${data.title}`}>
                 <Image fill alt="" src={data.imageSrc} sizes="(max-width: 640px) 100vw, 144px" className="object-cover" />
             </Link>
             <div className="min-w-0 flex-1">

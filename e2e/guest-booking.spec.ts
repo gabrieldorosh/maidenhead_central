@@ -22,7 +22,7 @@ test.describe('guest booking journey', () => {
     test('public pages never contain secrets', async ({ page }) => {
         await page.goto('/');
         await listingCards(page).getByRole('link').click();
-        await expect(page).toHaveURL(/\/listings\/[a-f0-9]{24}$/);
+        await expect(page).toHaveURL(/\/listings\/stonefield-park$/);
         await expect(page.getByText('Stonefield Park').first()).toBeVisible();
         const html = await page.content();
         expect(html).not.toContain('e2e-secret-token');
