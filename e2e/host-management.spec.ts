@@ -132,6 +132,12 @@ test.describe('host management journey', () => {
         await editExtra.getByRole('button', { name: 'Save extra' }).click();
         await expect(page.getByText('Extra updated')).toBeVisible();
         await expect(page.getByRole('list', { name: 'Extras' })).toContainText('£15 per stay');
+        await addExtra.getByLabel('Name').fill('High chair');
+        await addExtra.getByLabel('Price (£)').fill('0');
+        await addExtra.getByRole('button', { name: 'Add extra' }).click();
+        await page.getByRole('button', { name: 'Remove High chair' }).click();
+        await expect(page.getByText('Extra removed')).toBeVisible();
+        await expect(page.getByRole('list', { name: 'Extras' }).getByRole('listitem')).toHaveCount(1);
 
         // Hide it, check it leaves the homepage, then publish again
         await page.getByLabel(/^Hidden/).click();

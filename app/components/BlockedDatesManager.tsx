@@ -1,5 +1,6 @@
 'use client';
 
+import { collapseRow } from '@/app/libs/collapseRow';
 import { formatPounds } from '@/app/libs/money';
 import axios from 'axios';
 import { useCallback, useEffect, useState } from 'react';
@@ -107,11 +108,12 @@ const BlockedDatesManager: React.FC<BlockedDatesManagerProps> = ({ listingId }) 
         }
     };
 
-    const remove = async (entry: Entry) => {
+    const remove = async (entry: Entry, row: HTMLElement | null) => {
         setRemovingId(entry.id);
         try {
             await axios.delete(`/api/listings/${listingId}/blocked-dates/${entry.id}`);
             toast.success(entry.source === 'blocked' ? 'Dates opened up again' : 'Booking removed');
+            await collapseRow(row);
             setEntries((current) => current.filter((e) => e.id !== entry.id));
             if (editingId === entry.id) cancelEdit();
             router.refresh();
@@ -226,7 +228,7 @@ const BlockedDatesManager: React.FC<BlockedDatesManagerProps> = ({ listingId }) 
                                         </button>
                                         <button
                                             type="button"
-                                            onClick={() => remove(entry)}
+                                            onClick={(e) => remove(entry, e.currentTarget.closest('li'))}
                                             disabled={removingId === entry.id}
                                             className="min-h-[44px] rounded-xl border border-line px-4 text-sm font-semibold text-slate-700 transition hover:bg-band disabled:opacity-60"
                                         >

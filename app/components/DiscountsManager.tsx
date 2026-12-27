@@ -6,6 +6,7 @@ import { toast } from 'react-hot-toast';
 import { useRouter } from 'next/navigation';
 
 import Button from './Button';
+import { collapseRow } from '@/app/libs/collapseRow';
 import { ListingDiscount, describeDiscount } from '@/app/libs/discounts';
 
 const inputClass = 'w-full min-h-[48px] rounded-xl border border-line bg-white px-4 py-3 text-base outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-70';
@@ -55,12 +56,14 @@ const DiscountsManager: React.FC<DiscountsManagerProps> = ({ listingId, discount
         (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
             setForm((current) => ({ ...current, [field]: event.target.value }));
 
-    const save = async (next: unknown[], done: string) => {
+    // `removed` is the row being taken out, which closes up first
+    const save = async (next: unknown[], done: string, removed?: HTMLElement | null) => {
         setSaving(true);
         try {
             const { data } = await axios.patch(`/api/listings/${listingId}`, { discounts: next });
-            setDiscounts(data.discounts ?? []);
             toast.success(done);
+            await collapseRow(removed);
+            setDiscounts(data.discounts ?? []);
             router.refresh();
             return true;
         } catch (error) {
@@ -112,7 +115,7 @@ const DiscountsManager: React.FC<DiscountsManagerProps> = ({ listingId, discount
                                 <button
                                     type="button"
                                     disabled={saving}
-                                    onClick={() => save(discounts.filter((d) => d.id !== discount.id), 'Discount removed').then((ok) => ok && editingId === discount.id && cancelEdit())}
+                                    onClick={(e) => save(discounts.filter((d) => d.id !== discount.id), 'Discount removed', e.currentTarget.closest('li')).then((ok) => ok && editingId === discount.id && cancelEdit())}
                                     aria-label={`Remove ${discount.label}`}
                                     className="min-h-[44px] rounded-lg px-3 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
                                 >

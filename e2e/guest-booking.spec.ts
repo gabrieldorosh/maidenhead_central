@@ -62,6 +62,7 @@ test.describe('guest booking journey', () => {
         await expect(page.getByTestId('stay-total')).toHaveText('£427.50');
 
         await page.getByRole('button', { name: 'Reserve' }).click();
+        await expect(page.getByTestId('request-total').getByText('£427.50')).toBeAttached();
         await page.locator('#name').fill(GUEST.name);
         await page.locator('#email').fill(GUEST.email);
         await page.locator('#phone').fill(GUEST.phone);

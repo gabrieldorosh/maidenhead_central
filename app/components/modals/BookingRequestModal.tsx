@@ -1,5 +1,6 @@
 'use client';
 
+import RollingAmount from '@/app/components/RollingAmount';
 import { formatPounds } from '@/app/libs/money';
 import { DIRECT_BOOKING_DISCOUNT_PERCENT, nightlyPriceFor, quoteStay } from '@/app/libs/pricing';
 import { ListingDiscount } from '@/app/libs/discounts';
@@ -186,7 +187,7 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
             ))}
             <div className="mt-2 flex justify-between border-t border-line pt-3 text-base">
                 <dt className="font-bold text-ink">Total</dt>
-                <dd className="font-extrabold text-ink">{formatPounds(totalPrice)}</dd>
+                <dd className="font-extrabold text-ink" data-testid="request-total"><RollingAmount value={formatPounds(totalPrice)} /></dd>
             </div>
         </dl>
     );

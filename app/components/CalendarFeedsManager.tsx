@@ -6,6 +6,7 @@ import { toast } from 'react-hot-toast';
 import { useRouter } from 'next/navigation';
 
 import Button from './Button';
+import { collapseRow } from '@/app/libs/collapseRow';
 import { describeSyncStatus, SyncTone } from '@/app/libs/calendarSyncStatus';
 
 type Feed = {
@@ -90,12 +91,13 @@ const CalendarFeedsManager: React.FC<{ listingId: string }> = ({ listingId }) =>
         }
     };
 
-    const remove = async (feed: Feed) => {
+    const remove = async (feed: Feed, row: HTMLElement | null) => {
         if (!window.confirm(`Disconnect ${feed.name}? Its imported bookings are removed and those dates open up again here.`)) return;
         setBusyId(feed.id);
         try {
             const { data } = await axios.delete(`/api/listings/${listingId}/calendar-feeds/${feed.id}`);
             toast.success(`${feed.name} disconnected (${data.reservationsRemoved} imported booking${data.reservationsRemoved === 1 ? '' : 's'} removed)`);
+            await collapseRow(row);
             setFeeds((current) => current.filter((f) => f.id !== feed.id));
             router.refresh();
         } catch (error) {
@@ -138,7 +140,7 @@ const CalendarFeedsManager: React.FC<{ listingId: string }> = ({ listingId }) =>
                                     <button type="button" className={smallButton} disabled={!!busyId} onClick={() => sync(feed)}>
                                         {busyId === feed.id ? 'Working…' : 'Sync now'}
                                     </button>
-                                    <button type="button" className={`${smallButton} text-red-700`} disabled={!!busyId} onClick={() => remove(feed)}>
+                                    <button type="button" className={`${smallButton} text-red-700`} disabled={!!busyId} onClick={(e) => remove(feed, e.currentTarget.closest('li'))}>
                                         Disconnect
                                     </button>
                                 </div>

@@ -256,3 +256,61 @@ body {
         animation-duration: 1ms;
     }
 }
+
+/* Amounts whose digits roll when they change (RollingAmount) */
+.rolling {
+    position: relative;
+    display: inline-block;
+    font-variant-numeric: tabular-nums;
+}
+.rolling-row { display: inline-flex; }
+.rolling-cell {
+    height: 1.5em;
+    line-height: 1.5em;
+    overflow: hidden;
+}
+.rolling-digits {
+    display: block;
+    transition: transform 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* Drawn by CSS so the ten digits aren't read, found or copied as text */
+.rolling-digits > span {
+    display: block;
+    height: 1.5em;
+    text-align: center;
+}
+.rolling-digits > span::before { content: attr(data-digit); }
+
+/* A circle, then a tick, drawn once (DrawnTick). Hidden until each starts,
+   because a round line end shows as a dot even at zero length */
+.drawn-tick {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.drawn-tick path {
+    stroke-dasharray: 64 64;
+    animation: drawTick 480ms cubic-bezier(0.45, 0, 0.3, 1) both;
+}
+.drawn-tick path + path {
+    stroke-dasharray: 9 9;
+    animation-name: drawTickMark;
+    animation-duration: 220ms;
+    animation-delay: 400ms;
+}
+@keyframes drawTick {
+    from { stroke-dashoffset: 64; opacity: 0; }
+    8% { opacity: 1; }
+    to { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes drawTickMark {
+    from { stroke-dashoffset: 9; opacity: 0; }
+    15% { opacity: 1; }
+    to { stroke-dashoffset: 0; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .rolling-digits { transition: none; }
+    .drawn-tick path { animation: none; }
+}

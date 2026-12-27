@@ -6,6 +6,7 @@ import { toast } from 'react-hot-toast';
 import { useRouter } from 'next/navigation';
 
 import Button from './Button';
+import { collapseRow } from '@/app/libs/collapseRow';
 import { ListingExtra, extraPriceLabel } from '@/app/libs/extras';
 import { formatPounds } from '@/app/libs/money';
 
@@ -39,12 +40,14 @@ const ExtrasManager: React.FC<ExtrasManagerProps> = ({ listingId, extras: initia
         (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
             setForm((current) => ({ ...current, [field]: event.target.value }));
 
-    const save = async (next: unknown[], done: string) => {
+    // `removed` is the row being taken out, which closes up first
+    const save = async (next: unknown[], done: string, removed?: HTMLElement | null) => {
         setSaving(true);
         try {
             const { data } = await axios.patch(`/api/listings/${listingId}`, { extras: next });
-            setExtras(data.extras ?? []);
             toast.success(done);
+            await collapseRow(removed);
+            setExtras(data.extras ?? []);
             router.refresh();
             return true;
         } catch (error) {
@@ -87,7 +90,7 @@ const ExtrasManager: React.FC<ExtrasManagerProps> = ({ listingId, extras: initia
                                 <button
                                     type="button"
                                     disabled={saving}
-                                    onClick={() => save(extras.filter((e) => e.id !== extra.id), 'Extra removed').then((ok) => ok && editingId === extra.id && cancelEdit())}
+                                    onClick={(e) => save(extras.filter((e) => e.id !== extra.id), 'Extra removed', e.currentTarget.closest('li')).then((ok) => ok && editingId === extra.id && cancelEdit())}
                                     aria-label={`Remove ${extra.name}`}
                                     className="min-h-[44px] rounded-lg px-3 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
                                 >

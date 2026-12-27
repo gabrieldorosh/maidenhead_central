@@ -2,7 +2,7 @@
 
 import axios from "axios";
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-hot-toast";
 import { CldUploadWidget, CloudinaryUploadWidgetResults } from "next-cloudinary";
@@ -88,7 +88,11 @@ const PhotoManager: React.FC<PhotoManagerProps> = ({ listingId, imageSrc, images
         useSensor(TouchSensor, { activationConstraint: { distance: 4 } }),
         useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
     );
+    // Where the photo was let go, so its tile can settle from there
+    const droppedAt = useRef<{ x: number; y: number } | null>(null);
     const onDragEnd = ({ active, over }: DragEndEvent) => {
+        const rect = active.rect.current.translated;
+        droppedAt.current = rect && { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
         if (!over || active.id === over.id) return;
         move(photos.indexOf(String(active.id)), photos.indexOf(String(over.id)));
     };
@@ -131,6 +135,7 @@ const PhotoManager: React.FC<PhotoManagerProps> = ({ listingId, imageSrc, images
                                 src={src}
                                 index={i}
                                 disabled={saving}
+                                droppedAt={droppedAt}
                                 canRemove={photos.length > 1}
                                 onHomepage={onHomepage.includes(src)}
                                 onToggleHomepage={() => {
@@ -153,6 +158,7 @@ interface PhotoTileProps {
     src: string;
     index: number;
     disabled: boolean;
+    droppedAt: React.RefObject<{ x: number; y: number } | null>;
     canRemove: boolean;
     onHomepage: boolean;
     onToggleHomepage: () => void;
@@ -162,16 +168,48 @@ interface PhotoTileProps {
 
 const iconButton = "flex h-10 w-10 items-center justify-center rounded-lg bg-white/95 text-ink hover:bg-band disabled:opacity-50 md:h-8 md:w-8 md:shadow";
 
+const LIFT = {
+    scale: '1.04',
+    rotate: '-1.2deg',
+    boxShadow: '0 22px 34px -14px rgba(0, 40, 110, 0.45), 0 4px 10px rgba(0, 40, 110, 0.12)',
+};
+
 // On phones a row (photo, buttons, grip); from tablet up a square tile
-const PhotoTile: React.FC<PhotoTileProps> = ({ src, index, disabled, canRemove, onHomepage, onToggleHomepage, onMakeCover, onRemove }) => {
+const PhotoTile: React.FC<PhotoTileProps> = ({ src, index, disabled, droppedAt, canRemove, onHomepage, onToggleHomepage, onMakeCover, onRemove }) => {
     const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: src, disabled });
     const isCover = index === 0;
 
+    // While held the tile is lifted: bigger, tilted, with a deeper shadow. Let
+    // go, it settles into its place from wherever it was dropped.
+    const tileRef = useRef<HTMLLIElement | null>(null);
+    const wasDragging = useRef(false);
+    useLayoutEffect(() => {
+        const dropped = wasDragging.current && !isDragging;
+        wasDragging.current = isDragging;
+        const tile = tileRef.current;
+        const from = droppedAt.current;
+        if (!dropped || !tile || !from || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const rect = tile.getBoundingClientRect();
+        const dx = from.x - (rect.left + rect.width / 2);
+        const dy = from.y - (rect.top + rect.height / 2);
+        tile.animate(
+            [
+                { translate: `${dx}px ${dy}px`, scale: LIFT.scale, rotate: LIFT.rotate, boxShadow: LIFT.boxShadow, zIndex: 10 },
+                { translate: '0px 0px', scale: '1', rotate: '0deg', boxShadow: '0 0 0 rgba(0, 40, 110, 0)', zIndex: 10 },
+            ],
+            { duration: 250, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+        );
+    }, [isDragging, droppedAt]);
+
     return (
         <li
-            ref={setNodeRef}
-            style={{ transform: CSS.Transform.toString(transform), transition }}
-            className={`relative flex items-center gap-3 rounded-xl border border-line bg-white p-2 md:block md:aspect-square md:overflow-hidden md:border-0 md:bg-band md:p-0 ${isDragging ? 'z-10 shadow-lg ring-2 ring-primary' : ''}`}
+            ref={(node) => { setNodeRef(node); tileRef.current = node; }}
+            style={{
+                transform: CSS.Transform.toString(transform),
+                transition: isDragging ? 'scale 180ms, rotate 180ms, box-shadow 180ms' : transition,
+                ...(isDragging ? LIFT : null),
+            }}
+            className={`relative flex items-center gap-3 rounded-xl border border-line bg-white p-2 md:block md:aspect-square md:overflow-hidden md:border-0 md:bg-band md:p-0 ${isDragging ? 'z-10 motion-reduce:![rotate:none] motion-reduce:![scale:none]' : ''}`}
             data-testid="photo-tile"
         >
             {/* With a mouse the whole photo can be dragged; touch scrolls the page as normal */}
