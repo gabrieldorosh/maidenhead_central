@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { after } from 'next/server';
+import { LuCircleCheck } from 'react-icons/lu';
 
 import Container from '@/app/components/Container';
 import { settleCardPayments } from '@/app/libs/cardPayments.server';
@@ -64,7 +65,8 @@ const PayPage = async ({ params, searchParams }: { params: Promise<{ token: stri
     return (
         <Container>
             <div className="mx-auto max-w-md py-8 md:py-14">
-                <h1 className="text-xl font-extrabold text-ink">
+                <h1 className="flex items-center gap-2 text-xl font-extrabold text-ink">
+                    {confirmed && <LuCircleCheck aria-hidden="true" className="shrink-0 text-2xl text-emerald-700" />}
                     {payable ? 'Pay for your stay' : confirmed ? "You're booked" : 'Nothing to pay'}
                 </h1>
                 {confirmed && <p className="mt-1 text-slate-600">Your receipt is on its way by email.</p>}
