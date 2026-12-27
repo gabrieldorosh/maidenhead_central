@@ -3,9 +3,8 @@
 `scripts/launch-prep.mjs` tidies the production database before launch:
 
 - deletes the test listings **"Luxury Penthouse Prague"** and **"DADA"**, with their reservations, booking requests and guest-info records, and removes them from favourites and cleaner assignments;
-- sets **High Town Road** to **Hidden** (kept with all its data, just not on the site);
 - leaves **Edith Road** alone unless you ask it to archive it (see below);
-- checks **Stonefield Park** is published (never changes it).
+- checks **Stonefield Park** and **High Town Road** are published (never changes them).
 
 The three properties are found by listing id (set at the top of the script), because their titles on the site are descriptions rather than property names. Test listings are found by exact title.
 
@@ -27,7 +26,7 @@ The script stops without changing anything if:
 - a test listing has an upcoming paid reservation. Check it's test data, then add `--force`;
 - one of the property ids can't be found.
 
-It is safe to run again: finished steps show "already deleted" or "already hidden".
+It is safe to run again: finished steps show "already deleted" or "already archived".
 
 Take a backup first (Actions → Backup → Run workflow) if the backup workflow is set up.
 

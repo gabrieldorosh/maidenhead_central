@@ -2,7 +2,7 @@
 // One-off launch clean-up for the production database.
 //
 //   npm run launch-prep                     dry run: shows what would change, changes nothing
-//   npm run launch-prep -- --apply          deletes the test listings and hides High Town Road
+//   npm run launch-prep -- --apply          deletes the test listings
 //   npm run launch-prep -- --apply --archive-edith-road
 //                                           also archives Edith Road (only once the sale completes)
 //
@@ -16,9 +16,11 @@ import { PrismaClient } from '@prisma/client';
 const TEST_LISTING_TITLES = ['Luxury Penthouse Prague', 'DADA'];
 // The real properties, by id: their titles on the site are descriptions
 // ("3 large doubles, ..."), not the property names
-const HIDE = { name: 'High Town Road', id: '67670d6dbb29f3bad8b4e856' };
 const ARCHIVE = { name: 'Edith Road', id: '6766c2f0578a4d1595f78468' };
-const KEEP_PUBLISHED = { name: 'Stonefield Park', id: '6767152367163c0d2200739c' };
+const KEEP_PUBLISHED = [
+    { name: 'Stonefield Park', id: '6767152367163c0d2200739c' },
+    { name: 'High Town Road', id: '67670d6dbb29f3bad8b4e856' },
+];
 
 const args = new Set(process.argv.slice(2));
 const known = new Set(['--apply', '--archive-edith-road', '--force']);
@@ -159,16 +161,7 @@ async function main() {
         actions.push({ kind: 'delete', listing });
     }
 
-    // 2. High Town Road: hidden
-    const hide = await findById(HIDE);
-    if (hide && visibilityOf(hide) !== 'published') {
-        console.log(`- ${label(HIDE, hide)}: already ${visibilityOf(hide)}, nothing to do`);
-    } else if (hide) {
-        console.log(`- ${label(HIDE, hide)}: published -> hidden`);
-        actions.push({ kind: 'visibility', listing: hide, to: 'hidden' });
-    }
-
-    // 3. Edith Road: archived, only when asked (after the sale)
+    // 2. Edith Road: archived, only when asked (after the sale)
     const edith = await findById(ARCHIVE);
     if (edith && !ARCHIVE_EDITH) {
         console.log(`- ${label(ARCHIVE, edith)}: currently ${visibilityOf(edith)}. Left alone; add --archive-edith-road once the sale completes`);
@@ -180,11 +173,12 @@ async function main() {
         actions.push({ kind: 'visibility', listing: edith, to: 'archived' });
     }
 
-    // 4. Stonefield Park: never changed, just checked
-    const stonefield = await findById(KEEP_PUBLISHED);
-    if (stonefield) {
-        const state = visibilityOf(stonefield);
-        console.log(`- ${label(KEEP_PUBLISHED, stonefield)}: ${state}, left alone${state === 'published' ? '' : ' (note: guests can\'t book it until it\'s published on the Manage page)'}`);
+    // 3. The other homes: never changed, just checked
+    for (const property of KEEP_PUBLISHED) {
+        const listing = await findById(property);
+        if (!listing) continue;
+        const state = visibilityOf(listing);
+        console.log(`- ${label(property, listing)}: ${state}, left alone${state === 'published' ? '' : ' (note: guests can\'t book it until it\'s published on the Manage page)'}`);
     }
 
     await reportAccounts();
