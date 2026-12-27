@@ -1,22 +1,28 @@
 import {
-    PiAirplaneTilt, PiCalendarBlank, PiChartBar, PiChartLineUp, PiEnvelopeSimple, PiHouse, PiSparkle, PiUsersThree,
+    PiAirplaneTilt, PiCalendarBlank, PiChartBar, PiChartLineUp,
+    PiEnvelopeSimple, PiHouse, PiSparkle, PiUsersThree,
+    PiAirplaneTiltBold, PiCalendarBlankBold, PiChartBarBold, PiChartLineUpBold,
+    PiEnvelopeSimpleBold, PiHouseBold, PiSparkleBold, PiUsersThreeBold,
 } from "react-icons/pi";
 
 import type { AccountNavIcon as IconName } from "@/app/libs/accountNav";
 
-const ICONS: Record<IconName, React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>> = {
-    bookings: PiEnvelopeSimple,
-    calendar: PiCalendarBlank,
-    homes: PiHouse,
-    cleaning: PiSparkle,
-    earnings: PiChartBar,
-    analytics: PiChartLineUp,
-    team: PiUsersThree,
-    trips: PiAirplaneTilt,
+type Icon = React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
+
+// Regular, and bold for beside bold text
+const ICONS: Record<IconName, [Icon, Icon]> = {
+    bookings: [PiEnvelopeSimple, PiEnvelopeSimpleBold],
+    calendar: [PiCalendarBlank, PiCalendarBlankBold],
+    homes: [PiHouse, PiHouseBold],
+    cleaning: [PiSparkle, PiSparkleBold],
+    earnings: [PiChartBar, PiChartBarBold],
+    analytics: [PiChartLineUp, PiChartLineUpBold],
+    team: [PiUsersThree, PiUsersThreeBold],
+    trips: [PiAirplaneTilt, PiAirplaneTiltBold],
 };
 
-const AccountNavIcon: React.FC<{ icon: IconName; className?: string }> = ({ icon, className }) => {
-    const Icon = ICONS[icon];
+const AccountNavIcon: React.FC<{ icon: IconName; bold?: boolean; className?: string }> = ({ icon, bold, className }) => {
+    const Icon = ICONS[icon][bold ? 1 : 0];
     return <Icon className={className} aria-hidden={true} />;
 };
 

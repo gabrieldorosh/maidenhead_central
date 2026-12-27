@@ -81,6 +81,9 @@ export const BankRows: React.FC<{ bank: BankDetails; reference: string }> = ({ b
     </dl>
 );
 
+const swap = 'transition duration-200 motion-reduce:transition-none';
+const swapOut = 'scale-75 opacity-0 blur-[4px]';
+
 /** A bank detail the guest can copy into their banking app. */
 const CopyRow: React.FC<{ label: string; value: string }> = ({ label, value }) => {
     const [copied, setCopied] = useState(false);
@@ -103,9 +106,11 @@ const CopyRow: React.FC<{ label: string; value: string }> = ({ label, value }) =
                 type="button"
                 onClick={copy}
                 aria-label={`Copy ${label.toLowerCase()}`}
-                className="flex h-11 w-9 shrink-0 items-center justify-end text-primary"
+                className="relative flex h-11 w-9 shrink-0 items-center justify-end text-primary"
             >
-                {copied ? <LuCheck aria-hidden="true" /> : <LuCopy aria-hidden="true" />}
+                {/* Each blurs into the other, so it reads as one icon changing */}
+                <LuCopy aria-hidden="true" className={`${swap} ${copied ? swapOut : ''}`} />
+                <LuCheck aria-hidden="true" className={`${swap} absolute right-0 ${copied ? '' : swapOut}`} />
                 <span aria-live="polite" className="sr-only">{copied ? 'Copied' : ''}</span>
             </button>
         </div>

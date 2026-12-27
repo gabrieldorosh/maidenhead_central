@@ -2,10 +2,11 @@
 
 import axios from "axios";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-hot-toast";
 import { useForm, FieldValues, SubmitHandler } from "react-hook-form";
+import { useEdgeFade } from "@/app/hooks/useEdgeFade";
 import { useUnsavedChangesWarning } from "@/app/hooks/useUnsavedChangesWarning";
 import { IoChevronBack, IoEyeOutline } from "react-icons/io5";
 
@@ -111,6 +112,9 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
         }
     };
 
+    const sectionsRef = useRef<HTMLDivElement>(null);
+    useEdgeFade(sectionsRef);
+
     // Highlight the section nearest the top of the screen
     const [activeSection, setActiveSection] = useState<string>(SECTIONS[0].id);
     useEffect(() => {
@@ -149,17 +153,19 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
             </div>
 
             {/* Stays under the site header while scrolling, with the section in view highlighted */}
-            <nav aria-label="Sections" className="sticky top-[68px] z-20 -mx-4 mb-6 flex gap-2 overflow-x-auto border-b border-line bg-white/95 px-4 py-2.5 backdrop-blur [scrollbar-width:none] sm:mx-0 sm:rounded-b-xl sm:px-0">
-                {SECTIONS.map((section) => (
-                    <a
-                        key={section.id}
-                        href={`#${section.id}`}
-                        aria-current={activeSection === section.id ? 'true' : undefined}
-                        className={`flex min-h-[40px] shrink-0 items-center rounded-full border px-4 text-sm font-semibold transition ${activeSection === section.id ? 'border-primary bg-primary text-white' : 'border-line text-slate-700 hover:border-primary/40 hover:text-primary'}`}
-                    >
-                        {section.label}
-                    </a>
-                ))}
+            <nav aria-label="Sections" className="sticky top-[68px] z-20 -mx-4 mb-6 border-b border-line bg-white/95 backdrop-blur sm:mx-0 sm:rounded-b-xl">
+                <div ref={sectionsRef} className="flex gap-2 overflow-x-auto px-4 py-2.5 [scrollbar-width:none] sm:px-0">
+                    {SECTIONS.map((section) => (
+                        <a
+                            key={section.id}
+                            href={`#${section.id}`}
+                            aria-current={activeSection === section.id ? 'true' : undefined}
+                            className={`flex min-h-[40px] shrink-0 items-center rounded-full border px-4 text-sm font-semibold transition ${activeSection === section.id ? 'border-primary bg-primary text-white' : 'border-line text-slate-700 hover:border-primary/40 hover:text-primary'}`}
+                        >
+                            {section.label}
+                        </a>
+                    ))}
+                </div>
             </nav>
 
             <div className="flex flex-col gap-6">

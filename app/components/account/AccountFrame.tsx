@@ -8,6 +8,7 @@ import { InsideFrame } from "../Container";
 import Avatar from "../Avatar";
 import AccountNavIcon from "./AccountNavIcon";
 import { accountNavFor, isAccountPath, isActiveAccountPath } from "@/app/libs/accountNav";
+import { useEdgeFade } from "@/app/hooks/useEdgeFade";
 import { SafeUser } from "@/app/types";
 
 interface AccountFrameProps {
@@ -25,6 +26,7 @@ const AccountFrame: React.FC<AccountFrameProps> = ({ currentUser, pendingCount =
     const tabsRef = useRef<HTMLDivElement>(null);
     const items = accountNavFor(currentUser);
     const show = !!currentUser && isAccountPath(pathname);
+    useEdgeFade(tabsRef, show);
 
     // Keep the current tab in view on mobile
     useEffect(() => {
@@ -58,7 +60,7 @@ const AccountFrame: React.FC<AccountFrameProps> = ({ currentUser, pendingCount =
                                 aria-current={active ? 'page' : undefined}
                                 className="group flex min-h-[40px] shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold text-slate-700 aria-[current=page]:bg-primary aria-[current=page]:text-white"
                             >
-                                <AccountNavIcon icon={item.icon} className="h-[18px] w-[18px] shrink-0 text-slate-500 group-aria-[current=page]:text-white" />
+                                <AccountNavIcon bold icon={item.icon} className="h-[18px] w-[18px] shrink-0 text-slate-500 group-aria-[current=page]:text-white" />
                                 {item.label}
                                 {badge(item.href, active)}
                             </Link>

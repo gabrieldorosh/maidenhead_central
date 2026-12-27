@@ -4,6 +4,8 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { IoChevronBack, IoChevronForward, IoClose } from "react-icons/io5";
 
+import { useEdgeFade } from "@/app/hooks/useEdgeFade";
+
 interface ListingGalleryProps {
     title: string;
     photos: string[];
@@ -17,6 +19,7 @@ const ListingGallery: React.FC<ListingGalleryProps> = ({ title, photos }) => {
     const stripRef = useRef<HTMLDivElement>(null);
     const viewerRef = useRef<HTMLDivElement>(null);
     const thumbsRef = useRef<HTMLDivElement>(null);
+    useEdgeFade(thumbsRef, viewerIndex !== null);
     const indexRef = useRef(0);
     useEffect(() => { indexRef.current = viewerIndex ?? 0; }, [viewerIndex]);
     const openerRef = useRef<HTMLElement | null>(null);
@@ -147,19 +150,21 @@ const ListingGallery: React.FC<ListingGalleryProps> = ({ title, photos }) => {
                         )}
                     </div>
                     {photos.length > 1 && (
-                        <div ref={thumbsRef} className="flex gap-2 overflow-x-auto border-t border-line px-4 py-3 md:px-6 [scrollbar-width:thin] [&>*:first-child]:ml-auto [&>*:last-child]:mr-auto">
-                            {photos.map((src, i) => (
-                                <button
-                                    key={src + i}
-                                    type="button"
-                                    onClick={() => scrollViewerTo(i)}
-                                    aria-label={`Show photo ${i + 1}`}
-                                    aria-current={i === viewerIndex ? 'true' : undefined}
-                                    className={`relative h-14 w-20 shrink-0 overflow-hidden rounded-lg transition md:h-16 md:w-24 ${i === viewerIndex ? 'ring-2 ring-primary ring-offset-2' : 'opacity-60 hover:opacity-100'}`}
-                                >
-                                    <Image src={src} alt="" fill sizes="96px" className="object-cover" />
-                                </button>
-                            ))}
+                        <div className="border-t border-line">
+                            <div ref={thumbsRef} className="flex gap-2 overflow-x-auto px-4 py-3 md:px-6 [scrollbar-width:thin] [&>*:first-child]:ml-auto [&>*:last-child]:mr-auto">
+                                {photos.map((src, i) => (
+                                    <button
+                                        key={src + i}
+                                        type="button"
+                                        onClick={() => scrollViewerTo(i)}
+                                        aria-label={`Show photo ${i + 1}`}
+                                        aria-current={i === viewerIndex ? 'true' : undefined}
+                                        className={`relative h-14 w-20 shrink-0 overflow-hidden rounded-lg transition md:h-16 md:w-24 ${i === viewerIndex ? 'ring-2 ring-primary ring-offset-2' : 'opacity-60 hover:opacity-100'}`}
+                                    >
+                                        <Image src={src} alt="" fill sizes="96px" className="object-cover" />
+                                    </button>
+                                ))}
+                            </div>
                         </div>
                     )}
                 </div>
