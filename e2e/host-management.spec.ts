@@ -25,12 +25,11 @@ test.describe('host management journey', () => {
         await page.getByRole('button', { name: 'Accept anyway' }).click();
         await expect(page.getByText('Request accepted')).toBeVisible();
 
-        // Guest gets bank details and a reference
+        // Guest gets a link to pay and a reference
         const accepted = await emailTo(GUEST_EMAIL, 'accepted');
-        expect(accepted.html).toContain('Prefer a bank transfer?');
+        expect(accepted.html).toContain('Pay by bank transfer');
         expect(accepted.html).toMatch(/MC1AA\d{4}[2-9A-HJKMNP-Z]{2}/); // MC, postcode end, check-in MMDD, code
-        expect(accepted.html).toContain('00-00-00');
-        expect(accepted.html).toMatch(/\/pay\/[a-f0-9]{24}-[a-f0-9]{32}"/); // and a link to pay by card
+        expect(accepted.html).toMatch(/\/pay\/[a-f0-9]{24}-[a-f0-9]{32}"/); // and a link to pay
 
         // It moves to Upcoming, opened so payment and the door code are right there
         await expect(page.getByRole('heading', { name: 'Waiting for you' })).toHaveCount(0);

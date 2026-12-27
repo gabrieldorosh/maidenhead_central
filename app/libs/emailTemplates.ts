@@ -1,5 +1,5 @@
 import { emailLogoUrl, siteUrl } from './siteUrl';
-import { formatPounds, roundMoney } from './money';
+import { formatPounds } from './money';
 import { CANCELLATION_POLICY_SHORT } from './cancellation';
 import { escapeHtml } from './bookingRules';
 
@@ -491,8 +491,8 @@ export function createBookingDecisionEmail({
 }: BookingDecisionEmailProps): string {
   if (status === 'ACCEPTED' && payment?.payUrl) {
     return createAcceptedPayEmail({
-      guestName, listingTitle, imageSrc, checkInDate, checkOutDate, nights, guestCount, totalPrice, discountAmount, offersAmount,
-      offerSummary, cleaningFee, extras, hostMessage, payment: { ...payment, payUrl: payment.payUrl },
+      guestName, listingTitle, imageSrc, checkInDate, checkOutDate, nights, guestCount, totalPrice, hostMessage,
+      payment: { ...payment, payUrl: payment.payUrl },
     });
   }
   const copy = status === 'CANCELLED' && cancelledBy === 'guest'
@@ -615,45 +615,27 @@ function paymentBlock(
 
 type AcceptedPayEmailProps = Pick<
   BookingDecisionEmailProps,
-  'guestName' | 'listingTitle' | 'imageSrc' | 'checkInDate' | 'checkOutDate' | 'nights' | 'guestCount' | 'totalPrice' | 'discountAmount'
-  | 'offersAmount' | 'offerSummary' | 'cleaningFee' | 'extras' | 'hostMessage'
+  'guestName' | 'listingTitle' | 'imageSrc' | 'checkInDate' | 'checkOutDate' | 'nights' | 'guestCount' | 'totalPrice' | 'hostMessage'
 > & { payment: NonNullable<BookingDecisionEmailProps['payment']> & { payUrl: string } };
 
 // Email photos: the site's own files need the full address, and Cloudinary
 // originals can be several megabytes, so ask for one the right size.
 export function emailPhotoUrl(imageSrc: string): string {
   if (imageSrc.startsWith('/')) return `${siteUrl()}${imageSrc}`;
-  return imageSrc.replace(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)/, '$1c_fill,w_1120,h_560,q_auto,f_jpg/');
+  return imageSrc.replace(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)/, '$1c_fill,w_240,h_192,q_auto,f_jpg/');
 }
 
-// An accepted request the guest can pay online: the stay, the amount and one
-// button first, then bank details and the breakdown for anyone who wants them.
+// An accepted request the guest can pay online: the stay, the total and a
+// button for each way to pay. Bank details are on the page the buttons open.
 function createAcceptedPayEmail({
-  guestName, listingTitle, imageSrc, checkInDate, checkOutDate, nights, guestCount, totalPrice, discountAmount, offersAmount,
-  offerSummary, cleaningFee, extras, hostMessage, payment,
+  guestName, listingTitle, imageSrc, checkInDate, checkOutDate, nights, guestCount, totalPrice, hostMessage, payment,
 }: AcceptedPayEmailProps): string {
   const { bank, dueBy, payUrl, reference } = payment;
-  const heading = (text: string) => `<h2 style="margin: 0 0 6px 0; font-size: 18px; font-weight: 800; color: #0d1b3a;">${text}</h2>`;
-  const section = (content: string) => `
-            <tr>
-                <td style="padding: 28px 28px 0;">${content}</td>
-            </tr>`;
-  const table = (rows: string) => `<table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">${rows}</table>`;
-  const day = (label: string, date: string) => `
-                            <td width="50%" style="vertical-align: top; padding-right: 12px;">
-                                <div style="font-size: 14px; color: #5b6475;">${label}</div>
-                                <div style="font-size: 16px; font-weight: 700; color: #0d1b3a;">${escapeHtml(date).replace(/^(\w+),? /, '$1<br>')}</div>
-                            </td>`;
-  // The nights before anything was added or taken off, so the lines add up
-  const extrasTotal = (extras ?? []).reduce((sum, extra) => sum + extra.amount, 0);
-  const nightsPrice = roundMoney(totalPrice + (offersAmount ?? 0) + (discountAmount ?? 0) - (cleaningFee ?? 0) - extrasTotal);
-  const breakdown = [
-    detailRow(`${nights} ${nights === 1 ? 'night' : 'nights'}`, formatPounds(nightsPrice)),
-    offersAmount && offersAmount > 0 ? detailRow(offerSummary ? escapeHtml(offerSummary) : 'Offers', `−${formatPounds(offersAmount)}`) : '',
-    discountAmount && discountAmount > 0 ? detailRow('Direct booking discount', `−${formatPounds(discountAmount)}`) : '',
-    cleaningFee && cleaningFee > 0 ? detailRow('Cleaning fee', formatPounds(cleaningFee)) : '',
-    ...(extras ?? []).map((extra) => detailRow(escapeHtml(extra.name), formatPounds(extra.amount))),
-  ].join('');
+  const button = (href: string, style: string, content: string) =>
+    `<a href="${escapeHtml(href)}" style="display: block; margin-top: 12px; padding: 13px 16px; border-radius: 12px; text-align: center; text-decoration: none; font-size: 15px; line-height: 24px; font-weight: 700; ${style}">${content}</a>`;
+  // PNG, as many email apps don't show SVG
+  const mark = (file: string, alt: string, width: number) =>
+    `<img src="${siteUrl()}/images/${file}.png" alt="${alt}" width="${width}" height="24" style="display: inline-block; border: 0; margin-left: 6px; vertical-align: middle;">`;
 
   return `
     <!DOCTYPE html>
@@ -663,51 +645,37 @@ function createAcceptedPayEmail({
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Your request is accepted</title>
     </head>
-    <body style="margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; line-height: 1.5; color: #0d1b3a;">
-        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 560px; margin: 0 auto;">
+    <body style="margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; font-size: 15px; line-height: 1.5; color: #0d1b3a;">
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 480px; margin: 0 auto;">
             <tr>
-                <td style="padding: 28px 28px 20px;">
-                    <img src="${emailLogoUrl()}" alt="Maidenhead Central" width="130" style="display: block; border: 0; height: auto;">
-                </td>
-            </tr>
-            <tr>
-                <td style="padding: 0 28px 20px;">
-                    <h1 style="margin: 0 0 8px 0; font-size: 28px; font-weight: 800; line-height: 1.2; color: #0d1b3a;">Your request is accepted</h1>
-                    <p style="margin: 0; font-size: 16px; color: #2b3550;">Hi ${escapeHtml(guestName)}, we'd love to have you. Pay${dueBy ? ` by <strong style="color: #0d1b3a;">${escapeHtml(dueBy)}</strong>` : ''} to confirm your stay.</p>
-                </td>
-            </tr>
-            ${imageSrc ? `
-            <tr>
-                <td style="padding: 0 28px;">
-                    <img src="${escapeHtml(emailPhotoUrl(imageSrc))}" alt="${escapeHtml(listingTitle)}" width="504" style="display: block; border: 0; width: 100%; height: auto; border-radius: 16px;">
-                </td>
-            </tr>` : ''}
-            <tr>
-                <td style="padding: 18px 28px 0;">
-                    <div style="font-size: 20px; font-weight: 800; color: #0d1b3a;">${escapeHtml(listingTitle)}</div>
-                    <div style="margin-bottom: 14px; font-size: 15px; color: #5b6475;">${nights} ${nights === 1 ? 'night' : 'nights'}, ${guestCount} ${guestCount === 1 ? 'guest' : 'guests'}</div>
-                    ${table(`<tr>${day('Check-in', checkInDate)}${day('Check-out', checkOutDate)}</tr>`)}
-                </td>
-            </tr>
-            <tr>
-                <td style="padding: 24px 28px 0;">
-                    <a href="${escapeHtml(payUrl)}" style="display: block; padding: 16px 20px; background: #0047ab; color: #ffffff; text-align: center; text-decoration: none; border-radius: 12px; font-size: 17px; font-weight: 700;">Pay ${formatPounds(totalPrice)}</a>
-                    <p style="margin: 10px 0 0 0; font-size: 14px; color: #5b6475; text-align: center;">Card, Apple Pay or Google Pay</p>
-                </td>
-            </tr>
-            ${hostMessage ? section(`${heading('A note from us')}<div style="font-size: 15px; color: #2b3550; white-space: pre-line;">${escapeHtml(hostMessage)}</div>`) : ''}
-            ${bank ? section(`${heading('Prefer a bank transfer?')}
-                    <p style="margin: 0 0 6px 0; font-size: 15px; color: #2b3550;">Send ${formatPounds(totalPrice)} with your reference, so we know it's you.</p>
-                    ${table(`
-                            ${detailRow('Reference', escapeHtml(reference))}
-                            ${detailRow('Account name', escapeHtml(bank.accountName))}
-                            ${detailRow('Sort code', escapeHtml(bank.sortCode))}
-                            ${detailRow('Account number', escapeHtml(bank.accountNumber))}`)}`) : ''}
-            ${section(`${heading("What's in the price")}${table(`${breakdown}${detailRow('Total', formatPounds(totalPrice))}`)}`)}
-            <tr>
-                <td style="padding: 28px 28px 40px; font-size: 14px; color: #5b6475;">
-                    <p style="margin: 0 0 8px 0;">Once you've paid, we'll email your receipt with the address. Your door code follows 30 minutes before check-in.${dueBy ? " If we haven't received your payment in time, we may release the dates." : ''}</p>
-                    <p style="margin: 0;"><strong>Cancelling:</strong> ${CANCELLATION_POLICY_SHORT} No refund after that.${bank ? '' : ` Your reference is ${escapeHtml(reference)}.`}</p>
+                <td style="padding: 28px 24px 36px;">
+                    <img src="${emailLogoUrl()}" alt="Maidenhead Central" width="120" style="display: block; border: 0; height: auto;">
+                    <h1 style="margin: 24px 0 4px 0; font-size: 20px; font-weight: 800; line-height: 1.3; color: #0d1b3a;">Your request is accepted</h1>
+                    <p style="margin: 0; color: #43506b;">Hi ${escapeHtml(guestName)}, please pay${dueBy ? ` by ${escapeHtml(dueBy)}` : ''} to confirm your stay.</p>
+                    ${hostMessage ? `<p style="margin: 16px 0 0 0; color: #2b3550; white-space: pre-line;">${escapeHtml(hostMessage)}</p>` : ''}
+                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin-top: 22px;">
+                        <tr>
+                            ${imageSrc ? `<td width="96" style="vertical-align: middle;"><img src="${escapeHtml(emailPhotoUrl(imageSrc))}" alt="" width="80" height="64" style="display: block; border: 0; width: 80px; height: 64px; object-fit: cover; border-radius: 12px;"></td>` : ''}
+                            <td style="vertical-align: middle; font-size: 14px; color: #5b6475;">
+                                <div style="font-size: 16px; font-weight: 700; color: #0d1b3a;">${escapeHtml(listingTitle)}</div>
+                                <div>${nights} ${nights === 1 ? 'night' : 'nights'}, ${guestCount} ${guestCount === 1 ? 'guest' : 'guests'}</div>
+                            </td>
+                        </tr>
+                    </table>
+                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin: 18px 0 10px; padding-top: 10px; border-top: 1px solid #e3e8f1; font-size: 14px;">
+                        ${[['Check-in', checkInDate], ['Check-out', checkOutDate], ['Reference', reference]].map(([label, value]) => `
+                        <tr>
+                            <td style="padding: 4px 0; color: #5b6475;">${label}</td>
+                            <td style="padding: 4px 0; text-align: right; color: #0d1b3a;">${escapeHtml(value)}</td>
+                        </tr>`).join('')}
+                        <tr>
+                            <td style="padding: 8px 0 0; font-size: 16px; font-weight: 700;">Total</td>
+                            <td style="padding: 8px 0 0; font-size: 20px; font-weight: 800; text-align: right;">${formatPounds(totalPrice)}</td>
+                        </tr>
+                    </table>
+                    ${button(payUrl, 'background: #0047ab; border: 1px solid #0047ab; color: #ffffff;', `Pay by card ${mark('apple-pay', 'Apple Pay', 37)}${mark('google-pay', 'Google Pay', 45)}`)}
+                    ${bank ? button(`${payUrl}?pay=bank`, 'background: #ffffff; border: 1px solid #d3dbe8; color: #0d1b3a;', 'Pay by bank transfer') : ''}
+                    <p style="margin: 22px 0 0 0; font-size: 13px; color: #5b6475;">${CANCELLATION_POLICY_SHORT} No refund after that.</p>
                 </td>
             </tr>
         </table>

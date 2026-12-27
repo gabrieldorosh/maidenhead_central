@@ -51,22 +51,22 @@ test.afterAll(() => prisma.$disconnect());
 test('a guest pays by card and the booking is confirmed', async ({ page }) => {
     const { id, token } = await acceptedBooking('Cara Card');
     await page.goto(`/pay/${token}`);
-    await expect(page.getByRole('heading', { name: 'Pay to confirm your stay' })).toBeVisible();
-    await page.getByText('Pay by bank transfer instead').click();
+    await expect(page.getByRole('heading', { name: 'Pay for your stay' })).toBeVisible();
+    await page.getByRole('button', { name: 'Pay by bank transfer' }).click();
     await expect(page.getByText('00-00-00')).toBeVisible(); // bank transfer is still there
 
     // A declined card can be tried again
-    await page.getByRole('button', { name: 'Pay by card' }).click();
+    await page.getByRole('button', { name: /^Pay by card/ }).click();
     await page.getByRole('button', { name: 'Decline' }).click();
     await expect(page.getByText('Payment failed')).toBeVisible();
     expect((await booking(id)).paymentStatus).toBe('AWAITING');
 
     await page.goto(`/pay/${token}`);
-    await page.getByRole('button', { name: 'Pay by card' }).click();
+    await page.getByRole('button', { name: /^Pay by card/ }).click();
     await page.getByRole('button', { name: 'Pay', exact: true }).click();
     await page.getByRole('link', { name: 'Back to shop' }).click();
     await expect(page.getByRole('heading', { name: "You're booked" })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Pay by card' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Pay by card/ })).toHaveCount(0);
 
     const checkouts = await checkoutsFor(id);
     expect(checkouts).toHaveLength(2);
@@ -181,9 +181,9 @@ test('when SumUp is down, the guest can still pay by bank transfer', async ({ pa
     await fetch(`${SUMUP}/__down`, { method: 'POST', body: '{"down":true}' });
     expect((await sumUpCalls(request, token)).status()).toBe(503); // so SumUp tries again
     await page.goto(`/pay/${token}`);
-    await page.getByRole('button', { name: 'Pay by card' }).click();
+    await page.getByRole('button', { name: /^Pay by card/ }).click();
     await expect(page.getByRole('main').getByRole('alert')).toContainText('pay by bank transfer');
-    await page.getByText('Pay by bank transfer instead').click();
+    await page.getByRole('button', { name: 'Pay by bank transfer' }).click();
     await expect(page.getByText('00-00-00')).toBeVisible();
     expect((await booking(id)).cardCheckoutLockedAt).toBeNull();
 });
@@ -197,5 +197,8 @@ test('only a genuine link opens a booking', async ({ page, request }) => {
     await expect(page.getByText('Stonefield Park')).toHaveCount(0);
     await page.goto(`/pay/${token}`);
     await expect(page.getByText('Stonefield Park')).toBeVisible();
+    await expect(page.getByText('00-00-00')).toHaveCount(0);
+    await page.goto(`/pay/${token}?pay=bank`); // the email's other button
+    await expect(page.getByText('00-00-00')).toBeVisible();
     await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute('content', /noindex/);
 });
