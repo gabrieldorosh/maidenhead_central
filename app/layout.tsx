@@ -107,9 +107,10 @@ export default async function RootLayout({
                     <li><Link className="hover:text-primary" href="/contact">Contact us</Link></li>
                   </ul>
                 </div>
-                {accountLinks.length > 0 && (
+                {/* Hosts have these pages in their own menu */}
+                {!currentUser?.isAdmin && accountLinks.length > 0 && (
                   <div>
-                    <p className="font-bold text-ink">{currentUser?.isAdmin ? 'Hosting' : 'Your account'}</p>
+                    <p className="font-bold text-ink">Your account</p>
                     <ul className="mt-2 space-y-1.5">
                       {accountLinks.map((item) => (
                         <li key={item.href}><Link className="hover:text-primary" prefetch={false} href={item.href}>{item.label}</Link></li>

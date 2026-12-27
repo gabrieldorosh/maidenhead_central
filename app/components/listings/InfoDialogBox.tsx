@@ -17,10 +17,12 @@ interface InfoDialogBoxProps {
 const CLOSE_MS = 240;
 
 // A small box with a one-line summary; the full text opens in a popup that
-// slides up from the bottom on phones (styles: .info-sheet in globals.css)
+// slides up from the bottom on phones (styles: .info-sheet in globals.css).
+// The title and close button stay put while the text scrolls under them.
 const InfoDialogBox: React.FC<InfoDialogBoxProps> = ({ id, icon: Icon, title, summary, children }) => {
     const [open, setOpen] = useState(false);
     const [closing, setClosing] = useState(false);
+    const [scrolled, setScrolled] = useState(false);
     const dialogRef = useRef<HTMLDialogElement>(null);
     const bodyRef = useRef<HTMLDivElement>(null);
     useScrollLock(open);
@@ -44,11 +46,12 @@ const InfoDialogBox: React.FC<InfoDialogBoxProps> = ({ id, icon: Icon, title, su
             closingRef.current = false;
             setClosing(false);
             setOpen(false);
+            setScrolled(false);
         }, CLOSE_MS);
     }, []);
 
-    // On phones the sheet can be dragged down to close: from anywhere when its
-    // content is scrolled to the top, like other apps' sheets
+    // On phones the sheet can be dragged down to close: by its header at
+    // any time, or from anywhere when the text is scrolled to the top
     useEffect(() => {
         const dialog = dialogRef.current;
         if (!open || !dialog) return;
@@ -57,11 +60,14 @@ const InfoDialogBox: React.FC<InfoDialogBoxProps> = ({ id, icon: Icon, title, su
         let dy = 0;
         let dragging = false;
         let tracking = false;
+        let inScrolledText = false;
         const isSheet = () => !window.matchMedia('(min-width: 640px)').matches;
         const onStart = (e: TouchEvent) => {
             if (!isSheet() || e.touches.length !== 1 || closingRef.current) return;
             tracking = true;
             dragging = false;
+            const body = bodyRef.current;
+            inScrolledText = !!body && body.contains(e.target as Node) && body.scrollTop > 0;
             startY = e.touches[0].clientY;
             startTime = performance.now();
             dy = 0;
@@ -70,8 +76,8 @@ const InfoDialogBox: React.FC<InfoDialogBoxProps> = ({ id, icon: Icon, title, su
             if (!tracking) return;
             const delta = e.touches[0].clientY - startY;
             if (!dragging) {
-                // Only a downward pull with the content at its top starts a drag
-                if (delta < 6 || dialog.scrollTop > 0) {
+                // Only a downward pull starts a drag, never one that scrolls the text
+                if (delta < 6 || inScrolledText) {
                     if (Math.abs(delta) > 6) tracking = false;
                     return;
                 }
@@ -134,11 +140,11 @@ const InfoDialogBox: React.FC<InfoDialogBoxProps> = ({ id, icon: Icon, title, su
                     aria-labelledby={`${id}-title`}
                     onCancel={(e) => { e.preventDefault(); close(); }}
                     onClick={(e) => { if (e.target === dialogRef.current) close(); }}
-                    className={`info-sheet overflow-y-auto overscroll-contain bg-white p-0 shadow-2xl ${closing ? 'is-closing' : ''}`}
+                    className={`info-sheet flex-col overflow-hidden open:flex bg-white p-0 shadow-2xl ${closing ? 'is-closing' : ''}`}
                 >
-                    <div ref={bodyRef} tabIndex={-1} className="p-6 outline-none">
+                    <div className={`shrink-0 border-b px-6 pb-3 pt-3 transition-colors sm:pt-6 ${scrolled ? 'border-line' : 'border-transparent'}`}>
                         {/* Grab handle: drag the sheet down to close it */}
-                        <div aria-hidden="true" className="-mt-3 mb-3 flex justify-center sm:hidden">
+                        <div aria-hidden="true" className="mb-3 flex justify-center sm:hidden">
                             <span className="h-1 w-10 rounded-full bg-slate-300" />
                         </div>
                         <div className="flex items-start justify-between gap-4">
@@ -147,6 +153,13 @@ const InfoDialogBox: React.FC<InfoDialogBoxProps> = ({ id, icon: Icon, title, su
                                 <IoClose size={22} aria-hidden="true" />
                             </button>
                         </div>
+                    </div>
+                    <div
+                        ref={bodyRef}
+                        tabIndex={-1}
+                        onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}
+                        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] outline-none sm:pb-6 [&>:first-child]:mt-0"
+                    >
                         {children}
                     </div>
                 </dialog>

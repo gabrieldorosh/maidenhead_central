@@ -219,7 +219,6 @@ body {
     max-width: 100%;
     max-height: 85dvh;
     border-radius: 1.25rem 1.25rem 0 0;
-    padding-bottom: env(safe-area-inset-bottom);
     animation: sheetUp 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .info-sheet::backdrop {
@@ -238,7 +237,6 @@ body {
         width: min(32rem, calc(100vw - 2rem));
         max-height: calc(100dvh - 2rem);
         border-radius: 1.25rem;
-        padding-bottom: 0;
         animation: cardIn 240ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .info-sheet.is-closing {

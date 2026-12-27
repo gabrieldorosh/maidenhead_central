@@ -1,7 +1,7 @@
-// Pages in the signed-in area, shared by the user menu, the footer and the
-// account navigation (sidebar on desktop, tabs on mobile). Each person only
-// sees the pages they can use: hosts get the hosting pages, cleaners their
-// schedule, and anyone else their trips.
+// Pages in the signed-in area, shared by the user menu, the footer (not for
+// hosts) and the account navigation (sidebar on desktop, tabs on mobile).
+// Each person only sees the pages they can use: hosts get the hosting pages,
+// cleaners their schedule, and anyone else their trips.
 export type AccountNavIcon = 'bookings' | 'calendar' | 'homes' | 'cleaning' | 'earnings' | 'analytics' | 'team' | 'trips';
 
 export interface AccountNavItem {
