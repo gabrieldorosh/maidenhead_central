@@ -9,7 +9,6 @@ import Avatar from "../Avatar";
 import Markdown from "@/app/components/Markdown";
 import CancellationPolicyBox from "./CancellationPolicyBox";
 import InfoDialogBox from "./InfoDialogBox";
-import WhatsAppLink from "../WhatsAppLink";
 
 const Map = dynamic(() => import("../Map"), { ssr: false });
 
@@ -24,7 +23,6 @@ interface ListingInfoProps {
     areaLat?: number | null,
     areaLng?: number | null,
     stayRules?: StayRules | null,
-    whatsappHref?: string | null,
 }
 
 // Public part of the check-in details, set in listing settings
@@ -47,7 +45,6 @@ const ListingInfo: React.FC<ListingInfoProps> = ({
     bathroomCount,
     minStay,
     stayRules,
-    whatsappHref,
 }) => {
     const facts = [
         { icon: PiUsersBold, label: `Up to ${plural(guestCount, 'guest')}` },
@@ -94,7 +91,6 @@ const ListingInfo: React.FC<ListingInfoProps> = ({
                 <div>
                     <p className="font-bold text-ink">Hosted by {host.name}</p>
                     <p className="text-sm text-slate-600">{host.bio}</p>
-                    {whatsappHref && <div className="mt-2"><WhatsAppLink href={whatsappHref} /></div>}
                 </div>
             </section>
 
