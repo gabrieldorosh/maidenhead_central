@@ -26,6 +26,7 @@ export const appEnv: Record<string, string> = {
     BANK_ACCOUNT_NAME: 'Test Host',
     BANK_SORT_CODE: '00-00-00',
     BANK_ACCOUNT_NUMBER: '00000000',
+    WHATSAPP_NUMBER: '+44 7700 900123', // reserved by Ofcom for examples
     CRON_SECRET: 'e2e-cron-secret',
     NEXT_TELEMETRY_DISABLED: '1',
 };

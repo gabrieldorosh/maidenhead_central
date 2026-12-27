@@ -14,6 +14,7 @@ import useUkToday from "@/app/hooks/useUkToday";
 import { unbookableDays } from "@/app/libs/unbookableDays";
 import ListingReservation from "@/app/components/listings/ListingReservation";
 import BookingRequestModal from "@/app/components/modals/BookingRequestModal";
+import WhatsAppButton from "@/app/components/WhatsAppButton";
 import { Range } from "react-date-range";
 
 
@@ -26,6 +27,7 @@ interface ListingClientProps {
     currentUser?: SafeUser | null;
     stayRules?: StayRules | null;
     initialGuests?: number | null; // from a search
+    whatsappHref?: string | null; // null when no number is set
 }
 
 const ListingClient: React.FC<ListingClientProps> = ({
@@ -34,6 +36,7 @@ const ListingClient: React.FC<ListingClientProps> = ({
     currentUser,
     stayRules,
     initialGuests,
+    whatsappHref,
 }) => {
 
     const bookingRequestModal = useBookingRequestModal();
@@ -112,6 +115,11 @@ const ListingClient: React.FC<ListingClientProps> = ({
                                 tooShortDates={unbookable.tooShort}
                                 minStay={minStay}
                             />
+                            {whatsappHref && (
+                                <div className="mt-3">
+                                    <WhatsAppButton href={whatsappHref} />
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>

@@ -1,9 +1,11 @@
 import Link from 'next/link';
 
+import WhatsAppButton from '../components/WhatsAppButton';
 import InfoPage, { InfoSection } from '../components/InfoPage';
 import { CONTACT_EMAIL, CONTACT_PHONE } from '../libs/contact';
 import { publicListingWhere } from '../libs/listingVisibility';
 import prisma from '../libs/prismadb';
+import { whatsappLink } from '../libs/whatsapp';
 import EnquiryForm from './EnquiryForm';
 
 export const metadata = { title: 'Contact us | Maidenhead Central' };
@@ -26,12 +28,21 @@ async function getHomes() {
 
 const ContactPage = async ({ searchParams }: { searchParams: Promise<{ home?: string }> }) => {
     const [homes, { home }] = await Promise.all([getHomes(), searchParams]);
+    const whatsappHref = whatsappLink(homes.find((h) => h.id === home)?.title);
 
     return (
         <InfoPage title="Contact us" intro="Questions about a home, dates or a booking? Send us a message and we'll reply by email, usually within a day.">
             <InfoSection title="Send us a message">
                 <EnquiryForm homes={homes} defaultListingId={homes.some((h) => h.id === home) ? home : undefined} />
             </InfoSection>
+            {whatsappHref && (
+                <InfoSection title="Prefer WhatsApp?">
+                    <p>Send us a quick question there. To book, choose your dates on the home&apos;s page.</p>
+                    <div className="sm:w-72">
+                        <WhatsAppButton href={whatsappHref} />
+                    </div>
+                </InfoSection>
+            )}
             {(CONTACT_EMAIL || CONTACT_PHONE) && (
                 <InfoSection title="Email or call">
                     {CONTACT_EMAIL && <p>Email: <a className={link} href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>}

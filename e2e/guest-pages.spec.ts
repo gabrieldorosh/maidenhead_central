@@ -66,3 +66,14 @@ test('the homepage shows the direct-booking offer and slideshow controls', async
     const tag = page.getByTestId('slide-home');
     await expect(tag).not.toBeEmpty();
 });
+
+test('guests can ask a question on WhatsApp, with a first line about the home', async ({ page }) => {
+    const button = page.getByRole('link', { name: 'Ask a question on WhatsApp' });
+    const href = (home: string) => `https://wa.me/447700900123?text=${encodeURIComponent(`Hi, I have a question about ${home}`)}`;
+
+    await page.goto('/listings/stonefield-park');
+    await expect(button).toHaveAttribute('href', href('Stonefield Park'));
+
+    await page.goto('/contact');
+    await expect(button).toHaveAttribute('href', href('staying with you'));
+});
