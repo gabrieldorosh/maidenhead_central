@@ -3,7 +3,7 @@
 import axios from 'axios';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { LuCheck, LuCopy } from 'react-icons/lu';
+import { LuCheck, LuCopy, LuCreditCard, LuLandmark } from 'react-icons/lu';
 
 
 interface BankDetails {
@@ -50,8 +50,8 @@ export const PayOptions: React.FC<{ token: string; bank: BankDetails | null; ref
         <>
             <div className="flex flex-col gap-3">
                 <button type="button" onClick={pay} disabled={opening} className={`${button} border-primary bg-primary text-white hover:bg-primary-deep`}>
+                    <LuCreditCard aria-hidden="true" className="h-5 w-5" />
                     {opening ? 'Opening…' : 'Pay by card'}
-                    {!opening && <WalletMarks />}
                 </button>
                 {bank && reference && (
                     <button
@@ -61,6 +61,7 @@ export const PayOptions: React.FC<{ token: string; bank: BankDetails | null; ref
                         aria-controls="bank-details"
                         className={`${button} border-line bg-white text-ink hover:border-primary/40 hover:bg-band`}
                     >
+                        <LuLandmark aria-hidden="true" className="h-5 w-5" />
                         Pay by bank transfer
                     </button>
                 )}
@@ -70,16 +71,6 @@ export const PayOptions: React.FC<{ token: string; bank: BankDetails | null; ref
         </>
     );
 };
-
-// Apple's and Google's own marks, unaltered. Keep them the same height.
-const WalletMarks: React.FC = () => (
-    <span className="flex items-center gap-1.5">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/images/apple-pay.svg" alt="Apple Pay" width={37} height={24} className="h-6 w-auto" />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/images/google-pay.svg" alt="Google Pay" width={45} height={24} className="h-6 w-auto" />
-    </span>
-);
 
 export const BankRows: React.FC<{ bank: BankDetails; reference: string }> = ({ bank, reference }) => (
     <dl className="divide-y divide-line">

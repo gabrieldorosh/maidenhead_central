@@ -634,8 +634,8 @@ function createAcceptedPayEmail({
   const button = (href: string, style: string, content: string) =>
     `<a href="${escapeHtml(href)}" style="display: block; margin-top: 12px; padding: 13px 16px; border-radius: 12px; text-align: center; text-decoration: none; font-size: 15px; line-height: 24px; font-weight: 700; ${style}">${content}</a>`;
   // PNG, as many email apps don't show SVG
-  const mark = (file: string, alt: string, width: number) =>
-    `<img src="${siteUrl()}/images/${file}.png" alt="${alt}" width="${width}" height="24" style="display: inline-block; border: 0; margin-left: 6px; vertical-align: middle;">`;
+  const icon = (file: string) =>
+    `<img src="${siteUrl()}/images/${file}.png" alt="" width="20" height="20" style="display: inline-block; border: 0; margin-right: 8px; vertical-align: -4px;">`;
 
   return `
     <!DOCTYPE html>
@@ -673,8 +673,8 @@ function createAcceptedPayEmail({
                             <td style="padding: 8px 0 0; font-size: 20px; font-weight: 800; text-align: right;">${formatPounds(totalPrice)}</td>
                         </tr>
                     </table>
-                    ${button(payUrl, 'background: #0047ab; border: 1px solid #0047ab; color: #ffffff;', `Pay by card ${mark('apple-pay', 'Apple Pay', 37)}${mark('google-pay', 'Google Pay', 45)}`)}
-                    ${bank ? button(`${payUrl}?pay=bank`, 'background: #ffffff; border: 1px solid #d3dbe8; color: #0d1b3a;', 'Pay by bank transfer') : ''}
+                    ${button(payUrl, 'background: #0047ab; border: 1px solid #0047ab; color: #ffffff;', `${icon('email-card')}Pay by card`)}
+                    ${bank ? button(`${payUrl}?pay=bank`, 'background: #ffffff; border: 1px solid #d3dbe8; color: #0d1b3a;', `${icon('email-bank')}Pay by bank transfer`) : ''}
                     <p style="margin: 22px 0 0 0; font-size: 13px; color: #5b6475;">${CANCELLATION_POLICY_SHORT} No refund after that.</p>
                 </td>
             </tr>
