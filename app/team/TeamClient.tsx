@@ -7,6 +7,7 @@ import { toast } from 'react-hot-toast';
 import Container from '../components/Container';
 import PageHeader from '../components/account/PageHeader';
 import NotificationEmails from './NotificationEmails';
+import WhatsAppNumbers from './WhatsAppNumbers';
 import { Role, ROLE_LABELS } from '../libs/roles';
 
 type Member = { id: string; name: string | null; email: string | null; role: Role | null; cleanerListingIds: string[] };
@@ -87,8 +88,9 @@ const TeamClient = () => {
     return (
         <Container>
             <PageHeader title="Team" subtitle="Admins manage everything. Cleaners see the cleaning schedule for the homes they look after." />
-            <div className="mb-8 max-w-2xl">
+            <div className="mb-8 grid gap-6 lg:grid-cols-2 lg:items-start">
                 <NotificationEmails />
+                <WhatsAppNumbers />
             </div>
             <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_380px] xl:items-start">
                 <form onSubmit={onAdd} className="order-first flex flex-col gap-4 rounded-2xl border border-line bg-band p-5 xl:order-last">

@@ -6,6 +6,7 @@ import { CONTACT_EMAIL, CONTACT_PHONE } from '../libs/contact';
 import { publicListingWhere } from '../libs/listingVisibility';
 import prisma from '../libs/prismadb';
 import { whatsappLink } from '../libs/whatsapp';
+import { getPublicWhatsAppSettings } from '../libs/whatsapp.server';
 import EnquiryForm from './EnquiryForm';
 
 export const metadata = { title: 'Contact us | Maidenhead Central' };
@@ -27,8 +28,8 @@ async function getHomes() {
 }
 
 const ContactPage = async ({ searchParams }: { searchParams: Promise<{ home?: string }> }) => {
-    const [homes, { home }] = await Promise.all([getHomes(), searchParams]);
-    const whatsappHref = whatsappLink(homes.find((h) => h.id === home)?.title);
+    const [homes, { home }, whatsapp] = await Promise.all([getHomes(), searchParams, getPublicWhatsAppSettings()]);
+    const whatsappHref = whatsappLink(whatsapp, homes.find((h) => h.id === home));
 
     return (
         <InfoPage title="Contact us" intro="Questions about a home, dates or a booking? Send us a message and we'll reply by email, usually within a day.">

@@ -14,6 +14,7 @@ import prisma from "@/app/libs/prismadb";
 import { listingPath, listingSlug } from "@/app/libs/listingAddress";
 import { guestsParam } from "@/app/libs/pricing";
 import { whatsappLink } from "@/app/libs/whatsapp";
+import { getPublicWhatsAppSettings } from "@/app/libs/whatsapp.server";
 import { stripMarkdown } from "@/app/components/Markdown";
 
 interface IParams {
@@ -104,7 +105,7 @@ const ListingPage = async ({ params, searchParams }: { params: Promise<IParams>;
                 reservations={reservations}
                 currentUser={currentUser}
                 stayRules={stayRules}
-                whatsappHref={whatsappLink(listing.title)}
+                whatsappHref={whatsappLink(await getPublicWhatsAppSettings(), listing)}
                 initialGuests={searchedGuests ? Math.min(searchedGuests, listing.guestCount) : null}
             />
         </>

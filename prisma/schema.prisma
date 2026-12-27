@@ -101,7 +101,15 @@ model SiteSettings {
   // Who gets booking request emails, lockbox reminders and auto-cancel
   // notices. Empty or missing: ADMIN_EMAILS.
   notificationEmails String[]
+  // Guests' WhatsApp button (app/libs/whatsapp.ts). Empty: hidden.
+  whatsappNumber String?
+  whatsappHomes WhatsAppHome[] // homes with a number of their own
   updatedAt DateTime @updatedAt
+}
+
+type WhatsAppHome {
+  listingId String @db.ObjectId
+  number String
 }
 
 model CleanAssignment {

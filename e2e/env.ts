@@ -30,7 +30,6 @@ export const appEnv: Record<string, string> = {
     SUMUP_API_KEY: 'sup_sk_e2e_placeholder',
     SUMUP_MERCHANT_CODE: 'ME2ETEST',
     SUMUP_API_URL: `http://localhost:${MOCK_SUMUP_PORT}`,
-    WHATSAPP_NUMBER: '+44 7700 900123', // reserved by Ofcom for examples
     CRON_SECRET: 'e2e-cron-secret',
     NEXT_TELEMETRY_DISABLED: '1',
 };

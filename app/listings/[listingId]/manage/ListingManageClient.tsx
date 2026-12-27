@@ -304,7 +304,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
 
                 <section id="host" className={card} aria-labelledby="host-heading">
                     <h2 id="host-heading" className="text-xl font-bold text-ink">Host</h2>
-                    <p className="mt-1 text-sm text-slate-600">The name and photo guests see under &quot;Hosted by&quot; on the listing page.</p>
+                    <p className="mt-1 text-sm text-slate-600">The name and photo guests see under &quot;Hosted by&quot; on the listing page. The WhatsApp number is on the <Link href="/team" className="font-semibold text-primary underline">Team page</Link>.</p>
                     <HostManager
                         listingId={listing.id}
                         hostName={listing.hostName ?? null}

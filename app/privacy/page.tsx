@@ -4,7 +4,8 @@ import { cardPaymentsOn } from '../libs/sumup';
 import { CARD_TERMS_UPDATED } from '../libs/terms';
 
 import LegalPage, { BUSINESS_ADDRESS, BUSINESS_NAME, LEGAL_DRAFT, List, Mail, Section, UPDATED } from '../components/legal/LegalPage';
-import { whatsappNumber } from '../libs/whatsapp';
+import { whatsappOn } from '../libs/whatsapp';
+import { getPublicWhatsAppSettings } from '../libs/whatsapp.server';
 
 // UK GDPR privacy notice (#67).
 
@@ -15,10 +16,13 @@ export const metadata = {
 
 const WHATSAPP_UPDATED = '27 December 2026';
 
-const PrivacyPage = () => {
+// The WhatsApp setting can change at any time
+export const dynamic = 'force-dynamic';
+
+const PrivacyPage = async () => {
     const cards = cardPaymentsOn();
     // WhatsApp is mentioned only while its button is on
-    const whatsapp = Boolean(whatsappNumber());
+    const whatsapp = whatsappOn(await getPublicWhatsAppSettings());
     return (
     <LegalPage title="Privacy policy" updated={cards ? CARD_TERMS_UPDATED : whatsapp ? WHATSAPP_UPDATED : UPDATED}>
         <Section title="Who we are">

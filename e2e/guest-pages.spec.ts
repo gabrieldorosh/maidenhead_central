@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 
+import { HOST } from './env';
 import { emailTo, logIn, sentEmails } from './helpers';
 
 // Pages and flows for guests: forgotten passwords, the contact form, the homepage
@@ -67,13 +68,57 @@ test('the homepage shows the direct-booking offer and slideshow controls', async
     await expect(tag).not.toBeEmpty();
 });
 
-test('guests can ask a question on WhatsApp, with a first line about the home', async ({ page }) => {
+test('the WhatsApp button uses the number set on the Team page, and hides without one', async ({ page }) => {
     const button = page.getByRole('link', { name: 'Ask a question on WhatsApp' });
-    const href = (home: string) => `https://wa.me/447700900123?text=${encodeURIComponent(`Hi, I have a question about ${home}`)}`;
+    const href = (number: string, about: string) => `https://wa.me/${number}?text=${encodeURIComponent(`Hi, I have a question about ${about}`)}`;
+    const save = async (message: string) => {
+        await page.getByRole('form', { name: 'WhatsApp' }).getByRole('button', { name: 'Save' }).click();
+        await expect(page.getByText(message)).toBeVisible();
+    };
+
+    // Visitors can't read or change it
+    expect((await page.request.get('/api/settings/whatsapp')).ok()).toBe(false);
+    expect((await page.request.put('/api/settings/whatsapp', { data: { number: '07700 900999', homes: [] } })).ok()).toBe(false);
+
+    for (const path of ['/listings/stonefield-park', '/contact']) {
+        await page.goto(path);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await expect(button).toHaveCount(0);
+    }
+    await page.goto('/privacy');
+    await expect(page.getByText('WhatsApp')).toHaveCount(0);
+
+    // Numbers from 07700 900 are reserved by Ofcom for examples
+    await logIn(page, HOST);
+    await page.goto('/team');
+    const shared = page.getByLabel('Number', { exact: true });
+    await shared.fill('07700 90012');
+    await save('Check the number.');
+    await shared.fill('07700 900123');
+    await save('WhatsApp number saved');
 
     await page.goto('/listings/stonefield-park');
-    await expect(button).toHaveAttribute('href', href('Stonefield Park'));
+    await expect(button).toHaveAttribute('href', href('447700900123', 'Stonefield Park'));
+    await page.goto('/privacy');
+    await expect(page.getByText('WhatsApp').first()).toBeVisible();
 
+    // A number for one home leaves the contact page on the shared one
+    await page.goto('/team');
+    await page.getByLabel('Use a different number for some homes').check();
+    await page.getByRole('form', { name: 'WhatsApp' }).getByLabel('Stonefield Park').fill('+44 7700 900456');
+    await save('WhatsApp number saved');
+    await page.goto('/listings/stonefield-park');
+    await expect(button).toHaveAttribute('href', href('447700900456', 'Stonefield Park'));
     await page.goto('/contact');
-    await expect(button).toHaveAttribute('href', href('staying with you'));
+    await expect(button).toHaveAttribute('href', href('447700900123', 'staying with you'));
+
+    // Emptying it hides the button again
+    await page.goto('/team');
+    await expect(page.getByLabel('Use a different number for some homes')).toBeChecked(); // loaded
+    await page.getByLabel('Use a different number for some homes').uncheck();
+    await page.getByLabel('Number', { exact: true }).fill('');
+    await save('WhatsApp button hidden');
+    await page.goto('/listings/stonefield-park');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(button).toHaveCount(0);
 });
