@@ -27,7 +27,7 @@ test.describe('host management journey', () => {
 
         // Guest gets bank details and a reference
         const accepted = await emailTo(GUEST_EMAIL, 'accepted');
-        expect(accepted.html).toContain('How to pay');
+        expect(accepted.html).toContain('Prefer a bank transfer?');
         expect(accepted.html).toMatch(/MC1AA\d{4}[2-9A-HJKMNP-Z]{2}/); // MC, postcode end, check-in MMDD, code
         expect(accepted.html).toContain('00-00-00');
         expect(accepted.html).toMatch(/\/pay\/[a-f0-9]{24}-[a-f0-9]{32}"/); // and a link to pay by card

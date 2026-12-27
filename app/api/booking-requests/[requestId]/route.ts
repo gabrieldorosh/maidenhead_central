@@ -232,6 +232,7 @@ export async function PATCH(
                 html: createBookingDecisionEmail({
                     guestName: updated.guestName,
                     listingTitle: updated.listing.title,
+                    imageSrc: updated.listing.imageSrc,
                     checkInDate: formatUkDate(updated.startDate),
                     checkOutDate: formatUkDate(updated.endDate),
                     nights: updated.nights,

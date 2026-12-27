@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createBookingDecisionEmail, createCheckInEmail, createHostLockboxReminderEmail } from './emailTemplates';
+import { emailPhotoUrl, createBookingDecisionEmail, createCheckInEmail, createHostLockboxReminderEmail } from './emailTemplates';
 
 const xss = `<img src=x onerror="alert(1)">`;
 const decision = {
@@ -123,18 +123,33 @@ describe('paying by card in the acceptance email', () => {
 
     it('offers the card link first, then bank transfer', () => {
         const html = email({ payUrl: 'https://example.test/pay/abc' });
-        expect(html.indexOf('https://example.test/pay/abc')).toBeLessThan(html.indexOf('Or pay by bank transfer'));
+        expect(html.indexOf('https://example.test/pay/abc')).toBeLessThan(html.indexOf('Prefer a bank transfer?'));
         expect(html).toContain('00-00-00');
     });
 
     it('works without bank details', () => {
         const html = email({ payUrl: 'https://example.test/pay/abc', bank: null });
-        expect(html).toContain('Pay by card');
+        expect(html).toContain('Pay £450');
         expect(html).not.toMatch(/bank/i);
+        expect(html).toContain('MC5DY0720K7');
     });
 
     it('stays as it was when card payments are off', () => {
         expect(email({ payUrl: null })).toContain('Please pay by bank transfer and use the reference below so we can match your payment. Your booking is confirmed once payment arrives.');
         expect(email({ payUrl: null })).not.toMatch(/card/i);
+    });
+
+    it('lists a price that adds up', () => {
+        const html = createBookingDecisionEmail({
+            ...decision, nights: 4, totalPrice: 740, offersAmount: null, discountAmount: 30, cleaningFee: 160, extras: [{ name: 'Cot', amount: 10 }],
+            status: 'ACCEPTED', payment: { reference: 'MC5DY0720K7', bank, payUrl: 'https://example.test/pay/abc' },
+        });
+        expect(html).toMatch(/4 nights<\/td>\s*<td[^>]*>£600</);
+    });
+
+    it('asks for a photo of a sensible size', () => {
+        expect(emailPhotoUrl('https://res.cloudinary.com/demo/image/upload/v1/home.jpg'))
+            .toBe('https://res.cloudinary.com/demo/image/upload/c_fill,w_1120,h_560,q_auto,f_jpg/v1/home.jpg');
+        expect(emailPhotoUrl('/demo/stonefield/1.jpg')).toMatch(/^https?:\/\/.+\/demo\/stonefield\/1\.jpg$/);
     });
 });

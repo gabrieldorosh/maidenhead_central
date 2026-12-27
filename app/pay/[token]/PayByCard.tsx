@@ -3,7 +3,7 @@
 import axios from 'axios';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { LuCreditCard } from 'react-icons/lu';
+import { LuCheck, LuCopy } from 'react-icons/lu';
 
 import Button from '@/app/components/Button';
 
@@ -39,9 +39,42 @@ export const PayByCardButton: React.FC<{ token: string; label: string }> = ({ to
 
     return (
         <>
-            <Button label={opening ? 'Opening payment page…' : label} onClick={pay} disabled={opening} icon={LuCreditCard} />
+            <Button label={opening ? 'Opening payment page…' : label} onClick={pay} disabled={opening} />
             {error && <p role="alert" className="mt-3 text-sm font-semibold text-red-700">{error}</p>}
         </>
+    );
+};
+
+/** A bank detail the guest can copy into their banking app. */
+export const CopyRow: React.FC<{ label: string; value: string }> = ({ label, value }) => {
+    const [copied, setCopied] = useState(false);
+
+    const copy = async () => {
+        try {
+            await navigator.clipboard.writeText(value);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        } catch {
+            // Not allowed to copy: the value is there to select by hand
+        }
+    };
+
+    return (
+        <div className="flex items-center justify-between gap-4 py-2">
+            <div className="min-w-0">
+                <dt className="text-sm text-slate-600">{label}</dt>
+                <dd className="break-words font-semibold text-ink">{value}</dd>
+            </div>
+            <button
+                type="button"
+                onClick={copy}
+                aria-label={`Copy ${label.toLowerCase()}`}
+                className="flex min-h-[44px] shrink-0 items-center gap-1.5 text-sm font-semibold text-primary"
+            >
+                {copied ? <LuCheck aria-hidden="true" /> : <LuCopy aria-hidden="true" />}
+                <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
+            </button>
+        </div>
     );
 };
 
