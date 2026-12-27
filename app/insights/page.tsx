@@ -14,7 +14,7 @@ interface Props {
     searchParams: Promise<YearHomeParams>;
 }
 
-// Admin charts of revenue, nights, occupancy, booking requests and interest per home
+// Admin chart of revenue, nights, occupancy and booking requests, and how the homes compare
 const InsightsPage = async ({ searchParams }: Props) => {
     const currentUser = await getCurrentUser();
     if (!currentUser?.isAdmin) {
@@ -26,11 +26,12 @@ const InsightsPage = async ({ searchParams }: Props) => {
     }
 
     const { year, thisYear, listings, listingIds, homes, selectedHome } = await readYearAndHome(await searchParams);
-    const [earnings, requests, views] = await Promise.all([
+    const [earnings, earningsBefore, requests, views] = await Promise.all([
         getYearEarnings(year, listingIds),
-        // A day either side, as months go by UK time
+        getYearEarnings(year - 1, listingIds),
+        // This year and the one before; a day either side, as months go by UK time
         prisma.bookingRequest.findMany({
-            where: { createdAt: { gte: new Date(Date.UTC(year - 1, 11, 31)), lt: new Date(Date.UTC(year + 1, 0, 2)) } },
+            where: { createdAt: { gte: new Date(Date.UTC(year - 2, 11, 31)), lt: new Date(Date.UTC(year + 1, 0, 2)) } },
             select: { listingId: true, status: true, paymentStatus: true, createdAt: true },
         }),
         getListingViews(listings),
@@ -39,8 +40,8 @@ const InsightsPage = async ({ searchParams }: Props) => {
     return (
         <ClientOnly>
             <InsightsClient
-                earnings={earnings}
-                requests={computeRequestStats(year, listingIds, requests)}
+                current={{ earnings, requests: computeRequestStats(year, listingIds, requests) }}
+                previous={{ earnings: earningsBefore, requests: computeRequestStats(year - 1, listingIds, requests) }}
                 views={views}
                 homes={homes}
                 selectedHome={selectedHome}

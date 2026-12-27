@@ -219,14 +219,15 @@ test.describe('host management journey', () => {
         await expect(monthRow.getByRole('cell').nth(1)).toHaveText('£320'); // Direct
         await expect(monthRow.getByRole('cell').nth(0)).not.toHaveText('£0'); // Website (the guest's paid stay)
 
-        // Analytics: the same months as charts, and requests per home
+        // Analytics: the same months on a chart
         await page.goto(`/insights?year=${next.getUTCFullYear()}`);
         await expect(page.getByRole('heading', { name: 'Analytics', level: 1 })).toBeVisible();
         await page.getByText('Show the numbers').click();
         await expect(page.getByRole('row').filter({
             has: page.getByRole('rowheader', { name: new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' }).format(next), exact: true }),
         }).getByRole('cell').first()).not.toHaveText('£0');
-        await page.getByRole('group', { name: /^Booking revenue by month/ }).press('ArrowRight');
+        await page.getByRole('button', { name: /^Revenue/ }).click();
+        await page.getByRole('button', { name: /^January: £/ }).click();
         await expect(page.getByText(/^January: £/)).toBeVisible();
 
         // Guests can't pick those nights, and the public page doesn't leak the name or note
