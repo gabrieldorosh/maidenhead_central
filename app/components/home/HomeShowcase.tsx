@@ -3,7 +3,7 @@
 import Link from 'next/link';
 
 import { BiSearch } from 'react-icons/bi';
-import { LuCalendarDays, LuKeyRound, LuLandmark, LuMail } from 'react-icons/lu';
+import { LuCalendarDays, LuCreditCard, LuKeyRound, LuLandmark, LuMail } from 'react-icons/lu';
 
 import Container from '../Container';
 import ListingCard from '../listings/ListingCard';
@@ -16,12 +16,17 @@ interface HomeShowcaseProps {
     coreListings: SafeListing[];
     additionalListings: SafeListing[];
     currentUser?: SafeUser | null;
+    cardPayments?: boolean;
 }
 
-const BOOKING_STEPS = [
+const bookingSteps = (cardPayments?: boolean) => [
     { icon: LuCalendarDays, title: 'Send a request', text: "Pick your dates and tell us who's coming. You don't pay anything yet." },
-    { icon: LuMail, title: 'We reply by email', text: 'If we accept, you get our bank details and a booking reference.' },
-    { icon: LuLandmark, title: 'Pay by bank transfer', text: 'Your booking is confirmed as soon as the payment reaches us.' },
+    { icon: LuMail, title: 'We reply by email', text: cardPayments ? 'If we accept, you get a booking reference and how to pay.' : 'If we accept, you get our bank details and a booking reference.' },
+    {
+        icon: cardPayments ? LuCreditCard : LuLandmark,
+        title: cardPayments ? 'Pay by card or bank transfer' : 'Pay by bank transfer',
+        text: 'Your booking is confirmed as soon as the payment reaches us.',
+    },
     { icon: LuKeyRound, title: 'Arrive', text: 'Your door code and check-in details arrive by email 30 minutes before check-in.' },
 ];
 
@@ -29,6 +34,7 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
     coreListings,
     additionalListings,
     currentUser,
+    cardPayments,
 }) => {
     const searchModal = useSearchModal();
     // Published homes first; auto-scrolls through a few photos of each
@@ -115,7 +121,7 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
                             </p>
                         </div>
                         <ol className="grid gap-7 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
-                            {BOOKING_STEPS.map(({ icon: Icon, title, text }) => (
+                            {bookingSteps(cardPayments).map(({ icon: Icon, title, text }) => (
                                 <li key={title} className="flex gap-4 lg:flex-col lg:gap-3">
                                     <Icon aria-hidden="true" className="h-7 w-7 shrink-0 text-primary" strokeWidth={1.8} />
                                     <div>

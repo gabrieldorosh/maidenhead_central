@@ -305,6 +305,17 @@ enum BookingRequestStatus {
   CANCELLED
 }
 
+// A SumUp payment page opened for a booking. Each lasts half an hour, so a
+// booking can have several. Settled once paid, expired or closed.
+type CardCheckout {
+  checkoutId String
+  reference String
+  amount Float
+  url String
+  validUntil DateTime
+  settled Boolean
+}
+
 // A guest's request to book. Guests don't need an account, so contact details live here.
 // When the host accepts, a Reservation is created and linked via reservationId.
 model BookingRequest {
@@ -337,6 +348,11 @@ model BookingRequest {
   paidAt DateTime?
   paymentDueAt DateTime? // the host is told once this day has passed unpaid; never cancelled automatically
   paymentOverdueNoticeAt DateTime?
+  // Card payment through SumUp; see app/libs/cardPayments.server.ts
+  cardCheckouts CardCheckout[]
+  cardCheckoutLockedAt DateTime? // held while a payment page is being opened
+  cardPaidCheckoutId String? // set when a card paid for the booking
+  cardTransactionCode String? // to find the payment in SumUp
   // Cancelling a booking: who asked ("guest" or "host"), the day the guest asked, and the refund owed
   cancelledBy String?
   cancelRequestedOn String? // UK date, YYYY-MM-DD

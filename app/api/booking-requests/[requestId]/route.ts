@@ -1,5 +1,5 @@
 import { getNotificationEmails } from '@/app/libs/notificationEmails.server';
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { createMailer } from '@/app/libs/mailer';
 import { BookingRequestStatus, Prisma } from '@prisma/client';
 
@@ -15,6 +15,9 @@ import { cancelScheduledCheckInEmail } from '@/app/libs/checkInEmail';
 import { syncListingCalendars } from '@/app/libs/calendarFreshness';
 import { ukDateKey } from '@/app/libs/checkIn';
 import { roundMoney } from '@/app/libs/money';
+import { closeCardCheckouts, settleCardPayments } from '@/app/libs/cardPayments.server';
+import { payUrl } from '@/app/libs/payLink';
+import { cardPaymentsOn } from '@/app/libs/sumup';
 
 const resend = createMailer();
 
@@ -88,6 +91,15 @@ export async function PATCH(
                 { status: 503 }
             );
         }
+    }
+
+    // A card payment made moments ago has to be refunded, so look before cancelling
+    if (action === 'cancel') {
+        const own = await prisma.bookingRequest.findFirst({
+            where: { id: requestId, listing: manageableListingWhere(currentUser) },
+            select: { id: true },
+        });
+        if (own) await settleCardPayments(own.id, { defer: after }).catch((error) => console.error('Card payment check error:', error));
     }
 
     try {
@@ -206,6 +218,9 @@ export async function PATCH(
         // A door code already queued for today must not go out for a cancelled stay
         const codeStopped = action !== 'cancel' || (await cancelScheduledCheckInEmail(updated));
 
+        // The payment page must not take money for a cancelled booking
+        if (action === 'cancel') after(() => closeCardCheckouts(updated.id));
+
         // Tell the guest (best effort; the decision is saved either way)
         let emailSent = false;
         try {
@@ -239,6 +254,7 @@ export async function PATCH(
                         ? {
                             reference: updated.paymentReference,
                             bank: getBankDetails(),
+                            payUrl: cardPaymentsOn() ? payUrl(updated.id) : null,
                             dueBy: updated.paymentDueAt ? formatUkDate(updated.paymentDueAt) : null,
                         }
                         : null,

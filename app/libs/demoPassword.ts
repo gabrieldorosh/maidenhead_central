@@ -4,8 +4,11 @@
 
 const OPEN_PATHS = ['/api/cron/', '/api/calendar/cron', '/api/demo/reset'];
 
+// SumUp's message that a card payment changed; the link carries its own token
+const SUMUP_CALLBACK = /^\/api\/pay\/[^/]+\/sumup$/;
+
 export function isOpenPath(pathname: string): boolean {
-    return OPEN_PATHS.some((path) => pathname === path.replace(/\/$/, '') || pathname.startsWith(path));
+    return SUMUP_CALLBACK.test(pathname) || OPEN_PATHS.some((path) => pathname === path.replace(/\/$/, '') || pathname.startsWith(path));
 }
 
 // True when the Authorization header carries the right password

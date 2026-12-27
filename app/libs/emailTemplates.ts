@@ -442,6 +442,7 @@ interface BookingDecisionEmailProps {
   payment?: {
     reference: string;
     bank: { accountName: string; sortCode: string; accountNumber: string } | null;
+    payUrl?: string | null; // page to pay by card, when card payments are on
     dueBy?: string | null; // with a payment deadline, unpaid bookings are cancelled after this
   } | null;
 }
@@ -588,15 +589,19 @@ function paymentBlock(
                 <td style="padding: 0 40px 24px;">
                     <div style="padding: 20px; border: 1px solid #e3e8f1; border-radius: 12px;">
                         <h2 style="margin: 0 0 8px 0; font-size: 18px;">How to pay</h2>
+                        ${payment.payUrl ? `
+                        <p style="margin: 0 0 14px 0; font-size: 15px; color: #2b3550;">Pay ${formatPounds(totalPrice)} by card, Apple Pay or Google Pay. Your booking is confirmed once you've paid.</p>
+                        <a href="${escapeHtml(payment.payUrl)}" style="display: inline-block; padding: 12px 22px; background: #0047AB; color: #ffffff; text-decoration: none; border-radius: 10px; font-size: 15px; font-weight: 600;">Pay by card</a>
+                        ${bank ? '<h3 style="margin: 24px 0 8px 0; font-size: 16px;">Or pay by bank transfer</h3>' : ''}` : ''}
                         ${bank ? `
-                        <p style="margin: 0 0 12px 0; font-size: 15px; color: #2b3550;">Please pay by bank transfer and use the reference below so we can match your payment. Your booking is confirmed once payment arrives.</p>
+                        <p style="margin: 0 0 12px 0; font-size: 15px; color: #2b3550;">${payment.payUrl ? 'Use' : 'Please pay by bank transfer and use'} the reference below so we can match your payment.${payment.payUrl ? '' : ' Your booking is confirmed once payment arrives.'}</p>
                         <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
                             ${detailRow('Amount', `${formatPounds(totalPrice)}`)}
                             ${detailRow('Reference', escapeHtml(payment.reference))}
                             ${detailRow('Account name', escapeHtml(bank.accountName))}
                             ${detailRow('Sort code', escapeHtml(bank.sortCode))}
                             ${detailRow('Account number', escapeHtml(bank.accountNumber))}
-                        </table>` : `
+                        </table>` : payment.payUrl ? '' : `
                         <p style="margin: 0; font-size: 15px; color: #2b3550;">The host will send you bank details shortly. Please use the reference <strong>${escapeHtml(payment.reference)}</strong> when you pay ${formatPounds(totalPrice)}.</p>`}
                         ${payment.dueBy ? `<p style="margin: 12px 0 0 0; font-size: 15px; color: #b45309;"><strong>Please pay by ${escapeHtml(payment.dueBy)}.</strong> If payment hasn't arrived by then, we may cancel the booking and release the dates.</p>` : ''}
                     </div>

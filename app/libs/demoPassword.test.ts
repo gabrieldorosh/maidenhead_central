@@ -23,6 +23,9 @@ describe('isOpenPath', () => {
         expect(isOpenPath('/api/cron/check-in')).toBe(true);
         expect(isOpenPath('/api/calendar/cron')).toBe(true);
         expect(isOpenPath('/api/demo/reset')).toBe(true);
+        expect(isOpenPath('/api/pay/some-token/sumup')).toBe(true);
+        expect(isOpenPath('/api/pay/some-token/checkout')).toBe(false);
+        expect(isOpenPath('/pay/some-token')).toBe(false);
         expect(isOpenPath('/')).toBe(false);
         expect(isOpenPath('/api/booking-request')).toBe(false);
         expect(isOpenPath('/demo/emails')).toBe(false);

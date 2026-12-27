@@ -1,19 +1,24 @@
 import Link from 'next/link';
-import { LuCalendarDays, LuKeyRound, LuLandmark, LuMail } from 'react-icons/lu';
+import { LuCalendarDays, LuCreditCard, LuKeyRound, LuLandmark, LuMail } from 'react-icons/lu';
 
+import { cardPaymentsOn } from '../libs/sumup';
 import InfoPage, { InfoSection } from '../components/InfoPage';
 
 export const metadata = { title: 'FAQs | Maidenhead Central' };
 
-const FaqPage = () => (
+const FaqPage = () => {
+    const cards = cardPaymentsOn();
+    return (
     <InfoPage title="FAQs" intro="Quick answers about booking direct with us.">
         <section id="how-booking-works" className="mt-8 scroll-mt-24">
             <h2 className="mb-3 text-xl font-extrabold text-ink">How booking works</h2>
             <ol className="flex flex-col gap-3 text-neutral-700">
                 {([
                     [LuCalendarDays, 'Send a request', "Choose your dates on a home's page and tell us who's coming. You don't pay anything yet."],
-                    [LuMail, 'We reply by email', 'If we accept, we send our bank details and a booking reference. Your dates are held once we accept.'],
-                    [LuLandmark, 'Pay by bank transfer', 'Use the reference so we can match your payment. Your booking is confirmed when it arrives.'],
+                    [LuMail, 'We reply by email', `If we accept, we send ${cards ? 'a booking reference and how to pay' : 'our bank details and a booking reference'}. Your dates are held once we accept.`],
+                    cards
+                        ? [LuCreditCard, 'Pay by card or bank transfer', 'Use the link in our email for card, Apple Pay or Google Pay. Your booking is confirmed when we receive your payment.'] as const
+                        : [LuLandmark, 'Pay by bank transfer', 'Use the reference so we can match your payment. Your booking is confirmed when it arrives.'] as const,
                     [LuKeyRound, 'Arrive', 'Once you pay we email the address and directions. 30 minutes before check-in we email your door code.'],
                 ] as const).map(([Icon, title, text]) => (
                     <li key={title} className="flex gap-4">
@@ -31,8 +36,9 @@ const FaqPage = () => (
         </InfoSection>
         <InfoSection title="How do I pay?">
             <p>
-                When we accept, we email you our bank details and a booking reference. Pay by bank transfer using that
-                reference. Your booking is confirmed once the payment reaches us.
+                {cards
+                    ? 'When we accept, we email you a link to pay by card, Apple Pay or Google Pay on SumUp\u2019s secure page. You can also pay by bank transfer using your booking reference. Your booking is confirmed once the payment reaches us.'
+                    : 'When we accept, we email you our bank details and a booking reference. Pay by bank transfer using that reference. Your booking is confirmed once the payment reaches us.'}
             </p>
         </InfoSection>
         <InfoSection title="Is there a minimum stay?">
@@ -55,6 +61,7 @@ const FaqPage = () => (
             <p><Link href="/contact" className="font-semibold text-primary underline">Get in touch</Link> and we&apos;ll help.</p>
         </InfoSection>
     </InfoPage>
-);
+    );
+};
 
 export default FaqPage;

@@ -1,5 +1,8 @@
 import Link from 'next/link';
 
+import { cardPaymentsOn } from '../libs/sumup';
+import { CARD_TERMS_UPDATED } from '../libs/terms';
+
 import LegalPage, { BUSINESS_ADDRESS, BUSINESS_NAME, LEGAL_DRAFT, List, Mail, Section, UPDATED } from '../components/legal/LegalPage';
 
 // UK GDPR privacy notice (#67).
@@ -9,8 +12,10 @@ export const metadata = {
     robots: LEGAL_DRAFT ? { index: false } : undefined,
 };
 
-const PrivacyPage = () => (
-    <LegalPage title="Privacy policy" updated={UPDATED}>
+const PrivacyPage = () => {
+    const cards = cardPaymentsOn();
+    return (
+    <LegalPage title="Privacy policy" updated={cards ? CARD_TERMS_UPDATED : UPDATED}>
         <Section title="Who we are">
             <p>
                 Maidenhead Central (maidenheadcentral.com) is run by {BUSINESS_NAME}, {BUSINESS_ADDRESS}
@@ -23,7 +28,7 @@ const PrivacyPage = () => (
             <List
                 items={[
                     <><strong>Booking requests:</strong> your name, email address, phone number, number of guests, dates, any extras you choose and any message you send.</>,
-                    <><strong>Bookings:</strong> booking reference, amounts and payment status. We do not collect or store card or bank details; you pay us by bank transfer from your own bank.</>,
+                    <><strong>Bookings:</strong> booking reference, amounts and payment status. We do not collect or store card or bank details; {cards ? 'you pay on SumUp\u2019s secure page, or by bank transfer from your own bank.' : 'you pay us by bank transfer from your own bank.'}</>,
                     <><strong>Enquiries:</strong> your name, email address, phone number (if you give it), the home you ask about and your message, when you use our contact form or email us.</>,
                     <><strong>Accounts</strong> (hosts, staff and anyone who signs up): name, email address, password (stored only as a one-way hash; password reset links expire after an hour and are also stored only as a hash) or the details your Google sign-in shares with us (name, email, profile picture).</>,
                     <><strong>Technical data:</strong> a sign-in cookie if you log in; for up to a day after someone tries to log in, scrambled versions of the email address and IP address used, to stop password guessing; and anonymous page-view statistics (Vercel Web Analytics) that do not use cookies or identify you. We do not use advertising or tracking cookies, so we do not show a cookie banner.</>,
@@ -62,6 +67,13 @@ const PrivacyPage = () => (
                     'Google (only if you choose to sign in with it)',
                 ]}
             />
+            {cards && (
+                <p>
+                    If you pay by card, SumUp takes the payment. We send it the amount, your booking reference and the
+                    property&apos;s name; you give your card details to SumUp directly, and it handles them under{' '}
+                    <a href="https://www.sumup.com/en-gb/privacy/" className="underline" target="_blank" rel="noreferrer">its own privacy policy</a>.
+                </p>
+            )}
             <p>
                 Some of these providers are based in, or use servers in, the United States. Where data leaves the UK
                 it is protected by the UK-US data bridge or the UK International Data Transfer Agreement or Addendum.
@@ -109,6 +121,7 @@ const PrivacyPage = () => (
             </p>
         </Section>
     </LegalPage>
-);
+    );
+};
 
 export default PrivacyPage;

@@ -3,6 +3,7 @@ import getListings, { IListingParams } from "@/app/actions/getListings";
 
 import Container from "@/app/components/Container";
 import EmptyState from "@/app/components/EmptyState";
+import { cardPaymentsOn } from "@/app/libs/sumup";
 import HomeShowcase from "@/app/components/home/HomeShowcase";
 import SearchResultsHeader from "@/app/components/home/SearchResultsHeader";
 import ListingCard from "@/app/components/listings/ListingCard";
@@ -52,6 +53,7 @@ const Home = async ({ searchParams: searchParamsPromise }: HomeProps) => {
         coreListings={coreListings}
         additionalListings={additionalListings}
         currentUser={currentUser}
+        cardPayments={cardPaymentsOn()}
       />
     )
   }

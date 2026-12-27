@@ -113,3 +113,28 @@ describe('guest email price breakdown', () => {
         expect(html).not.toContain(xss);
     });
 });
+
+describe('paying by card in the acceptance email', () => {
+    const bank = { accountName: 'Test Host', sortCode: '00-00-00', accountNumber: '00000000' };
+    const email = (payment: object) => createBookingDecisionEmail({
+        guestName: 'Jane', listingTitle: 'Stonefield Park', checkInDate: '20 July', checkOutDate: '23 July', nights: 3, guestCount: 2,
+        totalPrice: 450, status: 'ACCEPTED', payment: { reference: 'MC5DY0720K7', bank, ...payment },
+    });
+
+    it('offers the card link first, then bank transfer', () => {
+        const html = email({ payUrl: 'https://example.test/pay/abc' });
+        expect(html.indexOf('https://example.test/pay/abc')).toBeLessThan(html.indexOf('Or pay by bank transfer'));
+        expect(html).toContain('00-00-00');
+    });
+
+    it('works without bank details', () => {
+        const html = email({ payUrl: 'https://example.test/pay/abc', bank: null });
+        expect(html).toContain('Pay by card');
+        expect(html).not.toMatch(/bank/i);
+    });
+
+    it('stays as it was when card payments are off', () => {
+        expect(email({ payUrl: null })).toContain('Please pay by bank transfer and use the reference below so we can match your payment. Your booking is confirmed once payment arrives.');
+        expect(email({ payUrl: null })).not.toMatch(/card/i);
+    });
+});

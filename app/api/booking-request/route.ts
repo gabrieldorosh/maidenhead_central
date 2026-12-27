@@ -6,7 +6,8 @@ import { createBookingDecisionEmail, createBookingRequestEmail } from '@/app/lib
 import { formatUkDate, overlappingReservations, validateBooking } from '@/app/libs/bookingRules';
 import { isPubliclyVisible } from '@/app/libs/listingVisibility';
 import { COOLDOWN, syncIfStale } from '@/app/libs/calendarFreshness';
-import { hasAcceptedTerms, TERMS_VERSION } from '@/app/libs/terms';
+import { currentTermsVersion, hasAcceptedTerms } from '@/app/libs/terms';
+import { cardPaymentsOn } from '@/app/libs/sumup';
 
 const resend = createMailer();
 
@@ -116,7 +117,7 @@ export async function POST(request: NextRequest) {
                 extras: booking.extras,
                 message: booking.message,
                 termsAcceptedAt: new Date(),
-                termsVersion: TERMS_VERSION,
+                termsVersion: currentTermsVersion(cardPaymentsOn()),
             },
         });
 

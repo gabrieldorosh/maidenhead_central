@@ -129,7 +129,7 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations 
                 ...(pending.action === 'cancel' && cancelledBy ? { cancelledBy, requestedOn: cancelledBy === 'guest' ? requestedOn : undefined } : {}),
                 ...(calendarUnchecked ? { skipCalendarCheck: true } : {}),
             });
-            toast.success(data.refundAmount ? `Booking cancelled. Pay back ${formatPounds(data.refundAmount)}.` : actionCopy[pending.action].done, data.refundAmount ? { duration: 10000 } : undefined);
+            toast.success(data.refundAmount ? `Booking cancelled. Pay back ${formatPounds(data.refundAmount)}${pending.request.paidByCard ? ' in SumUp' : ''}.` : actionCopy[pending.action].done, data.refundAmount ? { duration: 10000 } : undefined);
             if (data.doorCodeMayStillSend) toast.error('The door code email for today could not be stopped. Change the lockbox code.', { duration: 10000 });
             if (!data.emailSent) toast.error('The guest email could not be sent. Please contact the guest directly.');
             // Keep an accepted booking open so payment and the door code are right there
@@ -542,7 +542,7 @@ const ActionBody: React.FC<{
                     )}
                     {cancelledBy && (cancelledBy === 'host' || refund) && (
                         <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" data-testid="refund-note">
-                            Refund to pay: <strong>{formatPounds(cancelledBy === 'host' ? r.totalPrice : refund!.amount)}</strong> ({cancelledBy === 'host' ? 100 : refund!.percent}%). The guest&apos;s email will say this.
+                            Refund to pay: <strong>{formatPounds(cancelledBy === 'host' ? r.totalPrice : refund!.amount)}</strong> ({cancelledBy === 'host' ? 100 : refund!.percent}%). The guest&apos;s email will say this.{r.paidByCard && ' They paid by card, so refund it in SumUp.'}
                         </p>
                     )}
                 </fieldset>

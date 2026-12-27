@@ -2,7 +2,7 @@
 
 Playwright tests in `e2e/` run the real app (`next build && next start` on port 3100)
 against a throwaway local MongoDB replica set. Emails go to a mock Resend server on port 4010,
-so nothing is sent and no real secrets are needed.
+so nothing is sent and no real secrets are needed. Card payments go to a mock of SumUp on port 4011.
 
 ## Run locally
 
@@ -22,6 +22,8 @@ Stop the database with `docker stop maidenhead-e2e-mongo`.
   picking dates, the terms checkbox, sending a booking request (host and guest emails).
 - Host: accepting (payment details email), marking paid, generating a door code,
   accepted dates blocked in the calendar, changing price, hiding and publishing a listing.
+- Card payments: paying, a declined card, paying twice, paying after cancelling, the wrong amount,
+  and SumUp being down (`card-payments.spec.ts`).
 - Non-admins can't reach listing management (page and API).
 
 The tests run in order with one worker: the host tests carry on from the guest's request.

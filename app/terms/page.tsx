@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { cardPaymentsOn } from '../libs/sumup';
+import { CARD_TERMS_UPDATED } from '../libs/terms';
 import { CANCELLATION_POLICY_LINES } from '../libs/cancellation';
 
 import LegalPage, { BUSINESS_ADDRESS, BUSINESS_NAME, LEGAL_DRAFT, List, Mail, Section, UPDATED } from '../components/legal/LegalPage';
@@ -11,8 +13,10 @@ export const metadata = {
     robots: LEGAL_DRAFT ? { index: false } : undefined,
 };
 
-const TermsPage = () => (
-    <LegalPage title="Booking terms" updated={UPDATED}>
+const TermsPage = () => {
+    const cards = cardPaymentsOn();
+    return (
+    <LegalPage title="Booking terms" updated={cards ? CARD_TERMS_UPDATED : UPDATED}>
         <Section title="About these terms">
             <p>
                 These terms apply when you book a stay through this website with {BUSINESS_NAME}, {BUSINESS_ADDRESS}
@@ -25,7 +29,9 @@ const TermsPage = () => (
             <List
                 items={[
                     'Sending a booking request does not reserve the dates. We will accept or decline it by email.',
-                    'When we accept, we email you the total price, our bank details and a booking reference.',
+                    cards
+                        ? 'When we accept, we email you the total price, a booking reference and how to pay.'
+                        : 'When we accept, we email you the total price, our bank details and a booking reference.',
                     'Please pay within 3 days of us accepting, or sooner if your stay is close: the date is in our acceptance email. Your booking is confirmed once your payment has reached us. If it has not arrived by then, we may cancel the booking and release the dates.',
                     'Prices shown on the website are per night for the whole property, including VAT where it applies. Some properties charge extra per guest per night above a set number of guests.',
                     'The total you see before sending a request includes the nightly price, any extra guest charges, a one-off cleaning fee for the property, any extras you choose (such as a cot or high chair) and any discounts. It is shown again when we accept.',
@@ -38,7 +44,9 @@ const TermsPage = () => (
 
         <Section title="Payment">
             <p>
-                Pay the full amount by bank transfer, using your booking reference so we can match your payment.
+                {cards
+                    ? 'Pay the full amount by card, Apple Pay or Google Pay using the link in our acceptance email, or by bank transfer, using your booking reference so we can match your payment. Card payments are taken by SumUp on its own secure page, at no extra cost to you.'
+                    : 'Pay the full amount by bank transfer, using your booking reference so we can match your payment.'}{' '}
                 We never ask for card or bank details by email or phone. If you receive such a
                 request, do not reply and contact us.
             </p>
@@ -108,6 +116,7 @@ const TermsPage = () => (
             </p>
         </Section>
     </LegalPage>
-);
+    );
+};
 
 export default TermsPage;

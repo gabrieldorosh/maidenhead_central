@@ -67,6 +67,15 @@ const BookingPaymentPanel: React.FC<BookingPaymentPanelProps> = ({ request, deta
         }
     });
 
+    const copyPayLink = async () => {
+        try {
+            await navigator.clipboard.writeText(request.payLink!);
+            toast.success('Payment link copied');
+        } catch {
+            toast.error('Could not copy the link');
+        }
+    };
+
     const saveCode = (body: { generate: true } | { code: string }) => run(async () => {
         try {
             const { data } = await axios.put(`/api/booking-requests/${request.id}/door-code`, body);
@@ -107,17 +116,20 @@ const BookingPaymentPanel: React.FC<BookingPaymentPanelProps> = ({ request, deta
             label: 'Payment',
             value: paid ? (
                 <>
-                    <span className="block">Paid {request.paidAt ? format(new Date(request.paidAt), 'd MMM') : ''}</span>
+                    <span className="block">Paid {request.paidByCard ? 'by card ' : ''}{request.paidAt ? format(new Date(request.paidAt), 'd MMM') : ''}</span>
+                    {request.cardTransactionCode && <span className="block font-normal text-slate-600">SumUp {request.cardTransactionCode}</span>}
                     {request.receiptSentAt && <span className="block font-normal text-slate-600">Receipt sent {format(new Date(request.receiptSentAt), 'd MMM')}</span>}
                 </>
             ) : (
                 <>
-                    <span className="block">Awaiting bank transfer</span>
+                    <span className="block">{request.payLink ? 'Not paid yet' : 'Awaiting bank transfer'}</span>
                     {request.paymentReference && <span className="block font-normal text-slate-600">Ref {request.paymentReference}</span>}
                     {request.paymentDueAt && <span className="block font-normal text-amber-800">{request.paymentOverdue ? 'Overdue since' : 'Due by'} {format(new Date(request.paymentDueAt), 'd MMM')}</span>}
                 </>
             ),
-            action: paid && <button type="button" onClick={togglePaid} disabled={busy} className={link}>Mark as not paid</button>,
+            action: paid
+                ? !request.paidByCard && <button type="button" onClick={togglePaid} disabled={busy} className={link}>Mark as not paid</button>
+                : request.payLink && <button type="button" onClick={copyPayLink} className={link}>Copy payment link</button>,
         },
         {
             label: 'Door code',
@@ -178,7 +190,7 @@ const BookingPaymentPanel: React.FC<BookingPaymentPanelProps> = ({ request, deta
 
     // The one thing to do next, if anything
     const next = !paid
-        ? { label: `Mark as paid`, note: `when ${formatPounds(request.totalPrice)} arrives`, onClick: togglePaid }
+        ? { label: `Mark as paid`, note: request.payLink ? 'if it arrives by bank transfer' : `when ${formatPounds(request.totalPrice)} arrives`, onClick: togglePaid }
         : !hasCode && !editing
             ? { label: 'Generate door code', note: 'the guest gets it 30 minutes before check-in', onClick: () => saveCode({ generate: true }) }
             : null;

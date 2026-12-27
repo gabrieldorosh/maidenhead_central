@@ -30,11 +30,12 @@ test.describe('host management journey', () => {
         expect(accepted.html).toContain('How to pay');
         expect(accepted.html).toMatch(/MC1AA\d{4}[2-9A-HJKMNP-Z]{2}/); // MC, postcode end, check-in MMDD, code
         expect(accepted.html).toContain('00-00-00');
+        expect(accepted.html).toMatch(/\/pay\/[a-f0-9]{24}-[a-f0-9]{32}"/); // and a link to pay by card
 
         // It moves to Upcoming, opened so payment and the door code are right there
         await expect(page.getByRole('heading', { name: 'Waiting for you' })).toHaveCount(0);
         await expect(page.getByTestId('booking-row').filter({ hasText: 'Gary Guest' }).getByText('Awaiting payment')).toBeVisible();
-        await expect(page.getByText('Awaiting bank transfer')).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Copy payment link' })).toBeVisible();
 
         await page.getByRole('button', { name: 'Mark as paid' }).click();
         await expect(page.getByText('Marked as paid')).toBeVisible();

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import prisma from '@/app/libs/prismadb';
 import { sendCheckInEmailIfDue, sendHostReminderIfDue, sendNoDoorCodeAlertIfDue } from '@/app/libs/checkInEmail';
+import { settleOpenCardPayments } from '@/app/libs/cardPayments.server';
 import { COOLDOWN, syncAllIfStale } from '@/app/libs/calendarFreshness';
 import { deleteOldLoginAttempts } from '@/app/libs/loginLimit';
 import { sendPaymentOverdueNoticeIfDue } from '@/app/libs/paymentOverdue';
@@ -18,6 +19,7 @@ export const dynamic = 'force-dynamic';
 // - sends hosts a reminder to set the lockbox, from the day before check-in;
 // - queues guests' check-in emails for 30 minutes before check-in, or sends them if that has passed;
 // - tells hosts about paid guests with no door code, and payments past their date;
+// - checks card payments that were started but not confirmed;
 // - sends the stay emails: 8 days before, the evening before check-out, and a thank-you after;
 // - checks Airbnb calendars that haven't been checked for half an hour.
 export async function GET(request: Request) {
@@ -30,6 +32,9 @@ export async function GET(request: Request) {
     }
 
     const now = new Date();
+
+    // Card payments SumUp couldn't tell us about, before anyone is called late
+    const cardPayments = await settleOpenCardPayments(now);
 
     // Tell the hosts about payments past their date. Never cancelled automatically.
     const unpaid = await prisma.bookingRequest.findMany({
@@ -81,5 +86,5 @@ export async function GET(request: Request) {
     const calendars = await syncAllIfStale(COOLDOWN.timer, now);
     await deleteOldLoginAttempts(now);
 
-    return NextResponse.json({ checked: upcoming.length, reminders, checkInEmails, checkInEmailsQueued, noCodeAlerts, overdueNotices, stayEmails, calendars });
+    return NextResponse.json({ checked: upcoming.length, reminders, checkInEmails, checkInEmailsQueued, noCodeAlerts, cardPayments, overdueNotices, stayEmails, calendars });
 }
