@@ -87,7 +87,7 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
                 </Container>
             </section>
 
-            <section className="bg-band py-12 md:py-16" aria-labelledby="our-homes">
+            <section className="bg-band pb-[5.25rem] pt-12 md:pb-[7.5rem] md:pt-16" aria-labelledby="our-homes">
                 <Container>
                     <h2 id="our-homes" className="section-title text-3xl md:text-4xl">Our homes</h2>
                     <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
@@ -110,8 +110,9 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
                 </Container>
             </section>
 
-            {/* How booking works: four steps with icons */}
-            <section id="how-booking-works" className="scroll-mt-24 py-12 md:py-16" aria-labelledby="how-heading">
+            {/* How booking works: four steps with icons. Its rounded top overlaps the
+                band above, which has the same height added to its bottom padding */}
+            <section id="how-booking-works" className="relative -mt-9 scroll-mt-16 rounded-t-[2.25rem] bg-white pb-12 pt-11 md:-mt-14 md:rounded-t-[3.5rem] md:pb-16 md:pt-[4.5rem]" aria-labelledby="how-heading">
                 <Container>
                     <div className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,2fr)] lg:gap-14">
                         <div>
