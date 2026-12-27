@@ -15,6 +15,7 @@ const SIGNED_IN_PATHS = [
     "/cleaning",
     "/team",
     "/earnings",
+    "/insights",
 ];
 
 export function proxy(request: NextRequestWithAuth, event: NextFetchEvent) {

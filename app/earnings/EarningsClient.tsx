@@ -1,12 +1,10 @@
 'use client';
 
 import { formatPounds } from '@/app/libs/money';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { IoChevronBack, IoChevronForward } from 'react-icons/io5';
 
 import Container from '../components/Container';
 import PageHeader from '../components/account/PageHeader';
+import YearHomePicker from '../components/account/YearHomePicker';
 import type { YearEarnings } from '../libs/earnings';
 
 interface EarningsClientProps {
@@ -24,10 +22,7 @@ const monthName = (month: number) =>
     new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2000, month, 1)));
 
 const EarningsClient: React.FC<EarningsClientProps> = ({ earnings, homes, selectedHome, thisYear, serviceFeeRate }) => {
-    const router = useRouter();
     const { year, months, totals } = earnings;
-    const query = (y: number, home: string | null) => `/earnings?year=${y}${home ? `&home=${home}` : ''}`;
-    const navButton = 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-line bg-white text-ink hover:bg-band';
     const bookedNights = totals.nights.website + totals.nights.airbnb + totals.nights.manual;
 
     const tiles = [
@@ -44,28 +39,7 @@ const EarningsClient: React.FC<EarningsClientProps> = ({ earnings, homes, select
                 subtitle="Money counts in the month guests check in."
             />
 
-            <div className="mb-6 flex flex-wrap items-center gap-3">
-                <div className="flex items-center gap-2">
-                    <Link href={query(year - 1, selectedHome)} className={navButton} aria-label="Previous year"><IoChevronBack aria-hidden="true" /></Link>
-                    <h2 className="min-w-[4rem] text-center text-lg font-bold text-ink" aria-live="polite">{year}</h2>
-                    {year < thisYear + 1 ? (
-                        <Link href={query(year + 1, selectedHome)} className={navButton} aria-label="Next year"><IoChevronForward aria-hidden="true" /></Link>
-                    ) : <span className={`${navButton} opacity-40`} aria-hidden="true"><IoChevronForward /></span>}
-                </div>
-                <label className="flex items-center gap-2 text-sm font-semibold text-ink">
-                    Home
-                    <select
-                        value={selectedHome ?? ''}
-                        onChange={(e) => router.push(query(year, e.target.value || null))}
-                        className="min-h-[44px] rounded-xl border border-line bg-white px-3 font-normal outline-none focus:border-primary"
-                    >
-                        <option value="">All homes</option>
-                        {homes.map((h) => (
-                            <option key={h.id} value={h.id}>{h.title}{h.archived ? ' (archived)' : ''}</option>
-                        ))}
-                    </select>
-                </label>
-            </div>
+            <YearHomePicker path="/earnings" year={year} thisYear={thisYear} homes={homes} selectedHome={selectedHome} />
 
             <div className="mb-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-line">
                 {tiles.map((tile) => (

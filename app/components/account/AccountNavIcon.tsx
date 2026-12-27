@@ -1,5 +1,5 @@
 import {
-    PiAirplaneTilt, PiCalendarBlank, PiChartBar, PiEnvelopeSimple, PiHouse, PiSparkle, PiUsersThree,
+    PiAirplaneTilt, PiCalendarBlank, PiChartBar, PiChartLineUp, PiEnvelopeSimple, PiHouse, PiSparkle, PiUsersThree,
 } from "react-icons/pi";
 
 import type { AccountNavIcon as IconName } from "@/app/libs/accountNav";
@@ -10,6 +10,7 @@ const ICONS: Record<IconName, React.ComponentType<{ className?: string; 'aria-hi
     homes: PiHouse,
     cleaning: PiSparkle,
     earnings: PiChartBar,
+    analytics: PiChartLineUp,
     team: PiUsersThree,
     trips: PiAirplaneTilt,
 };
