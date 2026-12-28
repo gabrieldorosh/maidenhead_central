@@ -4,6 +4,7 @@ import { requireAdmin } from "@/app/libs/admin";
 import prisma from "@/app/libs/prismadb";
 import { parseMoney } from "@/app/libs/money";
 import { validateDiscounts } from "@/app/libs/discounts";
+import { validAmenities } from "@/app/libs/amenities";
 import { validateExtras } from "@/app/libs/extras";
 import { MAX_SLUG_LENGTH, findBySlug, freeSlug, listingSlug, slugify } from "@/app/libs/listingAddress";
 import { randomUUID } from "crypto";
@@ -96,6 +97,15 @@ export async function PATCH(
             return NextResponse.json({ error: result.error }, { status: 400 });
         }
         data.extras = result.extras;
+    }
+
+    // What the home has (Wi-Fi, parking...): the whole list is replaced each time
+    if (body.amenities !== undefined) {
+        const amenities = validAmenities(body.amenities);
+        if (!amenities) {
+            return NextResponse.json({ error: "Choose from the list of what the home has" }, { status: 400 });
+        }
+        data.amenities = amenities;
     }
 
     // Host discounts: the whole list is replaced each time

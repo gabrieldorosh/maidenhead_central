@@ -216,6 +216,7 @@ model Listing {
   discounts ListingDiscount[] // host offers, applied before the direct booking discount
   cleaningFee Float? // charged to guests once per stay
   extras ListingExtra[]
+  amenities String[] @default([]) // keys from app/libs/amenities.ts
   icsUrl String?
   lastIcsSyncAt DateTime? // last successful sync
   lastIcsSyncSummary String? // e.g. "2 new, 1 changed, 0 removed" (#51)

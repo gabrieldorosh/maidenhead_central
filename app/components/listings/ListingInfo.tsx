@@ -8,6 +8,7 @@ import { PROPERTY_AREA, PROPERTY_AREA_LATLNG } from "@/app/libs/siteLocation";
 import Avatar from "../Avatar";
 import Markdown from "@/app/components/Markdown";
 import CancellationPolicyBox from "./CancellationPolicyBox";
+import AmenityList from "./AmenityList";
 import InfoDialogBox from "./InfoDialogBox";
 
 const Map = dynamic(() => import("../Map"), { ssr: false });
@@ -19,6 +20,7 @@ interface ListingInfoProps {
     roomCount: number,
     bathroomCount: number,
     minStay: number,
+    amenities?: string[],
     areaName?: string | null,
     areaLat?: number | null,
     areaLng?: number | null,
@@ -44,6 +46,7 @@ const ListingInfo: React.FC<ListingInfoProps> = ({
     roomCount,
     bathroomCount,
     minStay,
+    amenities,
     stayRules,
 }) => {
     const facts = [
@@ -73,6 +76,8 @@ const ListingInfo: React.FC<ListingInfoProps> = ({
                 <h2 id="about-heading" className="text-xl font-bold text-ink">About this home</h2>
                 <Markdown className="mt-2 text-[1.05rem] leading-relaxed text-slate-700">{description}</Markdown>
             </section>
+
+            <AmenityList amenities={amenities} />
 
             <section aria-label="House rules and cancellation" className="grid gap-3 sm:grid-cols-2">
                 {hasRules && (

@@ -22,6 +22,7 @@ import CalendarFeedsManager from "@/app/components/CalendarFeedsManager";
 import Input from "@/app/components/inputs/Input";
 import PhotoManager from "@/app/components/listings/PhotoManager";
 import DiscountsManager from "@/app/components/DiscountsManager";
+import AmenitiesManager from "@/app/components/AmenitiesManager";
 import ExtrasManager from "@/app/components/ExtrasManager";
 import HostManager from "@/app/components/listings/HostManager";
 import { MAX_SLUG_LENGTH, isListingId, listingPath, listingSlug } from "@/app/libs/listingAddress";
@@ -36,6 +37,7 @@ interface ListingManageClientProps {
 const SECTIONS = [
     { id: 'photos', label: 'Photos' },
     { id: 'basics', label: 'Details and price' },
+    { id: 'amenities', label: 'What it has' },
     { id: 'extras', label: 'Extras' },
     { id: 'discounts', label: 'Discounts' },
     { id: 'visibility', label: 'Visibility' },
@@ -249,6 +251,12 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                     </form>
                 </section>
 
+                <section id="amenities" className={card} aria-labelledby="amenities-heading">
+                    <h2 id="amenities-heading" className="text-xl font-bold text-ink">What this home has</h2>
+                    <p className="mt-1 text-sm text-slate-600">Tick what guests can use. It shows on the listing page.</p>
+                    <AmenitiesManager listingId={listing.id} amenities={listing.amenities ?? []} />
+                </section>
+
                 <section id="extras" className={card} aria-labelledby="extras-heading">
                     <h2 id="extras-heading" className="text-xl font-bold text-ink">Extras</h2>
                     <p className="mt-1 text-sm text-slate-600">
@@ -260,7 +268,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                 <section id="discounts" className={card} aria-labelledby="discounts-heading">
                     <h2 id="discounts-heading" className="text-xl font-bold text-ink">Discounts</h2>
                     <p className="mt-1 text-sm text-slate-600">
-                        Special offers, like Airbnb&apos;s. Each shows as its own line on the price. All that apply are added together (up to 80% off), then the 5% direct booking discount comes off what&apos;s left.
+                        Special offers, like Airbnb&apos;s. If more than one fits a stay, the guest gets the best one. The 5% direct booking discount then comes off what&apos;s left.
                     </p>
                     <DiscountsManager listingId={listing.id} discounts={listing.discounts ?? []} />
                 </section>
