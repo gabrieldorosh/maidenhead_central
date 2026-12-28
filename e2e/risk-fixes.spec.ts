@@ -3,7 +3,7 @@ import { PrismaClient } from '@prisma/client';
 
 import { encryptDoorCode } from '../app/libs/doorCode';
 import { appEnv, E2E_DATABASE_URL, HOST, MOCK_RESEND_PORT, STAFF_OUTSIDER } from './env';
-import { emailTo, logIn } from './helpers';
+import { emailTo, logIn, sentEmails } from './helpers';
 
 // Against a real MongoDB, whose filters treat a missing field and null
 // differently. Runs last; each test makes and removes its own bookings.
@@ -87,6 +87,23 @@ test('the refund goes by the day the guest asked, not the day the host cancels',
     expect((await cancel({ cancelledBy: 'guest', requestedOn: '2020-01-01' })).status()).toBe(400);
     expect(await (await cancel({ cancelledBy: 'guest', requestedOn: asked })).json()).toMatchObject({ status: 'CANCELLED', refundAmount: 300 });
     expect((await emailTo('rhea@example.test', 'cancelled')).html).toContain('as you asked');
+});
+
+test('the other hosts are told who decided on a booking, and the one who did is not', async ({ page }) => {
+    const booking = await paidBooking('Dora Decided', 60, { status: 'PENDING', paymentStatus: null, paidAt: null, paymentReference: null });
+    await logIn(page, HOST);
+    const before = (await (await page.request.get('/api/settings/notifications')).json()).emails as string[];
+    await page.request.put('/api/settings/notifications', { data: { emails: [HOST.email, 'other-host@example.test'] } });
+    try {
+        expect((await page.request.patch(`/api/booking-requests/${booking.id}`, { data: { action: 'decline' } })).status()).toBe(200);
+        const email = await emailTo('other-host@example.test', `${HOST.name} declined Dora Decided's request`);
+        expect(email.to).toEqual(['other-host@example.test']);
+        // A second decision is refused, and nobody is emailed about it
+        expect((await page.request.patch(`/api/booking-requests/${booking.id}`, { data: { action: 'accept', skipCalendarCheck: true } })).status()).toBe(409);
+        expect((await sentEmails()).filter((e) => e.subject.includes('Dora Decided'))).toHaveLength(1);
+    } finally {
+        await page.request.put('/api/settings/notifications', { data: { emails: before } });
+    }
 });
 
 test('a late payment is reported to the hosts once, and the booking stays', async ({ request }) => {

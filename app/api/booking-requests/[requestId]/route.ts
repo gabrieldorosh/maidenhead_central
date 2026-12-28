@@ -7,6 +7,8 @@ import prisma from '@/app/libs/prismadb';
 import getCurrentUser from '@/app/actions/getCurrentUser';
 import { formatUkDate, overlappingReservations } from '@/app/libs/bookingRules';
 import { createBookingDecisionEmail } from '@/app/libs/emailTemplates';
+import { createHostDecisionEmail, decisionTitle } from '@/app/libs/hostEmails';
+import { notifyHosts } from '@/app/libs/notifyHosts';
 import { computePaymentDueAt, generatePaymentReference, referencePropertyCode, getBankDetails, getPaymentDeadlineDays, PAYMENT_STATUS } from '@/app/libs/payments';
 import { RESERVATION_SOURCE } from '@/app/libs/reservationSource';
 import { manageableListingWhere } from '@/app/libs/admin';
@@ -220,6 +222,29 @@ export async function PATCH(
 
         // The payment page must not take money for a cancelled booking
         if (action === 'cancel') after(() => closeCardCheckouts(updated.id));
+
+        // Tell the other hosts, so nobody decides twice
+        after(async () => {
+            const decidedBy = currentUser.name || currentUser.email || 'A host';
+            const status = updated.status as 'ACCEPTED' | 'DECLINED' | 'CANCELLED';
+            await notifyHosts(
+                decisionTitle(decidedBy, status, updated.guestName),
+                createHostDecisionEmail({
+                    decidedBy,
+                    status,
+                    guestName: updated.guestName,
+                    listingTitle: updated.listing.title,
+                    startDate: updated.startDate,
+                    endDate: updated.endDate,
+                    reference: updated.paymentReference,
+                    totalPrice: updated.totalPrice,
+                    cancelledBy: updated.cancelledBy,
+                    refundAmount: updated.refundAmount,
+                }),
+                null,
+                currentUser.email
+            );
+        });
 
         // Tell the guest (best effort; the decision is saved either way)
         let emailSent = false;

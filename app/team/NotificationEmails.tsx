@@ -12,7 +12,7 @@ const inputClass = 'w-full min-h-[48px] rounded-xl border border-line bg-white p
 const errorMessage = (error: unknown, fallback: string): string =>
     (axios.isAxiosError(error) && error.response?.data?.error) || fallback;
 
-// Who gets new booking requests, lockbox reminders and unpaid-booking notices
+// Who gets new booking requests, other hosts' decisions, lockbox reminders and unpaid-booking notices
 const NotificationEmails = () => {
     const [emails, setEmails] = useState<string[]>([]);
     const [newEmail, setNewEmail] = useState('');
@@ -53,7 +53,7 @@ const NotificationEmails = () => {
         <section className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5" aria-labelledby="notify-heading">
             <div>
                 <h2 id="notify-heading" className="text-lg font-bold text-ink">Booking request emails</h2>
-                <p className="text-sm text-slate-600">New booking requests, lockbox reminders and unpaid-booking notices go to these addresses.</p>
+                <p className="text-sm text-slate-600">New booking requests, other hosts&apos; decisions, lockbox reminders and unpaid-booking notices go to these addresses.</p>
             </div>
             {isLoading ? (
                 <p className="text-sm text-slate-600">Loading…</p>

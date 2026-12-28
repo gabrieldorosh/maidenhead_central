@@ -24,6 +24,30 @@ const stayRows = ({ startDate, endDate, reference }: StayProps) => rowsHtml([
 const contactRows = (email: string, phone?: string | null) =>
   `${phone ? linkRow('Phone', `tel:${phone.replace(/[^+\d]/g, '')}`, phone) : ''}${linkRow('Email', `mailto:${email}`, email)}`;
 
+const DECIDED = { ACCEPTED: 'accepted', DECLINED: 'declined', CANCELLED: 'cancelled' };
+
+/** The subject and title when one host decides on a booking, for the others. */
+export const decisionTitle = (decidedBy: string, status: keyof typeof DECIDED, guestName: string) =>
+  `${decidedBy} ${DECIDED[status]} ${guestName}'s ${status === 'CANCELLED' ? 'booking' : 'request'}`;
+
+export function createHostDecisionEmail(stay: StayProps & {
+  decidedBy: string;
+  status: keyof typeof DECIDED;
+  totalPrice: number;
+  cancelledBy?: string | null;
+  /** Null when nothing had been paid */
+  refundAmount?: number | null;
+}): string {
+  const why = stay.status === 'CANCELLED' && stay.cancelledBy === 'guest' ? ' The guest asked to cancel.' : '';
+  const refund = stay.status === 'CANCELLED' && stay.refundAmount != null;
+  return emailPage(
+    decisionTitle(stay.decidedBy, stay.status, stay.guestName),
+    `For ${escapeHtml(stay.listingTitle)}.${why}`,
+    `${detailsTable(`${stayRows(stay)}${refund ? totalHtml('Refund owed', stay.refundAmount!) : totalHtml('Total', stay.totalPrice)}`)}
+                    ${openBookings()}`
+  );
+}
+
 export function createPaidByCardEmail(stay: StayProps & { amount: number }): string {
   return emailPage(
     `${stay.guestName} has paid`,

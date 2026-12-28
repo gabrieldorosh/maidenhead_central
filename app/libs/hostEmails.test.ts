@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-    createCheckCardPaymentEmail, createDoorCodeMayStillSendEmail, createDoubleBookingEmail, createEnquiryEmail, createNewHostEmail,
+    createCheckCardPaymentEmail, createDoorCodeMayStillSendEmail, createDoubleBookingEmail, createEnquiryEmail, createHostDecisionEmail, createNewHostEmail,
     createNewLoginEmail, createNewReviewEmail, createNoDoorCodeEmail, createPaidByCardEmail, createPaymentOverdueEmail,
 } from './hostEmails';
 
@@ -11,6 +11,7 @@ const endDate = new Date('2027-01-14T00:00:00Z');
 const stay = { guestName: XSS, listingTitle: XSS, startDate, endDate, reference: 'MC2BB01112M', amount: 462 };
 
 const emails = {
+    decision: createHostDecisionEmail({ ...stay, decidedBy: XSS, status: 'ACCEPTED', totalPrice: 462 }),
     paid: createPaidByCardEmail(stay),
     check: createCheckCardPaymentEmail({ ...stay, why: 'but the booking was already paid', transactionCode: 'TAAA1' }),
     overdue: createPaymentOverdueEmail({ ...stay, dueAt: startDate, guestEmail: 'sam@example.test', guestPhone: '07700 900002' }),
@@ -33,6 +34,15 @@ describe('host emails', () => {
     it('says who paid, how much and for which stay', () => {
         for (const text of ['£462', 'MC2BB01112M', 'Monday, 11 January 2027', 'marked as paid', '/bookings']) expect(emails.paid).toContain(text);
         for (const text of ['£462', 'TAAA1', 'already paid', 'refund it']) expect(emails.check).toContain(text);
+    });
+
+    it('says who decided, and what is owed back when a paid booking is cancelled', () => {
+        const decision = { ...stay, guestName: 'Sam Taylor', decidedBy: 'Hannah', totalPrice: 462 };
+        const accepted = createHostDecisionEmail({ ...decision, status: 'ACCEPTED' });
+        expect(accepted).toContain('Hannah accepted Sam Taylor');
+        expect(accepted).not.toContain('Refund');
+        const cancelled = createHostDecisionEmail({ ...decision, status: 'CANCELLED', cancelledBy: 'guest', refundAmount: 231 });
+        for (const text of ['Hannah cancelled Sam Taylor', 'asked to cancel', 'Refund owed', '£231']) expect(cancelled).toContain(text);
     });
 
     it('gives the ways to reach a guest who has not paid', () => {
