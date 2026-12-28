@@ -38,7 +38,7 @@ const actionCopy: Record<RequestAction, { title: string; label: string; done: st
         title: 'Accept request',
         label: 'Accept',
         done: 'Request accepted',
-        body: 'The dates will be blocked on the calendar and the guest will get an email with how to pay.',
+        body: 'The guest will get an email with how to pay.',
     },
     decline: {
         title: 'Decline request',
@@ -266,6 +266,9 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations,
                 secondaryActionLabel="Back"
                 disabled={isLoading}
                 danger={pending?.action === 'cancel'}
+                footer={pending?.action === 'accept' ? (
+                    <p className="text-center text-sm text-slate-600">Accepting will block these dates.</p>
+                ) : undefined}
             />
 
             <Modal
