@@ -1,13 +1,13 @@
 import { after } from 'next/server';
 
 import EmptyState from '../components/EmptyState';
-import ClientOnly from '../components/ClientOnly';
 
 import getCurrentUser from '../actions/getCurrentUser';
-import getBookingRequests from '../actions/getBookingRequests';
-import getReservations from '../actions/getReservations';
+import getHostBookings from '../actions/getHostBookings';
 import { COOLDOWN, syncAllIfStale } from '../libs/calendarFreshness';
 import BookingsClient from './BookingsClient';
+import PageLoader from '@/app/components/PageLoader';
+import quickPage from '@/app/components/quickPage';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,29 +19,18 @@ const BookingsPage = async () => {
 
     if (!currentUser) {
         return (
-            <ClientOnly>
-                <EmptyState
-                    title="Log in to see this page"
-                    subtitle="This page is part of your account."
-                    showLogin
-                />
-            </ClientOnly>
+            <EmptyState
+                title="Log in to see this page"
+                subtitle="This page is part of your account."
+                showLogin
+            />
         );
     }
 
     // Checks Airbnb after the page is sent; a double booking is emailed to the hosts
     if (currentUser.isAdmin) after(async () => { await syncAllIfStale(COOLDOWN.hostVisit); });
 
-    const [requests, reservations] = await Promise.all([
-        getBookingRequests({ hostId: currentUser.id, isAdmin: currentUser.isAdmin }),
-        getReservations({ authorId: currentUser.id, isAdmin: currentUser.isAdmin }),
-    ]);
-
-    return (
-        <ClientOnly>
-            <BookingsClient requests={requests} reservations={reservations} />
-        </ClientOnly>
-    );
+    return <BookingsClient {...await getHostBookings(currentUser)} />;
 };
 
-export default BookingsPage;
+export default quickPage(BookingsPage, <PageLoader />);

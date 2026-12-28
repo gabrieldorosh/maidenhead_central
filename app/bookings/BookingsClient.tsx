@@ -2,7 +2,7 @@
 
 import axios from 'axios';
 import Link from 'next/link';
-import { useCallback, useMemo, useState } from 'react';
+import { Suspense, use, useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-hot-toast';
 import { differenceInCalendarDays, format } from 'date-fns';
@@ -11,8 +11,10 @@ import { PiMoon, PiUsers } from 'react-icons/pi';
 import IconFacts, { IconFact } from '../components/IconFacts';
 
 import type { SafeBookingRequest } from '../actions/getBookingRequests';
+import type { PastBookings } from '../actions/getHostBookings';
 import type { SafeReservation } from '../types';
 import Container from '../components/Container';
+import Loader from '../components/Loader';
 import SlidingMark from '../components/SlidingMark';
 import PageHeader from '../components/account/PageHeader';
 import BookingPaymentPanel, { DetailRow } from '../components/account/BookingPaymentPanel';
@@ -49,6 +51,8 @@ const actionCopy: Record<RequestAction, { title: string; label: string; done: st
     },
 };
 
+// In UK time wherever it's read, so the server and the browser agree
+const receivedOn = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/London' });
 const dayFmt = (iso: string, pattern: string) => format(toCalendarDay(iso), pattern);
 const nightsBetween = (start: string, end: string) => differenceInCalendarDays(toCalendarDay(end), toCalendarDay(start));
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -84,9 +88,13 @@ const buttonDanger = 'inline-flex min-h-[44px] items-center justify-center round
 interface BookingsClientProps {
     requests: SafeBookingRequest[];
     reservations: SafeReservation[];
+    // Past and cancelled stays arrive after the page, for the tabs that show them
+    past: Promise<PastBookings>;
+    pastCount: number;
+    closedCount: number;
 }
 
-const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations }) => {
+const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations, past, pastCount, closedCount }) => {
     const router = useRouter();
     const today = ukToday();
     const groups = useMemo(() => groupHostBookings(requests, reservations, today), [requests, reservations, today]);
@@ -165,11 +173,10 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations 
         }
     }, [removing, router]);
 
-    const list = view === 'upcoming' ? groups.upcoming : view === 'past' ? groups.past : null;
     const views: { value: View; label: string; short?: string; count: number }[] = [
         { value: 'upcoming', label: 'Upcoming', count: groups.upcoming.length },
-        { value: 'past', label: 'Past', count: groups.past.length },
-        { value: 'closed', label: 'Declined and cancelled', short: 'Cancelled', count: groups.closed.length },
+        { value: 'past', label: 'Past', count: pastCount },
+        { value: 'closed', label: 'Declined and cancelled', short: 'Cancelled', count: closedCount },
     ];
 
     return (
@@ -207,22 +214,20 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations 
                 <SlidingMark className="-bottom-px h-0.5 bg-primary" />
             </div>
 
-            {list ? (
-                list.length === 0 ? (
+            {view === 'upcoming' ? (
+                groups.upcoming.length === 0 ? (
                     <p className="py-10 text-center text-slate-600">
-                        {view === 'upcoming'
-                            ? 'Nothing booked yet. Accepted requests, Airbnb stays and bookings you add by hand will appear here.'
-                            : 'No past stays yet.'}
+                        Nothing booked yet. Accepted requests, Airbnb stays and bookings you add by hand will appear here.
                     </p>
                 ) : (
                     <MonthGroups
-                        bookings={list}
+                        bookings={groups.upcoming}
                         render={(booking) => (
                             <BookingRow
                                 key={booking.id}
                                 booking={booking}
                                 today={today}
-                                isPast={view === 'past'}
+                                isPast={false}
                                 expanded={open.has(booking.id)}
                                 onToggle={() => toggle(booking.id)}
                                 onCancelRequest={(r) => openAction(r, 'cancel')}
@@ -231,21 +236,10 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations 
                         )}
                     />
                 )
-            ) : groups.closed.length === 0 ? (
-                <p className="py-10 text-center text-slate-600">No declined or cancelled requests.</p>
             ) : (
-                <ul className="divide-y divide-line border-y border-line">
-                    {groups.closed.map((request) => (
-                        <BookingRow
-                            key={request.id}
-                            booking={{ type: 'request', id: request.id, request, start: stayDayKey(request.startDate), end: stayDayKey(request.endDate) }}
-                            today={today}
-                            isPast
-                            expanded={open.has(request.id)}
-                            onToggle={() => toggle(request.id)}
-                        />
-                    ))}
-                </ul>
+                <Suspense fallback={<Loader />}>
+                    <EndedStays past={past} view={view} today={today} open={open} onToggle={toggle} />
+                </Suspense>
             )}
 
             <p className="mt-8 text-sm text-slate-600">
@@ -286,6 +280,36 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations 
     );
 };
 
+// The Past and Cancelled tabs
+const EndedStays: React.FC<{ past: Promise<PastBookings>; view: View; today: string; open: Set<string>; onToggle: (id: string) => void }> = ({ past, view, today, open, onToggle }) => {
+    const { requests, reservations } = use(past);
+    const groups = useMemo(() => groupHostBookings(requests, reservations, today), [requests, reservations, today]);
+    const row = (booking: Booking) => (
+        <BookingRow
+            key={booking.id}
+            booking={booking}
+            today={today}
+            isPast
+            expanded={open.has(booking.id)}
+            onToggle={() => onToggle(booking.id)}
+        />
+    );
+    if (view === 'past') {
+        return groups.past.length === 0
+            ? <p className="py-10 text-center text-slate-600">No past stays yet.</p>
+            : <MonthGroups bookings={groups.past} render={row} />;
+    }
+    return groups.closed.length === 0 ? (
+        <p className="py-10 text-center text-slate-600">No declined or cancelled requests.</p>
+    ) : (
+        <ul className="divide-y divide-line border-y border-line">
+            {groups.closed.map((request) => row({
+                type: 'request', id: request.id, request, start: stayDayKey(request.startDate), end: stayDayKey(request.endDate),
+            }))}
+        </ul>
+    );
+};
+
 // Stays grouped under a heading per month of check-in
 const MonthGroups: React.FC<{ bookings: Booking[]; render: (booking: Booking) => React.ReactNode }> = ({ bookings, render }) => {
     const months: { key: string; label: string; items: Booking[] }[] = [];
@@ -316,7 +340,7 @@ const RequestCard: React.FC<{ request: SafeBookingRequest; onAction: (r: SafeBoo
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
             <div className="min-w-0">
                 <p className="text-lg font-bold text-ink">{request.guestName}</p>
-                <p className="text-sm text-slate-600">{request.listing.title} · received {format(new Date(request.createdAt), 'd MMM')}</p>
+                <p className="text-sm text-slate-600">{request.listing.title} · received {receivedOn.format(new Date(request.createdAt))}</p>
                 <p className="mt-3 font-semibold text-ink">{dateRange(request.startDate, request.endDate)}</p>
                 <IconFacts facts={stayFacts(request.nights, request.guestCount)} className="text-sm text-slate-700" />
                 <p className="text-sm text-slate-700">

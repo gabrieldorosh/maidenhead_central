@@ -1,9 +1,10 @@
 import EmptyState from "../components/EmptyState";
-import ClientOnly from "../components/ClientOnly";
 import ListingsClient from "./ListingsClient";
 
 import getCurrentUser from "../actions/getCurrentUser";
 import getListings from "../actions/getListings";
+import PageLoader from "@/app/components/PageLoader";
+import quickPage from "@/app/components/quickPage";
 
 const ListingsPage = async () => {
     const currentUser = await getCurrentUser();
@@ -11,24 +12,20 @@ const ListingsPage = async () => {
     // Shouldn't be able to get here without a user but just in case
     if (!currentUser) {
         return (
-            <ClientOnly>
-                <EmptyState 
-                    title="Log in to see this page"
-                    subtitle="This page is part of your account."
-                    showLogin
-                />
-            </ClientOnly>
+            <EmptyState 
+                title="Log in to see this page"
+                subtitle="This page is part of your account."
+                showLogin
+            />
         )
     }
 
     if (!currentUser.isAdmin) {
         return (
-            <ClientOnly>
-                <EmptyState 
-                    title="You don't have access to this page"
-                    subtitle="Only admins can manage listings."
-                />
-            </ClientOnly>
+            <EmptyState 
+                title="You don't have access to this page"
+                subtitle="Only admins can manage listings."
+            />
         )
     }
 
@@ -38,23 +35,19 @@ const ListingsPage = async () => {
     // If the user has no reservations, show an empty state
     if (listings.length === 0) {
         return (
-            <ClientOnly>
-                <EmptyState 
-                    title="No listings yet"
-                    subtitle="Add your first property from the menu with Add a property."
-                    compact
-                />
-            </ClientOnly>
+            <EmptyState 
+                title="No listings yet"
+                subtitle="Add your first property from the menu with Add a property."
+                compact
+            />
         )
     }
 
     return (
-        <ClientOnly>
-            <ListingsClient
-                listings={listings}
-            />
-        </ClientOnly>
+        <ListingsClient
+            listings={listings}
+        />
     )
 }
 
-export default ListingsPage
+export default quickPage(ListingsPage, <PageLoader />);

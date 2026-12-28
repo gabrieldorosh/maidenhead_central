@@ -21,6 +21,8 @@ import { whatsappLink } from "@/app/libs/whatsapp";
 import { getPublicWhatsAppSettings } from "@/app/libs/whatsapp.server";
 import { getPublicReviews } from "@/app/libs/reviews.server";
 import Markdown, { stripMarkdown } from "@/app/components/Markdown";
+import { ListingPageSkeleton } from "@/app/components/Skeletons";
+import quickPage from "@/app/components/quickPage";
 
 interface IParams {
     listingId?: string;
@@ -120,4 +122,4 @@ const ListingPage = async ({ params, searchParams }: { params: Promise<IParams>;
     )
 }
 
-export default ListingPage;
+export default quickPage(ListingPage, <ListingPageSkeleton />);

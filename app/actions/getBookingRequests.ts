@@ -1,3 +1,5 @@
+import { Prisma } from '@prisma/client';
+
 import prisma from '@/app/libs/prismadb';
 import { checkInEmailBlocker } from '@/app/libs/checkIn';
 import { manageableListingWhere } from '@/app/libs/admin';
@@ -5,15 +7,16 @@ import { payUrl } from '@/app/libs/payLink';
 import { cardPaymentsOn } from '@/app/libs/sumup';
 import { isPaymentOverdue, PAYMENT_STATUS } from '@/app/libs/payments';
 
-interface IParams {
-    hostId: string;
-    isAdmin?: boolean;
-}
+type Manager = { id: string; isAdmin?: boolean };
+
+// Accepted bookings, just enough to know which homes have a door code from an
+// earlier stay: without a code of its own, a booking uses the last one before it
+export type AcceptedStay = { listingId: string; startDate: Date; doorCodeEncrypted: string | null };
 
 // Booking requests the user can manage (all of them for admins), newest first
-export default async function getBookingRequests({ hostId, isAdmin }: IParams) {
+export default async function getBookingRequests(manager: Manager, accepted: AcceptedStay[], where: Prisma.BookingRequestWhereInput) {
     const requests = await prisma.bookingRequest.findMany({
-        where: { listing: manageableListingWhere({ id: hostId, isAdmin }) },
+        where: { AND: [{ listing: manageableListingWhere(manager) }, where] },
         include: {
             listing: { select: { id: true, title: true, imageSrc: true, guestInfo: { select: { checkInTime: true } } } },
         },
@@ -22,11 +25,10 @@ export default async function getBookingRequests({ hostId, isAdmin }: IParams) {
 
     const now = new Date();
 
-    // Without a code of its own, a booking uses the last one before it at that home
     const firstCode = new Map<string, Date>();
-    for (const { listingId, status, doorCodeEncrypted, startDate } of requests) {
+    for (const { listingId, doorCodeEncrypted, startDate } of accepted) {
         const first = firstCode.get(listingId);
-        if (status === 'ACCEPTED' && doorCodeEncrypted && (!first || startDate < first)) firstCode.set(listingId, startDate);
+        if (doorCodeEncrypted && (!first || startDate < first)) firstCode.set(listingId, startDate);
     }
     const hasEarlierCode = ({ listingId, startDate }: { listingId: string; startDate: Date }) => {
         const first = firstCode.get(listingId);

@@ -49,6 +49,7 @@ export type SearchQueryParams = {
 export type ReservationQuery = {
     userId?: string;
     listing?: Prisma.ListingWhereInput;
+    endDate?: { gte?: Date; lt?: Date };
 }
 
 export type RangeFilter = {

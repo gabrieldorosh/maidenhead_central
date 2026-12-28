@@ -1,5 +1,4 @@
 import EmptyState from '../components/EmptyState';
-import ClientOnly from '../components/ClientOnly';
 
 import getCurrentUser from '../actions/getCurrentUser';
 import prisma from '../libs/prismadb';
@@ -7,6 +6,8 @@ import { getYearEarnings, readYearAndHome, YearHomeParams } from '../libs/earnin
 import { getListingViews } from '../libs/listingViews';
 import { computeRequestStats } from '../libs/requestStats';
 import InsightsClient from './InsightsClient';
+import PageLoader from '@/app/components/PageLoader';
+import quickPage from '@/app/components/quickPage';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,9 +20,7 @@ const InsightsPage = async ({ searchParams }: Props) => {
     const currentUser = await getCurrentUser();
     if (!currentUser?.isAdmin) {
         return (
-            <ClientOnly>
-                <EmptyState title="You don't have access to this page" subtitle="Only admins can see analytics." />
-            </ClientOnly>
+            <EmptyState title="You don't have access to this page" subtitle="Only admins can see analytics." />
         );
     }
 
@@ -38,17 +37,15 @@ const InsightsPage = async ({ searchParams }: Props) => {
     ]);
 
     return (
-        <ClientOnly>
-            <InsightsClient
-                current={{ earnings, requests: computeRequestStats(year, listingIds, requests) }}
-                previous={{ earnings: earningsBefore, requests: computeRequestStats(year - 1, listingIds, requests) }}
-                views={views}
-                homes={homes}
-                selectedHome={selectedHome}
-                thisYear={thisYear}
-            />
-        </ClientOnly>
+        <InsightsClient
+            current={{ earnings, requests: computeRequestStats(year, listingIds, requests) }}
+            previous={{ earnings: earningsBefore, requests: computeRequestStats(year - 1, listingIds, requests) }}
+            views={views}
+            homes={homes}
+            selectedHome={selectedHome}
+            thisYear={thisYear}
+        />
     );
 };
 
-export default InsightsPage;
+export default quickPage(InsightsPage, <PageLoader />);

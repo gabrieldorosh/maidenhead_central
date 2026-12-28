@@ -18,6 +18,20 @@ export function ukToday(now = new Date()): string {
     return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(now);
 }
 
+// The earliest stored check-out that stayDayKey() counts as `today` or later
+export function firstCheckOut(today: string): Date {
+    return new Date(Date.parse(today) - DAY_MS / 2);
+}
+
+// How many stays groupHostBookings() would put under past
+export function countPastStays(
+    accepted: { reservationId: string | null }[],
+    reservations: (Parameters<typeof reservationKind>[0] & { id: string })[],
+): number {
+    const linked = new Set(accepted.map((r) => r.reservationId).filter(Boolean));
+    return accepted.length + reservations.filter((r) => reservationKind(r) !== 'blocked' && !linked.has(r.id)).length;
+}
+
 type RequestLike = {
     id: string;
     status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED';

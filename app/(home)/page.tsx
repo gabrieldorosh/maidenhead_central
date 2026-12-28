@@ -13,6 +13,8 @@ import JsonLd from "@/app/components/JsonLd";
 import { businessData } from "@/app/libs/structuredData";
 import { siteUrl } from "@/app/libs/siteUrl";
 import { cardPrice, guestsParam } from "@/app/libs/pricing";
+import { HomeSkeleton } from "@/app/components/Skeletons";
+import quickPage from "@/app/components/quickPage";
 
 // Searches (/?startDate=...) are the same page to a search engine
 export const metadata: Metadata = { alternates: { canonical: "/" } };
@@ -100,4 +102,4 @@ const Home = async ({ searchParams: searchParamsPromise }: HomeProps) => {
   )
 }
 
-export default Home;
+export default quickPage(Home, <HomeSkeleton />);

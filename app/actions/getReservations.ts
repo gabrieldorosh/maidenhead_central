@@ -7,13 +7,15 @@ interface IParams {
     authorId?: string;
     // With authorId: admins see reservations for every listing, not just their own
     isAdmin?: boolean;
+    // Only stays with these check-out dates
+    endDate?: { gte?: Date; lt?: Date };
 }
 
 export default async function getReservations(
     params: IParams
 ) {
     try {
-        const { userId, authorId, isAdmin } = params;
+        const { userId, authorId, isAdmin, endDate } = params;
 
         const query: ReservationQuery = {};
 
@@ -26,6 +28,8 @@ export default async function getReservations(
         if (authorId) {
             query.listing = manageableListingWhere({ id: authorId, isAdmin });
         }
+
+        if (endDate) query.endDate = endDate;
 
         const reservations = await prisma.reservation.findMany({
             where: query,

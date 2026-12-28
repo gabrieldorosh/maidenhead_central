@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bookingTodo, groupHostBookings, stayDayKey } from './hostBookings';
+import { bookingTodo, groupHostBookings, stayDayKey, countPastStays, firstCheckOut } from './hostBookings';
 
 const req = (id: string, status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED', start: string, end: string, extra = {}) => ({
     id, status, startDate: `${start}T00:00:00.000Z`, endDate: `${end}T00:00:00.000Z`,
@@ -67,5 +67,23 @@ describe('bookingTodo', () => {
         expect(bookingTodo({ status: 'ACCEPTED', paymentStatus: 'PAID', hasDoorCode: false })).toBe('door-code');
         expect(bookingTodo({ status: 'ACCEPTED', paymentStatus: 'PAID', hasDoorCode: true })).toBeNull();
         expect(bookingTodo({ status: 'PENDING' })).toBeNull();
+    });
+});
+
+describe('past stays, loaded after the page', () => {
+    it('splits stays on the same day the page does, also for old local-midnight dates', () => {
+        const since = firstCheckOut('2026-07-10').getTime();
+        for (let time = Date.UTC(2026, 6, 8); time < Date.UTC(2026, 6, 12); time += 15 * 60 * 1000) {
+            expect(time >= since).toBe(stayDayKey(new Date(time)) >= '2026-07-10');
+        }
+    });
+
+    it('counts each stay once and leaves blocked dates out', () => {
+        expect(countPastStays([{ reservationId: 'a' }, { reservationId: null }], [
+            { id: 'a', source: 'website', totalPrice: 100 },
+            { id: 'b', source: 'ical', totalPrice: 0 },
+            { id: 'c', source: 'blocked', totalPrice: 0 },
+            { id: 'd', source: 'ical', totalPrice: 0, isBlock: true },
+        ])).toBe(3);
     });
 });

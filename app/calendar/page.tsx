@@ -1,5 +1,4 @@
 import EmptyState from '../components/EmptyState';
-import ClientOnly from '../components/ClientOnly';
 import Container from '../components/Container';
 import PageHeader from '../components/account/PageHeader';
 import HostCalendar from '../components/account/HostCalendar';
@@ -7,6 +6,8 @@ import HostCalendar from '../components/account/HostCalendar';
 import getCurrentUser from '../actions/getCurrentUser';
 import getReservations from '../actions/getReservations';
 import getListings from '../actions/getListings';
+import PageLoader from '@/app/components/PageLoader';
+import quickPage from '@/app/components/quickPage';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,14 +19,12 @@ const CalendarPage = async () => {
 
     if (!currentUser?.isAdmin) {
         return (
-            <ClientOnly>
-                <EmptyState
-                    title={currentUser ? 'Only hosts can see the calendar' : 'Log in to see this page'}
-                    subtitle="This page is part of the hosting area."
-                    showLogin={!currentUser}
-                    compact={!!currentUser}
-                />
-            </ClientOnly>
+            <EmptyState
+                title={currentUser ? 'Only hosts can see the calendar' : 'Log in to see this page'}
+                subtitle="This page is part of the hosting area."
+                showLogin={!currentUser}
+                compact={!!currentUser}
+            />
         );
     }
 
@@ -45,16 +44,14 @@ const CalendarPage = async () => {
     });
 
     return (
-        <ClientOnly>
-            <Container>
-                <PageHeader
-                    title="Calendar"
-                    subtitle="Every home, month by month. Block dates or add a booking taken by phone from the home's page."
-                />
-                <HostCalendar listings={[...rows.values()]} reservations={reservations} />
-            </Container>
-        </ClientOnly>
+        <Container>
+            <PageHeader
+                title="Calendar"
+                subtitle="Every home, month by month. Block dates or add a booking taken by phone from the home's page."
+            />
+            <HostCalendar listings={[...rows.values()]} reservations={reservations} />
+        </Container>
     );
 };
 
-export default CalendarPage;
+export default quickPage(CalendarPage, <PageLoader />);

@@ -1,10 +1,11 @@
 import EmptyState from '../components/EmptyState';
-import ClientOnly from '../components/ClientOnly';
 
 import getCurrentUser from '../actions/getCurrentUser';
 import prisma from '../libs/prismadb';
 import { getCleaners, getTurnovers, withAssignments } from '../libs/cleaningSchedule.server';
 import CleaningClient from './CleaningClient';
+import PageLoader from '@/app/components/PageLoader';
+import quickPage from '@/app/components/quickPage';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,9 +16,7 @@ const CleaningPage = async () => {
 
     if (!currentUser || (!currentUser.isAdmin && !currentUser.isCleaner)) {
         return (
-            <ClientOnly>
-                <EmptyState title="You don't have access to this page" subtitle="Only cleaners and admins can see the cleaning schedule." />
-            </ClientOnly>
+            <EmptyState title="You don't have access to this page" subtitle="Only cleaners and admins can see the cleaning schedule." />
         );
     }
 
@@ -34,9 +33,7 @@ const CleaningPage = async () => {
 
     if (!currentUser.isAdmin && listings.length === 0) {
         return (
-            <ClientOnly>
-                <EmptyState title="No properties yet" subtitle="An admin needs to assign you to a property before your schedule appears here." compact />
-            </ClientOnly>
+            <EmptyState title="No properties yet" subtitle="An admin needs to assign you to a property before your schedule appears here." compact />
         );
     }
 
@@ -46,17 +43,15 @@ const CleaningPage = async () => {
         : turnovers.filter((t) => t.cleanerId === currentUser.id || t.cleanerId === null);
 
     return (
-        <ClientOnly>
-            <CleaningClient
-                turnovers={visible}
-                listingTitles={Object.fromEntries(listings.map((l) => [l.id, l.title]))}
-                cleaners={cleaners.map((c) => ({ id: c.id, name: c.name || c.email || 'Cleaner' }))}
-                isAdmin={currentUser.isAdmin}
-                currentUserId={currentUser.id}
-                daysAhead={DAYS_AHEAD}
-            />
-        </ClientOnly>
+        <CleaningClient
+            turnovers={visible}
+            listingTitles={Object.fromEntries(listings.map((l) => [l.id, l.title]))}
+            cleaners={cleaners.map((c) => ({ id: c.id, name: c.name || c.email || 'Cleaner' }))}
+            isAdmin={currentUser.isAdmin}
+            currentUserId={currentUser.id}
+            daysAhead={DAYS_AHEAD}
+        />
     );
 };
 
-export default CleaningPage;
+export default quickPage(CleaningPage, <PageLoader />);
