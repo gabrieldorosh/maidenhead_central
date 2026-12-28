@@ -53,7 +53,9 @@ describe('booking emails escape guest input', () => {
         });
 
         expect(html).not.toContain(xss);
-        expect(html).toContain('£450');
+        expect(html).toContain('&lt;img');
+        // Only an accepted booking has something to pay
+        expect(html.includes('£450')).toBe(status === 'ACCEPTED');
     });
 
     it('decision email leaves out the host message block when there is none', () => {
@@ -68,6 +70,6 @@ describe('booking emails escape guest input', () => {
             status: 'ACCEPTED',
             hostMessage: null,
         });
-        expect(html).not.toContain('Message from the host');
+        expect(html).not.toContain('background: #f3f7fd');
     });
 });

@@ -27,7 +27,7 @@ describe('acceptance email payment block', () => {
 
     it('asks the guest to wait for details when bank details are not configured', () => {
         const html = createBookingDecisionEmail({ ...decision, payment: { reference: 'MC-7K3P9Q', bank: null } });
-        expect(html).toContain('The host will send you bank details shortly');
+        expect(html).toContain("We'll send you our bank details shortly");
         expect(html).toContain('MC-7K3P9Q');
         expect(html).not.toContain('Sort code');
     });
@@ -50,7 +50,7 @@ describe('check-in email', () => {
 
     it('includes the code and all details', () => {
         const html = createCheckInEmail({ ...decision, doorCode: '4827', reference: 'MC-7K3P9Q', info });
-        for (const text of ['4827', '1 Example Road<br>Maidenhead', 'from 15:00', 'by 10:00', 'HouseWiFi', 'hunter2', 'Lockbox is by the back door', 'MC-7K3P9Q', 'House rules', 'Quiet hours 23:00 to 07:00']) {
+        for (const text of ['4827', '1 Example Road<br>Maidenhead', 'from\u00a015:00', 'by\u00a010:00', 'HouseWiFi', 'hunter2', 'Lockbox is by the back door', 'MC-7K3P9Q', 'House rules', 'Quiet hours 23:00 to 07:00']) {
             expect(html).toContain(text);
         }
     });
@@ -96,21 +96,13 @@ describe('payment deadline in the acceptance email', () => {
             ...decision,
             payment: { reference: 'MC-7K3P9Q', bank: null, dueBy: 'Thursday 4 March 2027' },
         });
-        expect(html).toContain('Please pay by Thursday 4 March 2027');
+        expect(html).toContain('please pay by Thursday 4 March 2027');
         expect(html).toContain('we may cancel');
     });
 
     it('says nothing about cancelling without a deadline', () => {
         const html = createBookingDecisionEmail({ ...decision, payment: { reference: 'MC-7K3P9Q', bank: null } });
-        expect(html).not.toContain('will be cancelled');
-    });
-});
-
-describe('guest email price breakdown', () => {
-    it('lists the cleaning fee and extras, escaped', () => {
-        const html = createBookingDecisionEmail({ ...decision, cleaningFee: 160, extras: [{ name: 'Cot', amount: 15 }, { name: xss, amount: 1 }] });
-        for (const text of ['Cleaning fee', '£160', 'Cot', '£15']) expect(html).toContain(text);
-        expect(html).not.toContain(xss);
+        expect(html).not.toContain('we may cancel');
     });
 });
 
@@ -135,8 +127,8 @@ describe('paying by card in the acceptance email', () => {
         expect(html).not.toMatch(/bank/i);
     });
 
-    it('stays as it was when card payments are off', () => {
-        expect(email({ payUrl: null })).toContain('Please pay by bank transfer and use the reference below so we can match your payment. Your booking is confirmed once payment arrives.');
+    it('gives the bank details when card payments are off', () => {
+        expect(email({ payUrl: null })).toContain('Pay by bank transfer and use the reference, so we can match your payment.');
         expect(email({ payUrl: null })).not.toMatch(/card/i);
     });
 

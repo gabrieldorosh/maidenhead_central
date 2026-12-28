@@ -46,7 +46,7 @@ describe('sendPaymentReceipt', () => {
         expect(email.html).toContain('£450');
         // The address and times go with the receipt; the door code doesn't
         expect(email.html).toContain('1 Test Road<br>Maidenhead SL6 1AA');
-        expect(email.html).toContain('from 16:00');
+        expect(email.html).toContain('from\u00a016:00');
         expect(email.html).toContain('No parties');
         expect(email.html).not.toMatch(/lockbox code/i);
     });

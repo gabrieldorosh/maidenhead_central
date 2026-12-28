@@ -15,13 +15,13 @@ const stay = {
 describe('payment receipt email (#60)', () => {
     it('shows the amount, date, reference and stay', () => {
         const html = createPaymentReceiptEmail({ ...stay, amount: 450, reference: 'MC-7K3P9Q', paidOn: 'Monday 5 July 2027' });
-        for (const text of ['Payment received', '£450', 'Monday 5 July 2027', 'MC-7K3P9Q', 'Stonefield Park', 'Tuesday 20 July 2027', 'Friday 23 July 2027', 'door code']) {
+        for (const text of ['received your payment', '£450', 'Monday 5 July 2027', 'MC-7K3P9Q', 'Stonefield Park', 'Tuesday 20 July 2027', 'Friday 23 July 2027', 'door code']) {
             expect(html).toContain(text);
         }
     });
 
     it('leaves out the reference row when there is none', () => {
-        expect(createPaymentReceiptEmail({ ...stay, amount: 450, paidOn: 'x' })).not.toContain('Booking reference');
+        expect(createPaymentReceiptEmail({ ...stay, amount: 450, paidOn: 'x' })).not.toContain('Reference');
     });
 
     it('escapes guest-supplied text', () => {

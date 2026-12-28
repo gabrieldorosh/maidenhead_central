@@ -3,6 +3,99 @@ import { formatPounds } from './money';
 import { CANCELLATION_POLICY_SHORT } from './cancellation';
 import { escapeHtml } from './bookingRules';
 
+// ---- The shared look: small and plain, so the main thing fits on one phone screen ----
+
+// `intro` and `body` are HTML, so escape anything typed by a person
+function emailPage(title: string, intro: string, body: string): string {
+  return `
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>${escapeHtml(title)}</title>
+    </head>
+    <body style="margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; font-size: 15px; line-height: 1.5; color: #0d1b3a;">
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 480px; margin: 0 auto;">
+            <tr>
+                <td style="padding: 28px 24px 36px;">
+                    <img src="${emailLogoUrl()}" alt="Maidenhead Central" width="120" style="display: block; border: 0; height: auto;">
+                    <h1 style="margin: 24px 0 4px 0; font-size: 20px; font-weight: 800; line-height: 1.3; color: #0d1b3a;">${escapeHtml(title)}</h1>
+                    <p style="margin: 0; color: #43506b;">${intro}</p>
+                    ${body}
+                </td>
+            </tr>
+        </table>
+    </body>
+    </html>
+  `;
+}
+
+const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+type Row = [label: string, value: string | null | undefined];
+
+// Label on the left, value on the right; rows with no value are left out
+const rowsHtml = (rows: Row[]) => rows.filter(([, value]) => value).map(([label, value]) => `
+                        <tr>
+                            <td style="padding: 4px 12px 4px 0; color: #5b6475; vertical-align: top; white-space: nowrap;">${label}</td>
+                            <td style="padding: 4px 0; text-align: right; color: #0d1b3a;">${escapeHtml(value!).replace(/\n/g, '<br>')}</td>
+                        </tr>`).join('');
+
+const totalHtml = (label: string, amount: number) => `
+                        <tr>
+                            <td style="padding: 8px 0 0; font-size: 16px; font-weight: 700;">${label}</td>
+                            <td style="padding: 8px 0 0; font-size: 20px; font-weight: 800; text-align: right;">${formatPounds(amount)}</td>
+                        </tr>`;
+
+const detailsTable = (rows: string) => `
+                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin: 18px 0 10px; padding-top: 10px; border-top: 1px solid #e3e8f1; font-size: 14px;">${rows}
+                    </table>`;
+
+const button = (href: string, content: string, style = 'background: #0047ab; border: 1px solid #0047ab; color: #ffffff;') =>
+  `<a href="${escapeHtml(href)}" style="display: block; margin-top: 12px; padding: 13px 16px; border-radius: 12px; text-align: center; text-decoration: none; font-size: 15px; line-height: 24px; font-weight: 700; ${style}">${content}</a>`;
+
+const smallPrint = (html: string) => `<p style="margin: 18px 0 0 0; font-size: 13px; color: #5b6475;">${html}</p>`;
+
+// Longer text the host wrote, such as directions, after the main details
+const textSection = (title: string, text: string | null | undefined) => (text ? `
+                    <h2 style="margin: 22px 0 4px 0; font-size: 15px; font-weight: 700; color: #0d1b3a;">${title}</h2>
+                    <div style="font-size: 14px; color: #2b3550; white-space: pre-line;">${escapeHtml(text)}</div>` : '');
+
+const inBox = (html: string) =>
+  `<div style="margin-top: 16px; padding: 14px 16px; background: #f3f7fd; border-radius: 12px; color: #2b3550; white-space: pre-line;">${html}</div>`;
+
+// The word and time stay together (\u00a0) if the line is too long
+const at = (date: string, word: 'from' | 'by', time?: string | null) => `${date}${time ? ` ${word}\u00a0${time}` : ''}`;
+
+// Email photos: the site's own files need the full address, and Cloudinary
+// originals can be several megabytes, so ask for one the right size.
+export function emailPhotoUrl(imageSrc: string): string {
+  if (imageSrc.startsWith('/')) return `${siteUrl()}${imageSrc}`;
+  return imageSrc.replace(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)/, '$1c_fill,w_240,h_192,q_auto,f_jpg/');
+}
+
+interface HomeProps {
+  listingTitle: string;
+  imageSrc?: string | null; // the home's cover photo
+  nights: number;
+  guestCount: number;
+}
+
+// The home's photo and name, and how long for
+const homeHtml = ({ listingTitle, imageSrc, nights, guestCount }: HomeProps) => `
+                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin-top: 22px;">
+                        <tr>
+                            ${imageSrc ? `<td width="96" style="vertical-align: middle;"><img src="${escapeHtml(emailPhotoUrl(imageSrc))}" alt="" width="80" height="64" style="display: block; border: 0; width: 80px; height: 64px; object-fit: cover; border-radius: 12px;"></td>` : ''}
+                            <td style="vertical-align: middle; font-size: 14px; color: #5b6475;">
+                                <div style="font-size: 16px; font-weight: 700; color: #0d1b3a;">${escapeHtml(listingTitle)}</div>
+                                <div>${count(nights, 'night')}, ${count(guestCount, 'guest')}</div>
+                            </td>
+                        </tr>
+                    </table>`;
+
+// ---- Booking requests ----
+
 interface BookingRequestEmailProps {
   listing: { title: string };
   guest: {
@@ -23,73 +116,51 @@ interface BookingRequestEmailProps {
 
 // To the hosts when a guest asks to book: who, when and how much, with a
 // button to the page where they answer. Replying goes to the guest.
-export function createBookingRequestEmail({
-  listing,
-  guest,
-  booking,
-  message
-}: BookingRequestEmailProps): string {
-  const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-  const row = (label: string, value: string) => `
+export function createBookingRequestEmail({ listing, guest, booking, message }: BookingRequestEmailProps): string {
+  const linkRow = (label: string, href: string, text: string) => `
                         <tr>
                             <td style="padding: 4px 12px 4px 0; color: #5b6475; vertical-align: top;">${label}</td>
-                            <td style="padding: 4px 0; text-align: right; color: #0d1b3a;">${value}</td>
+                            <td style="padding: 4px 0; text-align: right;"><a href="${escapeHtml(href)}" style="color: #0047ab;">${escapeHtml(text)}</a></td>
                         </tr>`;
-  const link = (href: string, text: string) => `<a href="${escapeHtml(href)}" style="color: #0047ab;">${escapeHtml(text)}</a>`;
-  const extras = (booking.extras ?? []).map((extra) => escapeHtml(extra.name)).join(', ');
-
-  return `
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>New booking request</title>
-    </head>
-    <body style="margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; font-size: 15px; line-height: 1.5; color: #0d1b3a;">
-        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 480px; margin: 0 auto;">
-            <tr>
-                <td style="padding: 28px 24px 36px;">
-                    <img src="${emailLogoUrl()}" alt="Maidenhead Central" width="120" style="display: block; border: 0; height: auto;">
-                    <h1 style="margin: 24px 0 4px 0; font-size: 20px; font-weight: 800; line-height: 1.3; color: #0d1b3a;">${escapeHtml(guest.name)} would like to stay</h1>
-                    <p style="margin: 0; color: #43506b;">${escapeHtml(listing.title)}, ${count(booking.nights, 'night')}, ${count(booking.guestCount, 'guest')}</p>
-                    ${message ? `<p style="margin: 16px 0 0 0; padding: 14px 16px; background: #f3f7fd; border-radius: 12px; color: #2b3550; white-space: pre-line;">${escapeHtml(message)}</p>` : ''}
-                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin: 18px 0 10px; padding-top: 10px; border-top: 1px solid #e3e8f1; font-size: 14px;">
-                        ${row('Check-in', escapeHtml(booking.checkInDate))}
-                        ${row('Check-out', escapeHtml(booking.checkOutDate))}
-                        ${extras ? row('Extras', extras) : ''}
-                        ${row('Phone', link(`tel:${guest.phone.replace(/[^+\d]/g, '')}`, guest.phone))}
-                        ${row('Email', link(`mailto:${guest.email}`, guest.email))}
-                        <tr>
-                            <td style="padding: 8px 0 0; font-size: 16px; font-weight: 700;">Guest pays</td>
-                            <td style="padding: 8px 0 0; font-size: 20px; font-weight: 800; text-align: right;">${formatPounds(booking.totalPrice)}</td>
-                        </tr>
-                    </table>
-                    <a href="${siteUrl()}/bookings" style="display: block; margin-top: 16px; padding: 13px 16px; border: 1px solid #0047ab; border-radius: 12px; background: #0047ab; color: #ffffff; text-align: center; text-decoration: none; line-height: 24px; font-weight: 700;">Accept or decline</a>
-                    <p style="margin: 18px 0 0 0; font-size: 13px; color: #5b6475;">Accepting closes the dates and emails the guest how to pay. To ask them something first, reply to this email.</p>
-                </td>
-            </tr>
-        </table>
-    </body>
-    </html>
-  `;
+  return emailPage(
+    `${guest.name} would like to stay`,
+    `${escapeHtml(listing.title)}, ${count(booking.nights, 'night')}, ${count(booking.guestCount, 'guest')}`,
+    `${message ? inBox(escapeHtml(message)) : ''}${detailsTable(`${rowsHtml([
+      ['Check-in', booking.checkInDate],
+      ['Check-out', booking.checkOutDate],
+      ['Extras', (booking.extras ?? []).map((extra) => extra.name).join(', ')],
+    ])}${linkRow('Phone', `tel:${guest.phone.replace(/[^+\d]/g, '')}`, guest.phone)}${linkRow('Email', `mailto:${guest.email}`, guest.email)}${totalHtml('Guest pays', booking.totalPrice)}`)}
+                    ${button(`${siteUrl()}/bookings`, 'Accept or decline')}
+                    ${smallPrint('Accepting closes the dates and emails the guest how to pay. To ask them something first, reply to this email.')}`
+  );
 }
 
-interface BookingDecisionEmailProps {
-  imageSrc?: string | null; // the home's cover photo
+interface GuestBooking extends HomeProps {
   guestName: string;
-  listingTitle: string;
   checkInDate: string;
   checkOutDate: string;
-  nights: number;
-  guestCount: number;
   totalPrice: number;
-  // Direct booking discount already taken off totalPrice (older requests have none)
-  discountAmount?: number | null;
-  offersAmount?: number | null; // host offers included in totalPrice
-  offerSummary?: string | null;
-  cleaningFee?: number | null; // included in totalPrice
-  extras?: { name: string; amount: number }[] | null; // included in totalPrice
+}
+
+const cancellationPolicy = `${CANCELLATION_POLICY_SHORT} No refund after that.`;
+
+// To the guest straight after they ask to book. They saw the full price
+// breakdown when they sent it, so this only has the total.
+export function createRequestReceivedEmail(booking: GuestBooking & { extras?: { name: string; amount: number }[] | null }): string {
+  return emailPage(
+    "We've got your request",
+    `Hi ${escapeHtml(booking.guestName)}, we'll email you soon to say if we can accept it. Your stay isn't booked until then, and there's nothing to pay yet.`,
+    `${homeHtml(booking)}${detailsTable(`${rowsHtml([
+      ['Check-in', booking.checkInDate],
+      ['Check-out', booking.checkOutDate],
+      ['Extras', (booking.extras ?? []).map((extra) => extra.name).join(', ')],
+    ])}${totalHtml('Total', booking.totalPrice)}`)}
+                    ${smallPrint(cancellationPolicy)}
+                    ${smallPrint('Need to change something? Reply to this email.')}`
+  );
+}
+
+interface BookingDecisionEmailProps extends GuestBooking {
   status: 'ACCEPTED' | 'DECLINED' | 'CANCELLED';
   hostMessage?: string | null;
   // On a cancellation: who asked for it, and what the guest paid and gets back (#57, #60)
@@ -105,122 +176,25 @@ interface BookingDecisionEmailProps {
   } | null;
 }
 
-const decisionCopy = {
-  ACCEPTED: {
-    title: 'Your booking request has been accepted',
-    body: 'Good news: the host has accepted your request. Your booking is confirmed once payment arrives. We will email your door code and arrival details 30 minutes before check-in.',
-  },
-  DECLINED: {
-    title: 'Your booking request was declined',
-    body: 'Unfortunately the host is unable to accept your request for these dates.',
-  },
-  CANCELLED: {
-    title: 'Your booking has been cancelled',
-    body: 'The host has cancelled this booking. Reply to this email if you have any questions.',
-  },
-};
-
 // Email to the guest when the host accepts, declines or cancels their request.
-export function createBookingDecisionEmail({
-  guestName,
-  listingTitle,
-  checkInDate,
-  checkOutDate,
-  nights,
-  guestCount,
-  totalPrice,
-  discountAmount,
-  offersAmount,
-  offerSummary,
-  cleaningFee,
-  extras,
-  status,
-  hostMessage,
-  payment,
-  paidAmount,
-  refundAmount,
-  cancelledBy,
-  imageSrc,
-}: BookingDecisionEmailProps): string {
-  if (status === 'ACCEPTED' && payment?.payUrl) {
-    return createAcceptedPayEmail({
-      guestName, listingTitle, imageSrc, checkInDate, checkOutDate, nights, guestCount, totalPrice, hostMessage,
-      payment: { ...payment, payUrl: payment.payUrl },
-    });
-  }
-  const copy = status === 'CANCELLED' && cancelledBy === 'guest'
-    ? { title: decisionCopy.CANCELLED.title, body: 'We have cancelled your booking, as you asked. Reply to this email if you have any questions.' }
-    : decisionCopy[status];
-  const row = (label: string, value: string) => `
-    <tr>
-      <td style="padding: 8px 0; font-size: 15px; color: #5b6475;">${label}</td>
-      <td style="padding: 8px 0; font-size: 15px; font-weight: 600; color: #0d1b3a; text-align: right;">${value}</td>
-    </tr>`;
+export function createBookingDecisionEmail(booking: BookingDecisionEmailProps): string {
+  const { status, hostMessage, cancelledBy, paidAmount, refundAmount } = booking;
+  if (status === 'ACCEPTED') return createAcceptedEmail(booking);
 
-  return `
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>${copy.title}</title>
-    </head>
-    <body style="margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #0d1b3a;">
-        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 600px; margin: 0 auto;">
-            <tr>
-                <td style="padding: 40px 40px 24px; text-align: center;">
-                    <img src="${emailLogoUrl()}" alt="Maidenhead Central" width="150" style="display: block; border: 0; margin: 0 auto; max-width: 100%; height: auto;">
-                </td>
-            </tr>
-            <tr>
-                <td style="padding: 0 40px 24px;">
-                    <h1 style="margin: 0 0 12px 0; font-size: 26px; font-weight: 800; line-height: 1.25; color: #0d1b3a;">${copy.title}</h1>
-                    <p style="margin: 0 0 8px 0; font-size: 16px;">Hi ${escapeHtml(guestName)},</p>
-                    <p style="margin: 0; font-size: 16px; color: #2b3550;">${copy.body}</p>
-                </td>
-            </tr>
-            ${hostMessage ? `
-            <tr>
-                <td style="padding: 0 40px 24px;">
-                    <div style="padding: 16px 20px; background: #f3f7fd; border-radius: 12px; font-size: 15px; color: #2b3550; white-space: pre-line;"><strong>Message from the host:</strong><br>${escapeHtml(hostMessage)}</div>
-                </td>
-            </tr>` : ''}
-            ${payment ? paymentBlock(payment, totalPrice) : ''}
-            ${status === 'ACCEPTED' ? `
-            <tr>
-                <td style="padding: 0 40px 24px; font-size: 14px; color: #5b6475;">
-                    <strong>Cancellation policy:</strong> ${CANCELLATION_POLICY_SHORT} No refund after that.
-                </td>
-            </tr>` : ''}
-            ${status === 'CANCELLED' && paidAmount ? `
-            <tr>
-                <td style="padding: 0 40px 24px;">
-                    <div style="padding: 16px 20px; border: 1px solid #e3e8f1; border-radius: 12px; font-size: 15px; color: #2b3550;"><strong>About your payment:</strong> ${refundText(paidAmount, refundAmount, cancelledBy)}</div>
-                </td>
-            </tr>` : ''}
-            <tr>
-                <td style="padding: 0 40px 40px;">
-                    <div style="padding: 20px 24px; background: #f3f7fd; border: 1px solid #e3e8f1; border-radius: 14px;">
-                    <div style="font-size: 18px; font-weight: 800; color: #0d1b3a; margin-bottom: 4px;">Your stay</div>
-                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                        ${row('Property', escapeHtml(listingTitle))}
-                        ${row('Check-in', escapeHtml(checkInDate))}
-                        ${row('Check-out', escapeHtml(checkOutDate))}
-                        ${row('Nights', String(nights))}
-                        ${row('Guests', String(guestCount))}
-                        ${offersAmount && offersAmount > 0 ? row(offerSummary ? escapeHtml(offerSummary) : 'Offers', `−${formatPounds(offersAmount)}`) : ''}
-                        ${discountAmount && discountAmount > 0 ? row('Direct booking discount', `−${formatPounds(discountAmount)}`) : ''}
-                        ${cleaningFee && cleaningFee > 0 ? row('Cleaning fee', formatPounds(cleaningFee)) : ''}
-                        ${(extras ?? []).map((extra) => row(escapeHtml(extra.name), formatPounds(extra.amount))).join('')}
-                        ${row('Total', `${formatPounds(totalPrice)}`)}
-                    </table>
-                    </div>
-                </td>
-            </tr>
-        </table>
-    </body>
-    </html>
-  `;
+  const [title, intro] = status === 'DECLINED'
+    ? ["We can't accept your request", "sorry, we can't host you on these dates. There's nothing to pay."]
+    : ['Your booking is cancelled', cancelledBy === 'guest' ? 'we have cancelled your booking, as you asked.' : 'we have had to cancel this booking.'];
+  return emailPage(
+    title,
+    `Hi ${escapeHtml(booking.guestName)}, ${intro}`,
+    `${hostMessage ? inBox(escapeHtml(hostMessage)) : ''}${homeHtml(booking)}${detailsTable(rowsHtml([
+      ['Check-in', booking.checkInDate],
+      ['Check-out', booking.checkOutDate],
+    ]))}
+                    ${status === 'CANCELLED' && paidAmount ? `<p style="margin: 14px 0 0 0; color: #2b3550;"><strong>About your payment:</strong> ${refundText(paidAmount, refundAmount, cancelledBy)}</p>` : ''}
+                    ${status === 'DECLINED' ? button(siteUrl(), 'Try other dates or homes') : ''}
+                    ${smallPrint('Any questions? Reply to this email.')}`
+  );
 }
 
 function refundText(paid: number, refund: number | null | undefined, cancelledBy: 'guest' | 'host' | null | undefined): string {
@@ -232,253 +206,82 @@ function refundText(paid: number, refund: number | null | undefined, cancelledBy
   return `${youPaid} Under our cancellation policy your refund is ${formatPounds(refund)}. ${how}`;
 }
 
-function detailRow(label: string, value: string): string {
-  return `
-    <tr>
-      <td style="padding: 8px 0; font-size: 15px; color: #5b6475; vertical-align: top;">${label}</td>
-      <td style="padding: 8px 0; font-size: 15px; font-weight: 600; color: #0d1b3a; text-align: right;">${value}</td>
-    </tr>`;
-}
-
-function paymentBlock(
-  payment: NonNullable<BookingDecisionEmailProps['payment']>,
-  totalPrice: number
-): string {
-  const bank = payment.bank;
-  return `
-            <tr>
-                <td style="padding: 0 40px 24px;">
-                    <div style="padding: 20px; border: 1px solid #e3e8f1; border-radius: 12px;">
-                        <h2 style="margin: 0 0 8px 0; font-size: 18px;">How to pay</h2>
-                        ${bank ? `
-                        <p style="margin: 0 0 12px 0; font-size: 15px; color: #2b3550;">Please pay by bank transfer and use the reference below so we can match your payment. Your booking is confirmed once payment arrives.</p>
-                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                            ${detailRow('Amount', `${formatPounds(totalPrice)}`)}
-                            ${detailRow('Reference', escapeHtml(payment.reference))}
-                            ${detailRow('Account name', escapeHtml(bank.accountName))}
-                            ${detailRow('Sort code', escapeHtml(bank.sortCode))}
-                            ${detailRow('Account number', escapeHtml(bank.accountNumber))}
-                        </table>` : `
-                        <p style="margin: 0; font-size: 15px; color: #2b3550;">The host will send you bank details shortly. Please use the reference <strong>${escapeHtml(payment.reference)}</strong> when you pay ${formatPounds(totalPrice)}.</p>`}
-                        ${payment.dueBy ? `<p style="margin: 12px 0 0 0; font-size: 15px; color: #b45309;"><strong>Please pay by ${escapeHtml(payment.dueBy)}.</strong> If payment hasn't arrived by then, we may cancel the booking and release the dates.</p>` : ''}
-                    </div>
-                </td>
-            </tr>`;
-}
-
-type AcceptedPayEmailProps = Pick<
-  BookingDecisionEmailProps,
-  'guestName' | 'listingTitle' | 'imageSrc' | 'checkInDate' | 'checkOutDate' | 'nights' | 'guestCount' | 'totalPrice' | 'hostMessage'
-> & { payment: NonNullable<BookingDecisionEmailProps['payment']> & { payUrl: string } };
-
-// Email photos: the site's own files need the full address, and Cloudinary
-// originals can be several megabytes, so ask for one the right size.
-export function emailPhotoUrl(imageSrc: string): string {
-  if (imageSrc.startsWith('/')) return `${siteUrl()}${imageSrc}`;
-  return imageSrc.replace(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)/, '$1c_fill,w_240,h_192,q_auto,f_jpg/');
-}
-
-type StaySummaryProps = Pick<BookingDecisionEmailProps, 'listingTitle' | 'imageSrc' | 'nights' | 'guestCount' | 'totalPrice'> & { rows: [string, string][] };
-
-// The home, the dates and the total, in the short emails to guests
-function staySummary({ listingTitle, imageSrc, nights, guestCount, totalPrice, rows }: StaySummaryProps): string {
-  return `<table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin-top: 22px;">
-                        <tr>
-                            ${imageSrc ? `<td width="96" style="vertical-align: middle;"><img src="${escapeHtml(emailPhotoUrl(imageSrc))}" alt="" width="80" height="64" style="display: block; border: 0; width: 80px; height: 64px; object-fit: cover; border-radius: 12px;"></td>` : ''}
-                            <td style="vertical-align: middle; font-size: 14px; color: #5b6475;">
-                                <div style="font-size: 16px; font-weight: 700; color: #0d1b3a;">${escapeHtml(listingTitle)}</div>
-                                <div>${nights} ${nights === 1 ? 'night' : 'nights'}, ${guestCount} ${guestCount === 1 ? 'guest' : 'guests'}</div>
-                            </td>
-                        </tr>
-                    </table>
-                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin: 18px 0 10px; padding-top: 10px; border-top: 1px solid #e3e8f1; font-size: 14px;">
-                        ${rows.map(([label, value]) => `
-                        <tr>
-                            <td style="padding: 4px 12px 4px 0; color: #5b6475; vertical-align: top;">${label}</td>
-                            <td style="padding: 4px 0; text-align: right; color: #0d1b3a;">${escapeHtml(value)}</td>
-                        </tr>`).join('')}
-                        <tr>
-                            <td style="padding: 8px 0 0; font-size: 16px; font-weight: 700;">Total</td>
-                            <td style="padding: 8px 0 0; font-size: 20px; font-weight: 800; text-align: right;">${formatPounds(totalPrice)}</td>
-                        </tr>
-                    </table>`;
-}
-
-type RequestReceivedEmailProps = Pick<
-  BookingDecisionEmailProps,
-  'guestName' | 'listingTitle' | 'imageSrc' | 'checkInDate' | 'checkOutDate' | 'nights' | 'guestCount' | 'totalPrice' | 'extras'
->;
-
-// To the guest straight after they ask to book. They saw the full price
-// breakdown when they sent it, so this only has the total.
-export function createRequestReceivedEmail({
-  guestName, listingTitle, imageSrc, checkInDate, checkOutDate, nights, guestCount, totalPrice, extras,
-}: RequestReceivedEmailProps): string {
-  const rows: [string, string][] = [['Check-in', checkInDate], ['Check-out', checkOutDate]];
-  if (extras?.length) rows.push(['Extras', extras.map((extra) => extra.name).join(', ')]);
-
-  return `
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>We've got your request</title>
-    </head>
-    <body style="margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; font-size: 15px; line-height: 1.5; color: #0d1b3a;">
-        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 480px; margin: 0 auto;">
-            <tr>
-                <td style="padding: 28px 24px 36px;">
-                    <img src="${emailLogoUrl()}" alt="Maidenhead Central" width="120" style="display: block; border: 0; height: auto;">
-                    <h1 style="margin: 24px 0 4px 0; font-size: 20px; font-weight: 800; line-height: 1.3; color: #0d1b3a;">We've got your request</h1>
-                    <p style="margin: 0; color: #43506b;">Hi ${escapeHtml(guestName)}, we'll email you soon to say if we can accept it. Your stay isn't booked until then, and there's nothing to pay yet.</p>
-                    ${staySummary({ listingTitle, imageSrc, nights, guestCount, totalPrice, rows })}
-                    <p style="margin: 18px 0 0 0; font-size: 13px; color: #5b6475;">${CANCELLATION_POLICY_SHORT} No refund after that.</p>
-                    <p style="margin: 8px 0 0 0; font-size: 13px; color: #5b6475;">Need to change something? Reply to this email.</p>
-                </td>
-            </tr>
-        </table>
-    </body>
-    </html>
-  `;
-}
-
-// An accepted request the guest can pay online: the stay, the total and a
-// button for each way to pay. Bank details are on the page the buttons open.
-function createAcceptedPayEmail({
-  guestName, listingTitle, imageSrc, checkInDate, checkOutDate, nights, guestCount, totalPrice, hostMessage, payment,
-}: AcceptedPayEmailProps): string {
-  const { bank, dueBy, payUrl, reference } = payment;
-  const button = (href: string, style: string, content: string) =>
-    `<a href="${escapeHtml(href)}" style="display: block; margin-top: 12px; padding: 13px 16px; border-radius: 12px; text-align: center; text-decoration: none; font-size: 15px; line-height: 24px; font-weight: 700; ${style}">${content}</a>`;
+// An accepted request: the stay, the total and how to pay. With card payments
+// on there's a button for each way, and the bank details are on that page.
+function createAcceptedEmail({ guestName, hostMessage, payment, totalPrice, ...booking }: BookingDecisionEmailProps): string {
+  const { bank, dueBy, payUrl, reference } = payment ?? {};
   // PNG, as many email apps don't show SVG
   const icon = (file: string) =>
     `<img src="${siteUrl()}/images/${file}.png" alt="" width="20" height="20" style="display: inline-block; border: 0; margin-right: 8px; vertical-align: -4px;">`;
 
-  return `
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Your request is accepted</title>
-    </head>
-    <body style="margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; font-size: 15px; line-height: 1.5; color: #0d1b3a;">
-        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 480px; margin: 0 auto;">
-            <tr>
-                <td style="padding: 28px 24px 36px;">
-                    <img src="${emailLogoUrl()}" alt="Maidenhead Central" width="120" style="display: block; border: 0; height: auto;">
-                    <h1 style="margin: 24px 0 4px 0; font-size: 20px; font-weight: 800; line-height: 1.3; color: #0d1b3a;">Your request is accepted</h1>
-                    <p style="margin: 0; color: #43506b;">Hi ${escapeHtml(guestName)}, please pay${dueBy ? ` by ${escapeHtml(dueBy)}` : ''} to confirm your stay.</p>
-                    ${hostMessage ? `<p style="margin: 16px 0 0 0; color: #2b3550; white-space: pre-line;">${escapeHtml(hostMessage)}</p>` : ''}
-                    ${staySummary({ listingTitle, imageSrc, nights, guestCount, totalPrice, rows: [['Check-in', checkInDate], ['Check-out', checkOutDate], ['Reference', reference]] })}
-                    ${button(payUrl, 'background: #0047ab; border: 1px solid #0047ab; color: #ffffff;', `${icon('email-card')}Pay by card`)}
-                    ${bank ? button(`${payUrl}?pay=bank`, 'background: #ffffff; border: 1px solid #d3dbe8; color: #0d1b3a;', `${icon('email-bank')}Pay by bank transfer`) : ''}
-                    <p style="margin: 22px 0 0 0; font-size: 13px; color: #5b6475;">${CANCELLATION_POLICY_SHORT} No refund after that.</p>
-                </td>
-            </tr>
-        </table>
-    </body>
-    </html>
-  `;
+  const byBank = payment && !payUrl ? `
+                    <h2 style="margin: 22px 0 4px 0; font-size: 15px; font-weight: 700;">How to pay</h2>
+                    ${bank ? `<p style="margin: 0; font-size: 14px; color: #2b3550;">Pay by bank transfer and use the reference, so we can match your payment.</p>${detailsTable(rowsHtml([
+                      ['Reference', reference], ['Account name', bank.accountName], ['Sort code', bank.sortCode], ['Account number', bank.accountNumber],
+                    ]))}` : `<p style="margin: 0; font-size: 14px; color: #2b3550;">We'll send you our bank details shortly. Please use the reference <strong>${escapeHtml(payment.reference)}</strong> when you pay.</p>`}` : '';
+
+  return emailPage(
+    'Your request is accepted',
+    `Hi ${escapeHtml(guestName)}, please pay${dueBy ? ` by ${escapeHtml(dueBy)}` : ''} to confirm your stay.`,
+    `${hostMessage ? inBox(escapeHtml(hostMessage)) : ''}${homeHtml(booking)}${detailsTable(`${rowsHtml([
+      ['Check-in', booking.checkInDate],
+      ['Check-out', booking.checkOutDate],
+      ['Reference', payUrl ? reference : null],
+    ])}${totalHtml('Total', totalPrice)}`)}${byBank}
+                    ${payUrl ? button(payUrl, `${icon('email-card')}Pay by card`) : ''}
+                    ${payUrl && bank ? button(`${payUrl}?pay=bank`, `${icon('email-bank')}Pay by bank transfer`, 'background: #ffffff; border: 1px solid #d3dbe8; color: #0d1b3a;') : ''}
+                    ${smallPrint(`${dueBy && !payUrl ? "If payment hasn't arrived by then, we may cancel the booking and release the dates. " : ''}${cancellationPolicy}`)}`
+  );
 }
 
-interface CheckInEmailProps {
+// ---- Around a stay ----
+
+// From the home's check-in details
+interface StayInfo {
+  address?: string | null;
+  checkInTime?: string | null;
+  checkOutTime?: string | null;
+  arrivalInstructions?: string | null;
+  houseRules?: string | null;
+}
+
+interface StayEmailBase {
   guestName: string;
   listingTitle: string;
   checkInDate: string;
   checkOutDate: string;
-  doorCode: string;
   reference?: string | null;
-  info: {
-    address?: string | null;
-    checkInTime?: string | null;
-    checkOutTime?: string | null;
-    arrivalInstructions?: string | null;
-    houseRules?: string | null;
-    wifiName?: string | null;
-    wifiPassword?: string | null;
-  } | null;
 }
 
-// Sent to the guest on check-in day, only once the booking is paid (#59).
-export function createCheckInEmail({
-  guestName,
-  listingTitle,
-  checkInDate,
-  checkOutDate,
-  doorCode,
-  reference,
-  info,
-}: CheckInEmailProps): string {
-  const rows = [
-    info?.address ? detailRow('Address', escapeHtml(info.address).replace(/\n/g, '<br>')) : '',
-    detailRow('Check-in', `${escapeHtml(checkInDate)}${info?.checkInTime ? ` from ${escapeHtml(info.checkInTime)}` : ''}`),
-    detailRow('Check-out', `${escapeHtml(checkOutDate)}${info?.checkOutTime ? ` by ${escapeHtml(info.checkOutTime)}` : ''}`),
-    info?.wifiName ? detailRow('Wi-Fi network', escapeHtml(info.wifiName)) : '',
-    info?.wifiPassword ? detailRow('Wi-Fi password', escapeHtml(info.wifiPassword)) : '',
-    reference ? detailRow('Booking reference', escapeHtml(reference)) : '',
-  ].join('');
+const whereAndWhen = ({ checkInDate, checkOutDate }: Pick<StayEmailBase, 'checkInDate' | 'checkOutDate'>, info?: StayInfo | null): Row[] => [
+  ['Address', info?.address],
+  ['Check-in', at(checkInDate, 'from', info?.checkInTime)],
+  ['Check-out', at(checkOutDate, 'by', info?.checkOutTime)],
+];
 
-  return `
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Your check-in details</title>
-    </head>
-    <body style="margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #0d1b3a;">
-        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 600px; margin: 0 auto;">
-            <tr>
-                <td style="padding: 40px 40px 24px; text-align: center;">
-                    <img src="${emailLogoUrl()}" alt="Maidenhead Central" width="150" style="display: block; border: 0; margin: 0 auto; max-width: 100%; height: auto;">
-                </td>
-            </tr>
-            <tr>
-                <td style="padding: 0 40px 24px;">
-                    <h1 style="margin: 0 0 12px 0; font-size: 26px; font-weight: 800; line-height: 1.25; color: #0d1b3a;">Your check-in details</h1>
-                    <p style="margin: 0; font-size: 16px;">Hi ${escapeHtml(guestName)}, here is everything you need for your stay at ${escapeHtml(listingTitle)}.</p>
-                </td>
-            </tr>
-            <tr>
-                <td style="padding: 0 40px 24px;">
-                    <div style="padding: 20px; background: #f3f7fd; border-radius: 12px; text-align: center;">
-                        <div style="font-size: 14px; color: #5b6475;">Lockbox code</div>
-                        <div style="font-size: 32px; font-weight: 700; letter-spacing: 6px; font-family: 'Courier New', monospace;">${escapeHtml(doorCode)}</div>
-                    </div>
-                </td>
-            </tr>
-            <tr>
-                <td style="padding: 0 40px 24px;">
-                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="border-top: 1px solid #e3e8f1;">
-                        ${rows}
-                    </table>
-                </td>
-            </tr>
-            ${info?.arrivalInstructions ? `
-            <tr>
-                <td style="padding: 0 40px 24px;">
-                    <h2 style="margin: 0 0 8px 0; font-size: 18px;">Getting there and arriving</h2>
-                    <div style="font-size: 15px; color: #2b3550; white-space: pre-line;">${escapeHtml(info.arrivalInstructions)}</div>
-                </td>
-            </tr>` : ''}
-            ${info?.houseRules ? `
-            <tr>
-                <td style="padding: 0 40px 24px;">
-                    <h2 style="margin: 0 0 8px 0; font-size: 18px;">House rules</h2>
-                    <div style="font-size: 15px; color: #2b3550; white-space: pre-line;">${escapeHtml(info.houseRules)}</div>
-                </td>
-            </tr>` : ''}
-            <tr>
-                <td style="padding: 0 40px 40px; font-size: 14px; color: #5b6475;">
-                    Please keep this code private. Reply to this email if you need anything during your stay.
-                </td>
-            </tr>
-        </table>
-    </body>
-    </html>
-  `;
+const arrivalSections = (info?: StayInfo | null) =>
+  `${textSection('Getting there and arriving', info?.arrivalInstructions)}${textSection('House rules', info?.houseRules)}`;
+
+// Sent to the guest on check-in day, only once the booking is paid (#59).
+export function createCheckInEmail({ guestName, listingTitle, doorCode, reference, info, ...dates }: StayEmailBase & {
+  doorCode: string;
+  info: (StayInfo & { wifiName?: string | null; wifiPassword?: string | null }) | null;
+}): string {
+  return emailPage(
+    'Your check-in details',
+    `Hi ${escapeHtml(guestName)}, here is everything you need for ${escapeHtml(listingTitle)}.`,
+    `
+                    <div style="margin-top: 16px; padding: 14px 16px; background: #f3f7fd; border-radius: 12px; text-align: center;">
+                        <div style="font-size: 13px; color: #5b6475;">Lockbox code</div>
+                        <div style="font-size: 30px; line-height: 1.3; font-weight: 700; letter-spacing: 6px; font-family: 'Courier New', monospace;">${escapeHtml(doorCode)}</div>
+                    </div>${detailsTable(rowsHtml([
+      ...whereAndWhen(dates, info),
+      ['Wi-Fi network', info?.wifiName],
+      ['Wi-Fi password', info?.wifiPassword],
+      ['Reference', reference],
+    ]))}${arrivalSections(info)}
+                    ${smallPrint('Please keep the code private. Need anything during your stay? Reply to this email.')}`
+  );
 }
 
 interface HostLockboxReminderProps {
@@ -528,47 +331,21 @@ interface VerifyEmailProps {
   expiresInHours: number;
 }
 
+const hi = (name?: string | null) => `Hi${name ? ` ${escapeHtml(name)}` : ''}`;
+
+const plainLink = (href: string) =>
+  smallPrint(`Button not working? Copy this link into your browser:<br><a href="${escapeHtml(href)}" style="color: #5b6475; word-break: break-all;">${escapeHtml(href)}</a>`);
+
 // Sent when someone signs up with an email and password, and again if they
 // try to sign in before confirming their address.
 export function createVerifyEmailEmail({ name, verifyUrl, expiresInHours }: VerifyEmailProps): string {
-  const url = escapeHtml(verifyUrl);
-  return `
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Confirm your email</title>
-    </head>
-    <body style="margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #0d1b3a;">
-        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 600px; margin: 0 auto;">
-            <tr>
-                <td style="padding: 40px 40px 24px; text-align: center;">
-                    <img src="${emailLogoUrl()}" alt="Maidenhead Central" width="150" style="display: block; border: 0; margin: 0 auto; max-width: 100%; height: auto;">
-                </td>
-            </tr>
-            <tr>
-                <td style="padding: 0 40px 24px;">
-                    <h1 style="margin: 0 0 12px 0; font-size: 26px; font-weight: 800; line-height: 1.25; color: #0d1b3a;">Confirm your email</h1>
-                    <p style="margin: 0; font-size: 16px;">Hi${name ? ` ${escapeHtml(name)}` : ''}, please confirm this is your email address to finish setting up your Maidenhead Central account.</p>
-                </td>
-            </tr>
-            <tr>
-                <td style="padding: 0 40px 24px; text-align: center;">
-                    <a href="${url}" style="display: inline-block; padding: 14px 28px; background: #0d1b3a; color: #ffffff; text-decoration: none; border-radius: 10px; font-size: 16px; font-weight: 600;">Confirm email</a>
-                </td>
-            </tr>
-            <tr>
-                <td style="padding: 0 40px 40px; font-size: 14px; color: #5b6475;">
-                    This link works for ${expiresInHours} hours. If the button doesn't work, copy this link into your browser:<br>
-                    <a href="${url}" style="color: #5b6475; word-break: break-all;">${url}</a><br><br>
-                    If you didn't create an account, you can ignore this email.
-                </td>
-            </tr>
-        </table>
-    </body>
-    </html>
-  `;
+  return emailPage(
+    'Confirm your email',
+    `${hi(name)}, please confirm this is your email address to finish setting up your account.`,
+    `${button(verifyUrl, 'Confirm email')}
+                    ${smallPrint(`This link works for ${expiresInHours} hours. If you didn't create an account, you can ignore this email.`)}
+                    ${plainLink(verifyUrl)}`
+  );
 }
 
 interface PasswordResetEmailProps {
@@ -580,280 +357,78 @@ interface PasswordResetEmailProps {
 }
 
 export function createPasswordResetEmail({ name, resetUrl, expiresInMinutes, hasPassword = true }: PasswordResetEmailProps): string {
-  const url = escapeHtml(resetUrl);
-  const title = hasPassword ? 'Reset your password' : 'Set a password';
   const intro = hasPassword
     ? 'someone asked to reset the password for your Maidenhead Central account. Choose a new one below.'
     : "someone asked to reset the password for your Maidenhead Central account. You signed up with Google, so there's no password yet. You can keep using the Google button to log in, or choose a password below to log in with your email too.";
-  return `
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>${title}</title>
-    </head>
-    <body style="margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #0d1b3a;">
-        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 600px; margin: 0 auto;">
-            <tr>
-                <td style="padding: 40px 40px 24px; text-align: center;">
-                    <img src="${emailLogoUrl()}" alt="Maidenhead Central" width="150" style="display: block; border: 0; margin: 0 auto; max-width: 100%; height: auto;">
-                </td>
-            </tr>
-            <tr>
-                <td style="padding: 0 40px 24px;">
-                    <h1 style="margin: 0 0 12px 0; font-size: 26px; font-weight: 800; line-height: 1.25; color: #0d1b3a;">${title}</h1>
-                    <p style="margin: 0; font-size: 16px;">Hi${name ? ` ${escapeHtml(name)}` : ''}, ${intro}</p>
-                </td>
-            </tr>
-            <tr>
-                <td style="padding: 0 40px 24px; text-align: center;">
-                    <a href="${url}" style="display: inline-block; padding: 14px 28px; background: #0d1b3a; color: #ffffff; text-decoration: none; border-radius: 10px; font-size: 16px; font-weight: 600;">${hasPassword ? 'Choose a new password' : 'Choose a password'}</a>
-                </td>
-            </tr>
-            <tr>
-                <td style="padding: 0 40px 40px; font-size: 14px; color: #5b6475;">
-                    This link works once, for ${expiresInMinutes} minutes. If the button doesn't work, copy this link into your browser:<br>
-                    <a href="${url}" style="color: #5b6475; word-break: break-all;">${url}</a><br><br>
-                    If you didn't ask for this, you can ignore this email. ${hasPassword ? "Your password won't change." : 'Nothing about your account will change.'}
-                </td>
-            </tr>
-        </table>
-    </body>
-    </html>
-  `;
+  return emailPage(
+    hasPassword ? 'Reset your password' : 'Set a password',
+    `${hi(name)}, ${intro}`,
+    `${button(resetUrl, hasPassword ? 'Choose a new password' : 'Choose a password')}
+                    ${smallPrint(`This link works once, for ${expiresInMinutes} minutes. If you didn't ask for this, you can ignore this email. ${hasPassword ? "Your password won't change." : 'Nothing about your account will change.'}`)}
+                    ${plainLink(resetUrl)}`
+  );
 }
 
-interface PaymentReceiptEmailProps {
-  guestName: string;
-  listingTitle: string;
-  checkInDate: string;
-  checkOutDate: string;
-  nights: number;
-  guestCount: number;
+interface PaymentReceiptEmailProps extends StayEmailBase, HomeProps {
   amount: number;
-  reference?: string | null;
   paidOn: string;
   // Where and when: sent with the receipt so guests can plan; the door code and Wi-Fi come 30 minutes before check-in
-  stay?: {
-    address?: string | null;
-    checkInTime?: string | null;
-    checkOutTime?: string | null;
-    arrivalInstructions?: string | null;
-    houseRules?: string | null;
-  } | null;
+  stay?: StayInfo | null;
 }
 
 // Sent to the guest when the host marks their bank transfer as received (#60).
-export function createPaymentReceiptEmail({
-  guestName,
-  listingTitle,
-  checkInDate,
-  checkOutDate,
-  nights,
-  guestCount,
-  amount,
-  reference,
-  paidOn,
-  stay,
-}: PaymentReceiptEmailProps): string {
-  const rows = [
-    detailRow('Amount received', `${formatPounds(amount)}`),
-    detailRow('Received on', escapeHtml(paidOn)),
-    reference ? detailRow('Booking reference', escapeHtml(reference)) : '',
-    detailRow('Property', escapeHtml(listingTitle)),
-    stay?.address ? detailRow('Address', escapeHtml(stay.address).replace(/\n/g, '<br>')) : '',
-    detailRow('Check-in', `${escapeHtml(checkInDate)}${stay?.checkInTime ? ` from ${escapeHtml(stay.checkInTime)}` : ''}`),
-    detailRow('Check-out', `${escapeHtml(checkOutDate)}${stay?.checkOutTime ? ` by ${escapeHtml(stay.checkOutTime)}` : ''}`),
-    detailRow('Nights', String(nights)),
-    detailRow('Guests', String(guestCount)),
-  ].join('');
-
-  return `
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Payment received</title>
-    </head>
-    <body style="margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #0d1b3a;">
-        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 600px; margin: 0 auto;">
-            <tr>
-                <td style="padding: 40px 40px 24px; text-align: center;">
-                    <img src="${emailLogoUrl()}" alt="Maidenhead Central" width="150" style="display: block; border: 0; margin: 0 auto; max-width: 100%; height: auto;">
-                </td>
-            </tr>
-            <tr>
-                <td style="padding: 0 40px 24px;">
-                    <h1 style="margin: 0 0 12px 0; font-size: 26px; font-weight: 800; line-height: 1.25; color: #0d1b3a;">Payment received: your booking is confirmed</h1>
-                    <p style="margin: 0 0 8px 0; font-size: 16px;">Hi ${escapeHtml(guestName)},</p>
-                    <p style="margin: 0; font-size: 16px; color: #2b3550;">Thank you, we have received your payment. Keep this email as your receipt. Below are the address and times for your stay. Thirty minutes before check-in we will email your door code and the Wi-Fi details.</p>
-                </td>
-            </tr>
-            <tr>
-                <td style="padding: 0 40px 24px;">
-                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="border-top: 1px solid #e3e8f1;">
-                        ${rows}
-                    </table>
-                </td>
-            </tr>
-            ${stay?.arrivalInstructions ? `
-            <tr>
-                <td style="padding: 0 40px 24px;">
-                    <h2 style="margin: 0 0 8px 0; font-size: 18px;">Getting there and arriving</h2>
-                    <div style="font-size: 15px; color: #2b3550; white-space: pre-line;">${escapeHtml(stay.arrivalInstructions)}</div>
-                </td>
-            </tr>` : ''}
-            ${stay?.houseRules ? `
-            <tr>
-                <td style="padding: 0 40px 24px;">
-                    <h2 style="margin: 0 0 8px 0; font-size: 18px;">House rules</h2>
-                    <div style="font-size: 15px; color: #2b3550; white-space: pre-line;">${escapeHtml(stay.houseRules)}</div>
-                </td>
-            </tr>` : ''}
-            <tr>
-                <td style="padding: 0 40px 40px; font-size: 14px; color: #5b6475;">
-                    Reply to this email if anything about your booking needs to change.
-                </td>
-            </tr>
-        </table>
-    </body>
-    </html>
-  `;
-}
-
-// ---- Emails around a stay: 8 days before, evening before check-out, after check-out ----
-
-function textSection(title: string, text: string | null | undefined): string {
-  if (!text) return '';
-  return `
-            <tr>
-                <td style="padding: 0 40px 24px;">
-                    <h2 style="margin: 0 0 8px 0; font-size: 18px;">${escapeHtml(title)}</h2>
-                    <div style="font-size: 15px; color: #2b3550; white-space: pre-line;">${escapeHtml(text)}</div>
-                </td>
-            </tr>`;
-}
-
-function guestEmailShell(title: string, heading: string, intro: string, body: string, footer: string): string {
-  return `
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>${escapeHtml(title)}</title>
-    </head>
-    <body style="margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #0d1b3a;">
-        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 600px; margin: 0 auto;">
-            <tr>
-                <td style="padding: 40px 40px 24px; text-align: center;">
-                    <img src="${emailLogoUrl()}" alt="Maidenhead Central" width="150" style="display: block; border: 0; margin: 0 auto; max-width: 100%; height: auto;">
-                </td>
-            </tr>
-            <tr>
-                <td style="padding: 0 40px 24px;">
-                    <h1 style="margin: 0 0 12px 0; font-size: 26px; font-weight: 800; line-height: 1.25; color: #0d1b3a;">${escapeHtml(heading)}</h1>
-                    <p style="margin: 0; font-size: 16px; color: #2b3550;">${intro}</p>
-                </td>
-            </tr>
-            ${body}
-            <tr>
-                <td style="padding: 0 40px 40px; font-size: 14px; color: #5b6475;">${footer}</td>
-            </tr>
-        </table>
-    </body>
-    </html>
-  `;
-}
-
-function bookDirectBlock(siteUrl: string, discountPercent: number): string {
-  const url = escapeHtml(siteUrl);
-  return `
-            <tr>
-                <td style="padding: 0 40px 24px;">
-                    <div style="padding: 20px; background: #f3f7fd; border-radius: 12px;">
-                        <div style="font-size: 17px; font-weight: 700; margin-bottom: 4px;">Stay with us again</div>
-                        <div style="font-size: 15px; color: #2b3550;">Book direct on our website for ${discountPercent}% off every stay. We have homes of different sizes around Maidenhead, and friends and family are very welcome.</div>
-                        <a href="${url}" style="display: inline-block; margin-top: 12px; padding: 12px 22px; background: #0047AB; color: #ffffff; text-decoration: none; border-radius: 10px; font-size: 15px; font-weight: 600;">See our homes</a>
-                    </div>
-                </td>
-            </tr>`;
-}
-
-interface StayEmailBase {
-  guestName: string;
-  listingTitle: string;
-  checkInDate: string;
-  checkOutDate: string;
-  reference?: string | null;
-}
-
-export function createPreArrivalEmail({
-  guestName, listingTitle, checkInDate, checkOutDate, reference, info,
-}: StayEmailBase & {
-  info: { address?: string | null; checkInTime?: string | null; checkOutTime?: string | null; arrivalInstructions?: string | null; houseRules?: string | null } | null;
-}): string {
-  const rows = [
-    info?.address ? detailRow('Address', escapeHtml(info.address).replace(/\n/g, '<br>')) : '',
-    detailRow('Check-in', `${escapeHtml(checkInDate)}${info?.checkInTime ? ` from ${escapeHtml(info.checkInTime)}` : ''}`),
-    detailRow('Check-out', `${escapeHtml(checkOutDate)}${info?.checkOutTime ? ` by ${escapeHtml(info.checkOutTime)}` : ''}`),
-    reference ? detailRow('Booking reference', escapeHtml(reference)) : '',
-  ].join('');
-  const body = `
-            <tr>
-                <td style="padding: 0 40px 24px;">
-                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="border-top: 1px solid #e3e8f1;">${rows}</table>
-                </td>
-            </tr>
-            ${textSection('Getting there and arriving', info?.arrivalInstructions)}
-            ${textSection('House rules', info?.houseRules)}`;
-  return guestEmailShell(
-    'Your stay is almost here',
-    "It's almost time!",
-    `Hi ${escapeHtml(guestName)}, your stay at ${escapeHtml(listingTitle)} is coming up. Here is everything you need to plan your arrival. We'll email your door code and the Wi-Fi details 30 minutes before check-in.`,
-    body,
-    'Reply to this email if you have any questions before you arrive.'
+export function createPaymentReceiptEmail({ guestName, amount, reference, paidOn, stay, ...booking }: PaymentReceiptEmailProps): string {
+  return emailPage(
+    "You're booked",
+    `Hi ${escapeHtml(guestName)}, we've received your payment. Keep this email as your receipt. We'll email your door code and the Wi-Fi details 30 minutes before check-in.`,
+    `${homeHtml(booking)}${detailsTable(`${rowsHtml([
+      ...whereAndWhen(booking, stay),
+      ['Reference', reference],
+      ['Paid on', paidOn],
+    ])}${totalHtml('Paid', amount)}`)}${arrivalSections(stay)}
+                    ${smallPrint('Need to change something? Reply to this email.')}`
   );
 }
+
+export function createPreArrivalEmail({ guestName, listingTitle, reference, info, ...dates }: StayEmailBase & { info: StayInfo | null }): string {
+  return emailPage(
+    'Your stay is almost here',
+    `Hi ${escapeHtml(guestName)}, here is what you need to plan your arrival at ${escapeHtml(listingTitle)}. We'll email your door code and the Wi-Fi details 30 minutes before check-in.`,
+    `${detailsTable(rowsHtml([...whereAndWhen(dates, info), ['Reference', reference]]))}${arrivalSections(info)}
+                    ${smallPrint('Any questions before you arrive? Reply to this email.')}`
+  );
+}
+
+const bookDirect = (url: string, discountPercent: number) =>
+  smallPrint(`Coming back? Book on <a href="${escapeHtml(url)}" style="color: #0047ab;">our website</a> for ${discountPercent}% off every stay. Friends and family are welcome too.`);
+
+const DEFAULT_CHECK_OUT = '10:00';
 
 export function createCheckoutReminderEmail({
   guestName, listingTitle, checkOutDate, checkOutTime, checkoutNotes, siteUrl, discountPercent,
 }: Omit<StayEmailBase, 'checkInDate' | 'reference'> & {
   checkOutTime?: string | null; checkoutNotes?: string | null; siteUrl: string; discountPercent: number;
 }): string {
-  return guestEmailShell(
-    'Check-out tomorrow',
-    'Check-out is tomorrow',
-    `Hi ${escapeHtml(guestName)}, we hope you're enjoying ${escapeHtml(listingTitle)}. Check-out is tomorrow, ${escapeHtml(checkOutDate)}, by <strong>${escapeHtml(checkOutTime || DEFAULT_CHECK_OUT)}</strong>. If you're leaving earlier, it helps us to know.`,
-    `${textSection('Before you leave', checkoutNotes)}${bookDirectBlock(siteUrl, discountPercent)}`,
-    'Reply to this email if you need anything before you go.'
+  return emailPage(
+    `Check-out is tomorrow by ${checkOutTime || DEFAULT_CHECK_OUT}`,
+    `Hi ${escapeHtml(guestName)}, we hope you're enjoying ${escapeHtml(listingTitle)}. Check-out is ${escapeHtml(checkOutDate)}. If you're leaving earlier, it helps us to know.`,
+    `${textSection('Before you leave', checkoutNotes)}
+                    ${smallPrint('Need anything before you go? Reply to this email.')}
+                    ${bookDirect(siteUrl, discountPercent)}`
   );
 }
 
-// Asks everyone, whatever they thought, and offers nothing in return
-function reviewBlock(url: string): string {
-  return `
-            <tr>
-                <td style="padding: 0 40px 24px;">
-                    <h2 style="margin: 0 0 8px 0; font-size: 18px;">How was your stay?</h2>
-                    <div style="font-size: 15px; color: #2b3550;">Your review helps other guests choose. Good or bad, we'd like to hear it.</div>
-                    <a href="${escapeHtml(url)}" style="display: inline-block; margin-top: 12px; padding: 12px 22px; background: #0047AB; color: #ffffff; text-decoration: none; border-radius: 10px; font-size: 15px; font-weight: 600;">Write a review</a>
-                </td>
-            </tr>`;
-}
-
+// Asks everyone for a review, whatever they thought, and offers nothing in return
 export function createThankYouEmail({
   guestName, listingTitle, thankYouNote, reviewUrl, siteUrl, discountPercent,
 }: Pick<StayEmailBase, 'guestName' | 'listingTitle'> & { thankYouNote?: string | null; reviewUrl: string; siteUrl: string; discountPercent: number }): string {
-  return guestEmailShell(
-    'Thank you for staying',
+  return emailPage(
     'Thank you for staying with us',
     `Hi ${escapeHtml(guestName)}, thank you for choosing ${escapeHtml(listingTitle)}. We're a small family business and we hope you had a wonderful stay.`,
-    `${thankYouNote ? textSection('A note from us', thankYouNote) : ''}${reviewBlock(reviewUrl)}${bookDirectBlock(siteUrl, discountPercent)}`,
-    "If anything wasn't right, reply to this email and tell us. We fix things as soon as we know about them."
+    `${thankYouNote ? inBox(escapeHtml(thankYouNote)) : ''}
+                    <p style="margin: 16px 0 0 0; color: #43506b;">Your review helps other guests choose. Good or bad, we'd like to hear it.</p>
+                    ${button(reviewUrl, 'Write a review')}
+                    ${smallPrint("If anything wasn't right, reply to this email and tell us, so we can fix it.")}
+                    ${bookDirect(siteUrl, discountPercent)}`
   );
 }
-
-const DEFAULT_CHECK_OUT = '10:00';

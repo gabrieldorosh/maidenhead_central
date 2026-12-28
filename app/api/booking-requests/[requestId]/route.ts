@@ -238,11 +238,6 @@ export async function PATCH(
                     nights: updated.nights,
                     guestCount: updated.guestCount,
                     totalPrice: updated.totalPrice,
-                    discountAmount: updated.discountAmount,
-                    offersAmount: updated.offersAmount,
-                    offerSummary: updated.offerSummary,
-                    cleaningFee: updated.cleaningFee,
-                    extras: updated.extras,
                     status: updated.status as 'ACCEPTED' | 'DECLINED' | 'CANCELLED',
                     hostMessage: updated.hostMessage,
                     // Cancelling a paid booking: what they paid and get back (#57, #60)
