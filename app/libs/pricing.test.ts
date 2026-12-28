@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DIRECT_BOOKING_DISCOUNT_PERCENT, cardPrice, includedGuestsNote, guestsParam, nightlyPriceFor, nightlyPriceLabel, quoteStay } from './pricing';
+import { DIRECT_BOOKING_DISCOUNT_PERCENT, cardPrice, includedGuestsNote, guestsParam, nightlyPriceFor, nightlyPriceLabel, quoteStay, stayQuery } from './pricing';
 
 describe('quoteStay', () => {
     it('takes 5% off for booking direct', () => {
@@ -163,5 +163,17 @@ describe('cardPrice', () => {
         expect(cardPrice(stonefield, { startDate: '2027-03-15', endDate: '2027-03-16' })).toMatchObject({ nights: 1, minStay: 2, tooShort: true });
         expect(cardPrice(stonefield, { startDate: '2027-03-15', endDate: '2027-03-17' })).toMatchObject({ tooShort: false });
         expect(cardPrice({ ...stonefield, minStay: null })).toMatchObject({ minStay: 2, tooShort: false });
+    });
+});
+
+describe('stayQuery', () => {
+    it('keeps the calendar days the guest searched for', () => {
+        expect(stayQuery({ guests: 4, startDate: '2027-07-01T00:00:00+01:00', endDate: '2027-07-04T00:00:00+01:00' }))
+            .toBe('?guests=4&startDate=2027-07-01&endDate=2027-07-04');
+    });
+
+    it('needs both dates, and is empty without a search', () => {
+        expect(stayQuery({ guests: 2, startDate: '2027-07-01' })).toBe('?guests=2');
+        expect(stayQuery({})).toBe('');
     });
 });

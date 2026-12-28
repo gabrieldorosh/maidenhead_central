@@ -53,6 +53,7 @@ const Calendar: React.FC<CalendarProps> = ({
             direction="vertical"
             showDateDisplay={false}
             minDate={today}
+            weekStartsOn={1}
             disabledDates={disabledDates}
             dayContentRenderer={renderDay}
             ariaLabels={{

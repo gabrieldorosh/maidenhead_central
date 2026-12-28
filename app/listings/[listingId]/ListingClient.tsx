@@ -1,7 +1,7 @@
 'use client';
 
 import { includedGuestsNote, nightlyPriceLabel } from '@/app/libs/pricing';
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { checkInHasPassed, emptyRange } from "@/app/libs/dateRange";
 import { listingHost } from "@/app/libs/host";
 
@@ -11,10 +11,12 @@ import ListingHead from "@/app/components/listings/ListingHead";
 import ListingInfo, { StayRules } from "@/app/components/listings/ListingInfo";
 import useBookingRequestModal from "@/app/hooks/useBookingRequestModal";
 import useUkToday from "@/app/hooks/useUkToday";
-import { unbookableDays } from "@/app/libs/unbookableDays";
+import { stayIsFree, unbookableDays } from "@/app/libs/unbookableDays";
 import ListingReservation from "@/app/components/listings/ListingReservation";
 import BookingRequestModal from "@/app/components/modals/BookingRequestModal";
 import WhatsAppButton from "@/app/components/WhatsAppButton";
+import PhoneBookingBar from "@/app/components/listings/PhoneBookingBar";
+import { parseISO } from "date-fns";
 import { Range } from "react-date-range";
 
 
@@ -27,6 +29,7 @@ interface ListingClientProps {
     currentUser?: SafeUser | null;
     stayRules?: StayRules | null;
     initialGuests?: number | null; // from a search
+    initialStay?: { start: string | null; end: string | null }; // from a search
     whatsappHref?: string | null; // null when no number is set
 }
 
@@ -36,6 +39,7 @@ const ListingClient: React.FC<ListingClientProps> = ({
     currentUser,
     stayRules,
     initialGuests,
+    initialStay,
     whatsappHref,
 }) => {
 
@@ -51,12 +55,20 @@ const ListingClient: React.FC<ListingClientProps> = ({
     const nightly = nightlyPriceLabel(listing, initialGuests);
 
     // States
-    const [ dateRange, setDateRange ] = useState<Range>(emptyRange);
+    const [ dateRange, setDateRange ] = useState<Range>(() => {
+        const { start, end } = initialStay ?? {};
+        // Skipped if someone else has booked them, or they are over
+        return start && end && stayIsFree(reservations, start, end, today)
+            ? { startDate: parseISO(start), endDate: parseISO(end), key: 'selection' }
+            : emptyRange();
+    });
 
     // A tab left open overnight can hold a check-in day that has gone by. Treat
     // it as nothing chosen, and say why, until new dates are picked.
     const datesPassed = checkInHasPassed(dateRange, today);
     const selectableRange = useMemo(() => (datesPassed ? emptyRange() : dateRange), [datesPassed, dateRange]);
+
+    const bookingBox = useRef<HTMLDivElement>(null);
 
     // Open booking request modal
     const onCreateReservation = useCallback(() => {
@@ -81,6 +93,7 @@ const ListingClient: React.FC<ListingClientProps> = ({
                         <ListingInfo
                             host={listingHost(listing)}
                             minStay={minStay}
+                            amenities={listing.amenities}
                             description={listing.description}
                             roomCount={listing.roomCount}
                             guestCount={listing.guestCount}
@@ -90,7 +103,8 @@ const ListingClient: React.FC<ListingClientProps> = ({
                             areaLng={listing.areaLng}
                             stayRules={stayRules}
                         />
-                        <div className="
+                        <div ref={bookingBox} className="
+                                scroll-mt-20
                                 order-first
                                 mb-10
                                 md:order-last
@@ -124,7 +138,17 @@ const ListingClient: React.FC<ListingClientProps> = ({
                     </div>
                 </div>
             </section>
-            
+
+            <PhoneBookingBar
+                bookingBox={bookingBox}
+                price={nightly.amount}
+                minStay={minStay}
+                dateRange={selectableRange}
+                discounts={listing.discounts}
+                cleaningFee={listing.cleaningFee}
+                onReserve={onCreateReservation}
+            />
+
             <BookingRequestModal
                 isOpen={bookingRequestModal.isOpen}
                 onClose={bookingRequestModal.onClose}

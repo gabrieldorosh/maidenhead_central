@@ -108,9 +108,24 @@ export interface CardPrice {
 }
 
 // Calendar day from a search param such as "2027-03-15T00:00:00+01:00"
-function dayParam(value: unknown): string | null {
+export function dayParam(value: unknown): string | null {
     const s = Array.isArray(value) ? value[0] : value;
     return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null;
+}
+
+// Keeps a search's dates and guests on the link to a home, so they're already
+// filled in there
+export function stayQuery(search: { guests?: number | null; startDate?: unknown; endDate?: unknown }): string {
+    const params = new URLSearchParams();
+    if (search.guests) params.set('guests', String(search.guests));
+    const start = dayParam(search.startDate);
+    const end = dayParam(search.endDate);
+    if (start && end) {
+        params.set('startDate', start);
+        params.set('endDate', end);
+    }
+    const query = params.toString();
+    return query ? `?${query}` : '';
 }
 
 function nightsBetween(start: string, end: string): number {

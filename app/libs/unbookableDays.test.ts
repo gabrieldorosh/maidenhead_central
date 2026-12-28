@@ -1,7 +1,7 @@
 import { format } from 'date-fns';
 import { describe, expect, it } from 'vitest';
 
-import { unbookableDays } from './unbookableDays';
+import { stayIsFree, unbookableDays } from './unbookableDays';
 
 const stay = (startDate: string, endDate: string) => ({
     startDate: `${startDate}T00:00:00.000Z`,
@@ -63,5 +63,23 @@ describe('unbookableDays', () => {
 
     it('blocks nothing without bookings', () => {
         expect(days([], 3)).toEqual({ booked: [], tooShort: [] });
+    });
+});
+
+describe('stayIsFree', () => {
+    const booked = [{ startDate: '2027-02-10T00:00:00.000Z', endDate: '2027-02-14T00:00:00.000Z' }];
+    const free = (start: string, end: string) => stayIsFree(booked, start, end, '2027-02-01');
+
+    it('allows stays that only touch a booking', () => {
+        expect(free('2027-02-07', '2027-02-10')).toBe(true);
+        expect(free('2027-02-14', '2027-02-16')).toBe(true);
+    });
+
+    it('refuses overlaps, past dates and nonsense', () => {
+        expect(free('2027-02-09', '2027-02-11')).toBe(false);
+        expect(free('2027-02-08', '2027-02-20')).toBe(false);
+        expect(free('2027-01-30', '2027-02-03')).toBe(false);
+        expect(free('2027-02-05', '2027-02-05')).toBe(false);
+        expect(free('2027-02-30', '2027-03-04')).toBe(false);
     });
 });

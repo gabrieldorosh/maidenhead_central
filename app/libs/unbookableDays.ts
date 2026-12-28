@@ -56,3 +56,16 @@ export function unbookableDays(
     }
     return result;
 }
+
+// Whether nobody is staying on any night of a stay, and it hasn't started.
+// Dates are YYYY-MM-DD.
+export function stayIsFree(
+    reservations: { startDate: string | Date; endDate: string | Date }[],
+    start: string,
+    end: string,
+    today: string
+): boolean {
+    const [from, to] = [parseISO(start), parseISO(end)];
+    if (!(from < to) || start < today) return false; // also false for days that don't exist
+    return !reservations.some(({ startDate, endDate }) => toCalendarDay(startDate) < to && toCalendarDay(endDate) > from);
+}

@@ -1,7 +1,7 @@
 'use client';
 
 import useSearchModal from '@/app/hooks/useSearchModal';
-import { differenceInDays } from 'date-fns';
+import { differenceInDays, format, isSameMonth } from 'date-fns';
 
 import { useSearchParams } from 'next/navigation';
 import { useMemo } from 'react';
@@ -15,7 +15,7 @@ const Search = () => {
 
     const startDate = params?.get('startDate');
     const endDate = params?.get('endDate');
-    const guestCount = params?.get('guestCount');
+    const guestCount = params?.get('guestCount') ?? params?.get('guests');
 
     const locationLabel = PROPERTY_TOWN;
 
@@ -35,6 +35,14 @@ const Search = () => {
 
         return 'Select dates';
     }, [startDate, endDate]);
+
+    // Phones have room for one label: the search itself, once there is one
+    const phoneLabel = useMemo(() => {
+        const [start, end] = [startDate, endDate].map((day) => (day ? new Date(day) : null));
+        if (!start || !end || isNaN(start.getTime()) || isNaN(end.getTime())) return locationLabel;
+        const from = format(start, isSameMonth(start, end) ? 'd' : 'd MMM');
+        return [`${from} to ${format(end, 'd MMM')}`, guestCount].filter(Boolean).join(' · ') + (guestCount ? ` guest${guestCount === '1' ? '' : 's'}` : '');
+    }, [startDate, endDate, guestCount, locationLabel]);
 
     const guestLabel = useMemo(() => {
         if (guestCount) {
@@ -67,12 +75,13 @@ const Search = () => {
                 hover:border-primary/40
             "
         >
-            <span className="font-semibold text-ink">{locationLabel}</span>
+            <span className="truncate font-semibold text-ink sm:hidden">{phoneLabel}</span>
+            <span className="hidden font-semibold text-ink sm:block">{locationLabel}</span>
             <span aria-hidden="true" className="hidden h-4 w-px bg-line sm:block" />
             <span className="hidden text-slate-600 sm:block">{durationLabel}</span>
             <span aria-hidden="true" className="hidden h-4 w-px bg-line sm:block" />
             <span className="hidden text-slate-600 sm:block">{guestLabel}</span>
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 font-semibold text-white">
+            <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 font-semibold text-white">
                 <BiSearch size={16} aria-hidden="true" />
                 {/* Dates and guests are hidden on small screens; keep them in the button's name */}
                 <span className="sr-only sm:hidden">{durationLabel}, {guestLabel}, </span>
