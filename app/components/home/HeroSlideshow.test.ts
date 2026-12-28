@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { heroSlides } from './HeroSlideshow';
+import { firstDot, heroSlides } from './HeroSlideshow';
 import { SafeListing } from '@/app/types';
 
 const listing = (id: string, imageSrc: string, images: string[], badge: string | null = null, slideshowImages: string[] = []) =>
@@ -34,5 +34,16 @@ describe('heroSlides', () => {
 
     it('is empty without homes', () => {
         expect(heroSlides([])).toEqual([]);
+    });
+});
+
+describe('firstDot', () => {
+    it('keeps the current dot in the middle, and stops at both ends', () => {
+        expect([0, 2, 3, 8, 13, 15].map((i) => firstDot(i, 16))).toEqual([0, 0, 1, 6, 11, 11]);
+    });
+
+    it('never moves when every dot fits', () => {
+        expect([0, 2, 4].map((i) => firstDot(i, 5))).toEqual([0, 0, 0]);
+        expect(firstDot(1, 2)).toBe(0);
     });
 });

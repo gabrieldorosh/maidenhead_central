@@ -17,6 +17,14 @@ export interface HeroSlide {
 
 export const SLIDE_INTERVAL_MS = 5000;
 
+// At most this many dots show at once; the row slides along with the photos
+export const MAX_DOTS = 5;
+
+// First dot in view, keeping the current one in the middle where it can be
+export function firstDot(index: number, count: number): number {
+    return Math.max(0, Math.min(index - Math.floor(MAX_DOTS / 2), count - MAX_DOTS));
+}
+
 // The photos each host ticked "Show on homepage" for, taking turns between
 // homes so the first slides show different places. Until any are ticked,
 // each home's cover is used.
@@ -92,6 +100,8 @@ const HeroSlideshow: React.FC<{ slides: HeroSlide[] }> = ({ slides }) => {
 
     if (slides.length === 0) return null;
     const current = slides[index % slides.length];
+    const dotsFrom = firstDot(index, slides.length);
+    const dotsTo = Math.min(dotsFrom + MAX_DOTS, slides.length) - 1;
     const go = (step: number) => setIndex((i) => (i + step + slides.length) % slides.length);
     const arrow = "absolute top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink shadow-md transition hover:bg-white focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/60 md:opacity-0 md:group-hover:opacity-100";
 
@@ -156,19 +166,34 @@ const HeroSlideshow: React.FC<{ slides: HeroSlide[] }> = ({ slides }) => {
                     <button type="button" onClick={() => go(1)} aria-label="Next photo" className={`${arrow} right-3`}>
                         <IoChevronForward size={22} aria-hidden="true" />
                     </button>
-                    <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
-                        {slides.map((slide, i) => (
-                            <button
-                                key={slide.src + i}
-                                type="button"
-                                onClick={() => setIndex(i)}
-                                aria-label={`Show photo ${i + 1} of ${slides.length}`}
-                                aria-current={i === index ? 'true' : undefined}
-                                className="grid h-6 w-6 place-items-center"
-                            >
-                                <span className={`block h-2 rounded-full bg-white shadow transition-all ${i === index ? 'w-5' : 'w-2 opacity-70'}`} />
-                            </button>
-                        ))}
+                    <div
+                        className="absolute bottom-3 left-1/2 -translate-x-1/2 overflow-hidden"
+                        style={{ width: `${(dotsTo - dotsFrom + 1) * 1.5}rem` }}
+                    >
+                        <div
+                            className="flex transition-transform duration-300 ease-out motion-reduce:transition-none"
+                            style={{ transform: `translateX(-${dotsFrom * 1.5}rem)` }}
+                        >
+                            {slides.map((slide, i) => {
+                                const inView = i >= dotsFrom && i <= dotsTo;
+                                // A smaller end dot hints at more photos that way
+                                const more = (i <= dotsFrom && dotsFrom > 0) || (i >= dotsTo && dotsTo < slides.length - 1);
+                                return (
+                                    <button
+                                        key={slide.src + i}
+                                        type="button"
+                                        onClick={() => setIndex(i)}
+                                        tabIndex={inView ? undefined : -1}
+                                        aria-hidden={inView ? undefined : true}
+                                        aria-label={`Show photo ${i + 1} of ${slides.length}`}
+                                        aria-current={i === index ? 'true' : undefined}
+                                        className="grid h-6 w-6 shrink-0 place-items-center"
+                                    >
+                                        <span className={`block rounded-full bg-white shadow transition-all ${i === index ? 'h-2 w-5' : more ? 'h-1.5 w-1.5 opacity-70' : 'h-2 w-2 opacity-70'}`} />
+                                    </button>
+                                );
+                            })}
+                        </div>
                     </div>
                 </>
             )}
