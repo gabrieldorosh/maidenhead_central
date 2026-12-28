@@ -14,8 +14,9 @@ const SlidingMark: React.FC<{ className: string }> = ({ className }) => {
         const row = mark?.parentElement;
         if (!mark || !row) return;
         const place = () => {
-            const tab = row.querySelector<HTMLElement>('[aria-selected="true"], [aria-checked="true"]');
-            if (!tab) return;
+            const tab = row.querySelector<HTMLElement>('[aria-selected="true"], [aria-checked="true"], [aria-current="page"]');
+            // No width while the row is hidden, such as the phone tabs on a computer
+            if (!tab?.offsetWidth) return;
             // Only slide from one tab to another, not into place on load
             mark.style.transitionDuration = mark.style.width ? '' : '0s';
             mark.style.left = `${tab.offsetLeft}px`;
@@ -25,6 +26,8 @@ const SlidingMark: React.FC<{ className: string }> = ({ className }) => {
         place();
         const resized = new ResizeObserver(place);
         resized.observe(row);
+        // The tabs too, as their widths change when the font arrives
+        for (const child of row.children) if (child !== mark) resized.observe(child);
         return () => resized.disconnect();
     });
 

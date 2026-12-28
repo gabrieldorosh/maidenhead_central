@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 
 import { InsideFrame } from "../Container";
 import Avatar from "../Avatar";
+import SlidingMark from "../SlidingMark";
 import AccountNavIcon from "./AccountNavIcon";
 import { accountNavFor, isAccountPath, isActiveAccountPath } from "@/app/libs/accountNav";
 import { useEdgeFade } from "@/app/hooks/useEdgeFade";
@@ -28,9 +29,16 @@ const AccountFrame: React.FC<AccountFrameProps> = ({ currentUser, pendingCount =
     const show = !!currentUser && isAccountPath(pathname);
     useEdgeFade(tabsRef, show);
 
-    // Keep the current tab in view on mobile
+    // Keep the current tab in view on mobile, gliding there once the row is on screen
+    const placedRowRef = useRef<HTMLDivElement>(null);
     useEffect(() => {
-        tabsRef.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+        const row = tabsRef.current;
+        const tab = row?.querySelector<HTMLElement>('[aria-current="page"]');
+        if (row && tab) {
+            const glide = placedRowRef.current === row && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            row.scrollTo({ left: tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2, behavior: glide ? 'smooth' : 'auto' });
+        }
+        placedRowRef.current = row;
     }, [pathname]);
 
     if (!show) {
@@ -50,7 +58,8 @@ const AccountFrame: React.FC<AccountFrameProps> = ({ currentUser, pendingCount =
         <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-10">
             {/* Mobile: swipeable tabs */}
             <nav aria-label="Your account" className="sticky top-[69px] z-20 -mx-4 border-b border-line bg-white/95 backdrop-blur sm:-mx-6 lg:hidden">
-                <div ref={tabsRef} className="flex gap-1 overflow-x-auto px-4 py-2 [scrollbar-width:none] sm:px-6">
+                <div ref={tabsRef} className="group/tabs relative flex gap-1 overflow-x-auto px-4 py-2 [scrollbar-width:none] sm:px-6">
+                    <SlidingMark className="inset-y-2 rounded-full bg-primary" />
                     {items.map((item) => {
                         const active = isActiveAccountPath(pathname, item.href);
                         return (
@@ -58,9 +67,9 @@ const AccountFrame: React.FC<AccountFrameProps> = ({ currentUser, pendingCount =
                                 key={item.href}
                                 href={item.href}
                                 aria-current={active ? 'page' : undefined}
-                                className="group flex min-h-[40px] shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold text-slate-700 aria-[current=page]:bg-primary aria-[current=page]:text-white"
+                                className="group relative flex min-h-[40px] shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold text-slate-700 transition-[color] duration-200 aria-[current=page]:bg-primary aria-[current=page]:text-white group-data-[sliding]/tabs:aria-[current=page]:bg-transparent"
                             >
-                                <AccountNavIcon bold icon={item.icon} className="h-[18px] w-[18px] shrink-0 text-slate-500 group-aria-[current=page]:text-white" />
+                                <AccountNavIcon bold icon={item.icon} className="h-[18px] w-[18px] shrink-0 text-slate-500 transition-[color] duration-200 group-aria-[current=page]:text-white" />
                                 {item.label}
                                 {badge(item.href, active)}
                             </Link>
