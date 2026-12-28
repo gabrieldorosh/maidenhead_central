@@ -40,10 +40,8 @@
     "react-icons": "^5.7.0",
     "react-leaflet": "^5.0.0",
     "react-markdown": "^10.1.0",
-    "react-select": "^5.10.2",
     "react-spinners": "^0.17.1",
     "resend": "^6.47.0",
-    "world-countries": "^5.0.0",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
@@ -55,7 +53,6 @@
     "@types/react-date-range": "^1.4.9",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.20",
-    "dotenv-cli": "^11.0.0",
     "eslint": "^9",
     "eslint-config-next": "^16.5.2",
     "postcss": "^8.4.49",

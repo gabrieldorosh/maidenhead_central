@@ -1,6 +1,7 @@
 import { withAuth, type NextRequestWithAuth } from "next-auth/middleware";
 import { NextResponse, type NextFetchEvent } from "next/server";
 
+import { contentPolicy } from "./app/libs/contentPolicy";
 import { hasDemoPassword, isOpenPath } from "./app/libs/demoPassword";
 
 // Signed-out visitors go to /login, which opens the log-in dialog and returns them here
@@ -18,7 +19,7 @@ const SIGNED_IN_PATHS = [
     "/insights",
 ];
 
-export function proxy(request: NextRequestWithAuth, event: NextFetchEvent) {
+export async function proxy(request: NextRequestWithAuth, event: NextFetchEvent) {
     const { pathname } = request.nextUrl;
 
     // Demo site only: one password for every page (#88)
@@ -31,9 +32,18 @@ export function proxy(request: NextRequestWithAuth, event: NextFetchEvent) {
     }
 
     if (SIGNED_IN_PATHS.includes(pathname)) {
-        return authProxy(request, event);
+        const toLogIn = await authProxy(request, event);
+        if (toLogIn) return toLogIn;
     }
-    return NextResponse.next();
+    if (pathname.startsWith("/api/")) return NextResponse.next();
+
+    // Next.js reads the nonce from the request and puts it on its own scripts
+    const policy = contentPolicy(btoa(crypto.randomUUID()));
+    const headers = new Headers(request.headers);
+    headers.set("Content-Security-Policy", policy);
+    const response = NextResponse.next({ request: { headers } });
+    response.headers.set("Content-Security-Policy", policy);
+    return response;
 }
 
 export const config = {

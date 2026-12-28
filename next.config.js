@@ -1,9 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // next lint (Next 13) is incompatible with ESLint 9; lint runs via `npm run lint` instead.
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
+  poweredByHeader: false,
   // The host's booking requests and reservations are one Bookings page now,
   // and saved homes are switched off (app/libs/features.ts)
   async redirects() {
