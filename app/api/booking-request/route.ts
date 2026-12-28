@@ -1,15 +1,12 @@
-import { getNotificationEmails } from '@/app/libs/notificationEmails.server';
-import { NextRequest, NextResponse } from 'next/server';
-import { createMailer } from '@/app/libs/mailer';
+import { after, NextRequest, NextResponse } from 'next/server';
 import prismadb from '@/app/libs/prismadb';
-import { createBookingRequestEmail, createRequestReceivedEmail } from '@/app/libs/emailTemplates';
-import { formatUkDate, overlappingReservations, validateBooking } from '@/app/libs/bookingRules';
+import { overlappingReservations, validateBooking } from '@/app/libs/bookingRules';
 import { isPubliclyVisible } from '@/app/libs/listingVisibility';
 import { COOLDOWN, syncIfStale } from '@/app/libs/calendarFreshness';
 import { currentTermsVersion, hasAcceptedTerms } from '@/app/libs/terms';
 import { cardPaymentsOn } from '@/app/libs/sumup';
-
-const resend = createMailer();
+import { allowFromPlace, REQUEST_LIMITS } from '@/app/libs/loginLimit';
+import { sendRequestEmails } from '@/app/libs/requestEmails.server';
 
 const MAX_REQUESTS_PER_EMAIL_PER_DAY = 3;
 const MAX_REQUESTS_PER_LISTING_PER_HOUR = 20;
@@ -33,7 +30,6 @@ export async function POST(request: NextRequest) {
         // Fetch listing details including host information
         const listing = await prismadb.listing.findUnique({
             where: { id: listingId },
-            include: { user: true },
         });
 
         // Hidden and archived listings can't be requested (#23)
@@ -61,10 +57,25 @@ export async function POST(request: NextRequest) {
         }
         const booking = result.booking;
 
+        // The same request again, e.g. sent twice on a bad connection: it's already with the host
+        const already = await prismadb.bookingRequest.findFirst({
+            where: {
+                listingId: listing.id, status: 'PENDING', guestEmail: booking.guestEmail,
+                startDate: booking.startDate, endDate: booking.endDate, guestCount: booking.guestCount,
+                createdAt: { gte: new Date(Date.now() - 60 * 60 * 1000) },
+            },
+            select: { id: true },
+        });
+        if (already) {
+            return NextResponse.json({ success: true, requestId: already.id, message: 'Booking request sent successfully' });
+        }
+
         // Limit abuse: anyone can post here without signing in, and each request
-        // emails the address given. Counted from stored requests, so no IPs are kept.
+        // emails the address given. The limit for one place comes first, so nobody can
+        // use up the home's hourly allowance and shut real guests out.
         const now = Date.now();
-        const [fromThisEmail, forThisListing] = await Promise.all([
+        const [fromThisPlace, fromThisEmail, forThisListing] = await Promise.all([
+            allowFromPlace('booking-request', request.headers, REQUEST_LIMITS.bookingRequest),
             prismadb.bookingRequest.count({
                 where: {
                     guestEmail: { equals: booking.guestEmail, mode: 'insensitive' },
@@ -75,7 +86,7 @@ export async function POST(request: NextRequest) {
                 where: { listingId: listing.id, createdAt: { gte: new Date(now - 60 * 60 * 1000) } },
             }),
         ]);
-        if (fromThisEmail >= MAX_REQUESTS_PER_EMAIL_PER_DAY || forThisListing >= MAX_REQUESTS_PER_LISTING_PER_HOUR) {
+        if (!fromThisPlace || fromThisEmail >= MAX_REQUESTS_PER_EMAIL_PER_DAY || forThisListing >= MAX_REQUESTS_PER_LISTING_PER_HOUR) {
             return NextResponse.json(
                 { error: 'Too many booking requests. Please try again later or contact us directly.' },
                 { status: 429 }
@@ -118,82 +129,18 @@ export async function POST(request: NextRequest) {
                 message: booking.message,
                 termsAcceptedAt: new Date(),
                 termsVersion: currentTermsVersion(cardPaymentsOn()),
+                hostEmailPending: true,
+                guestEmailPending: true,
             },
         });
 
-        // Notify the host by email (best effort: the request is visible in the app either way)
-        let emailId: string | undefined;
-        // To the addresses set on the Team page (Gabe and the owner to start with)
-        const notify = await getNotificationEmails(listing.user.email);
-        if (notify.length) {
-            try {
-                const checkInDate = formatUkDate(booking.startDate);
-                const checkOutDate = formatUkDate(booking.endDate);
-
-                const emailHtml = createBookingRequestEmail({
-                    listing: { title: listing.title },
-                    guest: {
-                        name: booking.guestName,
-                        email: booking.guestEmail,
-                        phone: booking.guestPhone,
-                    },
-                    booking: {
-                        checkInDate,
-                        checkOutDate,
-                        nights: booking.nights,
-                        totalPrice: booking.totalPrice,
-                        extras: booking.extras,
-                        guestCount: booking.guestCount,
-                    },
-                    message: booking.message ?? undefined,
-                });
-
-                const emailData = await resend.emails.send({
-                    from: `${process.env.EMAIL_FROM_NAME} <${process.env.EMAIL_FROM_ADDRESS}>`,
-                    to: notify,
-                    replyTo: [booking.guestEmail],
-                    subject: `New Booking Request - ${listing.title} - ${checkInDate}`,
-                    html: emailHtml,
-                });
-                if (emailData.error) {
-                    console.error('Booking request email error:', emailData.error);
-                }
-                emailId = emailData.data?.id;
-            } catch (emailError) {
-                console.error('Booking request email error:', emailError);
-            }
-        }
-
-        // Confirm receipt to the guest (best effort)
-        try {
-            const guestEmail = await resend.emails.send({
-                from: `${process.env.EMAIL_FROM_NAME} <${process.env.EMAIL_FROM_ADDRESS}>`,
-                to: [booking.guestEmail],
-                replyTo: await getNotificationEmails(listing.user.email),
-                subject: `Booking request received - ${listing.title}`,
-                html: createRequestReceivedEmail({
-                    guestName: booking.guestName,
-                    listingTitle: listing.title,
-                    imageSrc: listing.imageSrc,
-                    checkInDate: formatUkDate(booking.startDate),
-                    checkOutDate: formatUkDate(booking.endDate),
-                    nights: booking.nights,
-                    guestCount: booking.guestCount,
-                    totalPrice: booking.totalPrice,
-                    extras: booking.extras,
-                }),
-            });
-            if (guestEmail.error) {
-                console.error('Guest confirmation email error:', guestEmail.error);
-            }
-        } catch (emailError) {
-            console.error('Guest confirmation email error:', emailError);
-        }
+        // The request is saved, so the guest needn't wait for the emails. Any that
+        // fail are tried again by the 15-minute job.
+        after(() => sendRequestEmails(bookingRequest.id));
 
         return NextResponse.json({
             success: true,
             requestId: bookingRequest.id,
-            emailId,
             message: 'Booking request sent successfully',
         });
 

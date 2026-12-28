@@ -6,6 +6,7 @@ import http from 'node:http';
 //   POST /emails/:id/cancel, GET /emails/:id   for scheduled emails
 //   GET  /__emails      every email received so far (for tests)
 //   DELETE /__emails    clear
+//   POST /__outage/on   refuse every email until /__outage/off
 
 export interface SentEmail {
     from: string;
@@ -19,6 +20,7 @@ export interface SentEmail {
 
 export function startMockResend(port: number): Promise<http.Server> {
     const emails: SentEmail[] = [];
+    let outage = false;
 
     const server = http.createServer((req, res) => {
         const send = (status: number, body: unknown) => {
@@ -31,6 +33,11 @@ export function startMockResend(port: number): Promise<http.Server> {
             emails.length = 0;
             return send(200, { ok: true });
         }
+        if (req.url?.startsWith('/__outage/')) {
+            outage = req.url.endsWith('/on');
+            return send(200, { outage });
+        }
+        if (outage) return send(503, { name: 'application_error', message: 'Resend is down (test)' });
         const one = req.url?.match(/^\/emails\/mock-(\d+)(\/cancel)?$/);
         const email = one && emails[Number(one[1]) - 1];
         if (email) {

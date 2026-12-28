@@ -81,6 +81,10 @@ export default async function calendarSync(options: CalendarSyncOptions) {
         const response = await axios.get(icsUrl, {
             timeout: timeoutMs,
             responseType: 'text',
+            // Followed only to another calendar site, and never a huge file
+            maxRedirects: 3,
+            beforeRedirect: (options) => assertAllowedIcsUrl(options.href),
+            maxContentLength: 5 * 1024 * 1024,
             headers: {
                 'User-Agent': 'Calendar-Sync-Bot/1.0'
             }
@@ -89,7 +93,8 @@ export default async function calendarSync(options: CalendarSyncOptions) {
 
         // An error page or empty body would parse as "no events" and wipe
         // every synced reservation, so refuse anything that isn't a calendar.
-        if (typeof icsData !== 'string' || !icsData.includes('BEGIN:VCALENDAR')) {
+        // One cut off part-way would look like cancelled bookings.
+        if (typeof icsData !== 'string' || !icsData.includes('BEGIN:VCALENDAR') || !icsData.includes('END:VCALENDAR')) {
             throw new Error('Response is not an iCalendar feed');
         }
 

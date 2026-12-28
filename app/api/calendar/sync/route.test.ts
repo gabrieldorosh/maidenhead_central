@@ -33,26 +33,26 @@ describe('POST /api/calendar/sync', () => {
 
     it('records what a successful sync did', async () => {
         mocks.calendarSync.mockImplementation(async () => ({ success: true, created: 2, updated: 0, deleted: 1 }));
-        const res = await call({ listingId: 'L1' });
+        const res = await call({ listingId: 'aaaaaaaaaaaaaaaaaaaaaaaa' });
         expect(res.status).toBe(200);
-        expect(mocks.recordSyncSuccess).toHaveBeenCalledWith('L1', expect.objectContaining({ created: 2, deleted: 1 }));
+        expect(mocks.recordSyncSuccess).toHaveBeenCalledWith('aaaaaaaaaaaaaaaaaaaaaaaa', expect.objectContaining({ created: 2, deleted: 1 }));
         expect(mocks.recordSyncFailure).not.toHaveBeenCalled();
     });
 
     it('records a failure and returns a readable error without the feed URL', async () => {
         mocks.calendarSync.mockImplementation(async () => { throw new Error(`Calendar sync failed: timeout fetching ${URL}`); });
-        const res = await call({ listingId: 'L1' });
+        const res = await call({ listingId: 'aaaaaaaaaaaaaaaaaaaaaaaa' });
         expect(res.status).toBe(502);
         const body = await res.json();
         expect(body.error).toBe('timeout fetching [feed URL]');
         expect(JSON.stringify(body)).not.toContain('SECRET');
-        expect(mocks.recordSyncFailure).toHaveBeenCalledWith('L1', expect.any(Error));
+        expect(mocks.recordSyncFailure).toHaveBeenCalledWith('aaaaaaaaaaaaaaaaaaaaaaaa', expect.any(Error));
         expect(mocks.recordSyncSuccess).not.toHaveBeenCalled();
     });
 
     it('is for admins only', async () => {
         mocks.getCurrentUser.mockImplementation(async () => ({ id: 'u', isAdmin: false }));
-        expect((await call({ listingId: 'L1' })).status).toBe(403);
+        expect((await call({ listingId: 'aaaaaaaaaaaaaaaaaaaaaaaa' })).status).toBe(403);
         expect(mocks.calendarSync).not.toHaveBeenCalled();
     });
 });

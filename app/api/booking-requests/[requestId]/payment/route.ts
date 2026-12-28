@@ -39,13 +39,18 @@ export async function PATCH(
         return NextResponse.json({ error: 'The guest paid this by card. To give the money back, cancel the booking and refund it in SumUp.' }, { status: 409 });
     }
 
-    const updated = await prisma.bookingRequest.update({
-        where: { id: request.id },
-        data: body.paid
-            ? { paymentStatus: PAYMENT_STATUS.PAID, paidAt: current.paidAt ?? new Date() }
-            : { paymentStatus: PAYMENT_STATUS.AWAITING, paidAt: null },
-        select: { paymentStatus: true, paidAt: true },
+    const updated = body.paid
+        ? { paymentStatus: PAYMENT_STATUS.PAID, paidAt: current.paidAt ?? new Date() }
+        : { paymentStatus: PAYMENT_STATUS.AWAITING, paidAt: null };
+    // Only while it's still accepted and not paid by card: someone may have
+    // cancelled it, or the guest paid, since it was looked up
+    const { count } = await prisma.bookingRequest.updateMany({
+        where: { id: request.id, status: 'ACCEPTED', OR: [{ cardPaidCheckoutId: null }, { cardPaidCheckoutId: { isSet: false } }] },
+        data: updated,
     });
+    if (count !== 1) {
+        return NextResponse.json({ error: 'This booking was just updated. Refresh and try again.' }, { status: 409 });
+    }
 
     // Already paid by bank transfer: don't let a card pay again
     if (body.paid) after(() => closeCardCheckouts(request.id));

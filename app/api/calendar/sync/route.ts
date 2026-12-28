@@ -15,7 +15,7 @@ export async function POST(request: Request) {
         // request body, so it has been validated by the listing ICS route.
         const { listingId, forceResync = false } = body;
 
-        if (!listingId || typeof listingId !== 'string') {
+        if (typeof listingId !== 'string' || !/^[a-f0-9]{24}$/i.test(listingId)) {
             return NextResponse.json({ error: 'Missing listingId' }, { status: 400 });
         }
 

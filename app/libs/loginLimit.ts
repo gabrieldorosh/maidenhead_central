@@ -46,6 +46,24 @@ export async function allowLoginAttempt(email: string, ip: string, now = new Dat
     return false;
 }
 
+// Other forms anyone can send, so one place can't flood an inbox or the hosts
+export const REQUEST_LIMITS = {
+    signUp: { max: 10, windowMs: 60 * MINUTE },
+    passwordReset: { max: 10, windowMs: 60 * MINUTE },
+    bookingRequest: { max: 8, windowMs: 60 * MINUTE },
+} as const;
+
+/** Counts one use of a form from this address. False if there have been too many. */
+export async function allowFromPlace(form: string, headers: globalThis.Headers, { max, windowMs }: { max: number; windowMs: number }, now = new Date()): Promise<boolean> {
+    const ip = clientIp({ 'x-real-ip': headers.get('x-real-ip') ?? undefined, 'x-forwarded-for': headers.get('x-forwarded-for') ?? undefined });
+    // Named after the form, so these never count as log-in attempts
+    const hash = loginKey(`${form}:${ip}`);
+    const used = await prisma.loginAttempt.count({ where: { ipHash: hash, createdAt: { gte: new Date(now.getTime() - windowMs) } } });
+    if (used >= max) return false;
+    await prisma.loginAttempt.create({ data: { emailHash: hash, ipHash: hash, createdAt: now }, select: { id: true } });
+    return true;
+}
+
 /** After the right password, or a password reset. */
 export async function clearLoginAttempts(email: string): Promise<void> {
     await prisma.loginAttempt.deleteMany({ where: { emailHash: loginKey(email) } });

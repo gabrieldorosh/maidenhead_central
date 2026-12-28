@@ -3,6 +3,7 @@ import prisma from '../../libs/prismadb';
 import { NextResponse } from 'next/server';
 import { sendVerificationEmail } from '../../libs/emailVerification';
 import { passwordProblem } from '../../libs/passwordRules';
+import { allowFromPlace, REQUEST_LIMITS } from '../../libs/loginLimit';
 
 export async function POST(
     request: Request
@@ -21,6 +22,10 @@ export async function POST(
     const problem = passwordProblem(password, email);
     if (problem) {
         return NextResponse.json({ error: problem }, { status: 400 });
+    }
+
+    if (!(await allowFromPlace('sign-up', request.headers, REQUEST_LIMITS.signUp))) {
+        return NextResponse.json({ error: 'Too many attempts. Please try again in an hour.' }, { status: 429 });
     }
 
     const existing = await prisma.user.findFirst({

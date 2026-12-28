@@ -1,3 +1,7 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
+
+const digest = (value: string) => createHash('sha256').update(value).digest();
+
 /**
  * Checks a request against the cron secret.
  *
@@ -22,5 +26,6 @@ export function isAuthorizedCronRequest(request: Request): boolean {
         : null;
     const queryToken = new URL(request.url).searchParams.get('token');
 
-    return (headerToken || queryToken) === secret;
+    // Compared in constant time, so the answer's speed gives nothing away
+    return timingSafeEqual(digest(headerToken || queryToken || ''), digest(secret));
 }

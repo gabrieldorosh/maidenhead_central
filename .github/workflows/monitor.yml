@@ -1,8 +1,8 @@
 name: Site health
 
-# Checks the live site every morning (#69). If the database is unreachable
-# or the calendar sync hasn't run in 36 hours, this fails and GitHub emails
-# the repo owner. Catches the scheduled sync silently not running, which
+# Checks the live site every three hours (#69). If the database is unreachable,
+# the calendar sync hasn't run in 36 hours or the job that emails guests has
+# stopped, this fails and GitHub emails the repo owner. Catches the scheduled sync silently not running, which
 # in-app alerts can't.
 #
 # Set the repository variable SITE_URL (Settings > Secrets and variables >
@@ -10,7 +10,7 @@ name: Site health
 
 on:
   schedule:
-    - cron: '0 9 * * *' # 09:00 UTC, after the 06:00 sync
+    - cron: '20 */3 * * *'
   workflow_dispatch:
 
 permissions:

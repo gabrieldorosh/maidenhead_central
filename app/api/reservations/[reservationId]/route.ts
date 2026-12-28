@@ -15,7 +15,7 @@ export async function DELETE(
     const currentUser = await getCurrentUser();
 
     if (!currentUser) {
-        return NextResponse.error();
+        return NextResponse.json({ error: 'Unauthorised' }, { status: 401 });
     }
 
     const { reservationId } = await params;

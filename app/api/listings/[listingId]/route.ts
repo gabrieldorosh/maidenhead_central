@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { requireAdmin } from "@/app/libs/admin";
 import prisma from "@/app/libs/prismadb";
+import { RESERVATION_SOURCE } from "@/app/libs/reservationSource";
 import { parseMoney } from "@/app/libs/money";
 import { validateDiscounts } from "@/app/libs/discounts";
 import { validAmenities } from "@/app/libs/amenities";
@@ -253,8 +254,18 @@ export async function DELETE(
 
     const { listingId } = await params;
 
-    if (!listingId || typeof listingId !== "string") {
-        throw new Error("Invalid listing ID");
+    if (!listingId || !/^[a-f0-9]{24}$/i.test(listingId)) {
+        return NextResponse.json({ error: "Listing not found" }, { status: 404 });
+    }
+
+    // Deleting a home deletes its bookings too, and with them the record of
+    // who stayed and what was paid
+    const [accepted, direct] = await Promise.all([
+        prisma.bookingRequest.count({ where: { listingId, OR: [{ status: "ACCEPTED" }, { paymentStatus: "PAID" }] } }),
+        prisma.reservation.count({ where: { listingId, source: RESERVATION_SOURCE.MANUAL } }),
+    ]);
+    if (accepted + direct > 0) {
+        return NextResponse.json({ error: "This home has bookings, so it can't be deleted. Archive it instead to keep their records." }, { status: 409 });
     }
 
     const listing = await prisma.listing.deleteMany({

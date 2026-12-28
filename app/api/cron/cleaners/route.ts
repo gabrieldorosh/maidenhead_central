@@ -2,6 +2,7 @@ import { siteUrl } from '@/app/libs/siteUrl';
 import { NextResponse } from 'next/server';
 import { createMailer } from '@/app/libs/mailer';
 
+import { isAuthorizedCronRequest } from '@/app/libs/cronAuth';
 import prisma from '@/app/libs/prismadb';
 import { getTurnovers, withAssignments } from '@/app/libs/cleaningSchedule.server';
 import { hasChanges, NOTIFY_DAYS_AHEAD, scheduleChangesSince, Turnover, ukDateKey } from '@/app/libs/cleaningSchedule';
@@ -29,11 +30,7 @@ function readSnapshot(fingerprint: string | undefined): Turnover[] | null {
     }
 }
 export async function GET(request: Request) {
-    // Vercel sends "Authorization: Bearer $CRON_SECRET". Switch to the shared
-    // helper in app/libs/cronAuth.ts once PR #84 is merged.
-    const secret = process.env.CRON_SECRET || process.env.CRON_SECRET_TOKEN;
-    const provided = request.headers.get('authorization')?.replace(/^Bearer /, '');
-    if (!secret || provided !== secret) {
+    if (!isAuthorizedCronRequest(request)) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

@@ -16,7 +16,7 @@ export async function PATCH(
 
         const { listingId } = await params;
 
-        if (!listingId || typeof listingId !== 'string') {
+        if (!listingId || !/^[a-f0-9]{24}$/i.test(listingId)) {
             return NextResponse.json({ error: 'Invalid ID' }, { status: 400 });
         }
 

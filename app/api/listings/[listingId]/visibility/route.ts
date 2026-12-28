@@ -12,11 +12,11 @@ export async function PATCH(
     if (response) return response;
 
     const { listingId } = await params;
-    if (!listingId || typeof listingId !== 'string') {
+    if (!listingId || !/^[a-f0-9]{24}$/i.test(listingId)) {
         return NextResponse.json({ error: 'Invalid ID' }, { status: 400 });
     }
 
-    const { visibility } = await request.json();
+    const { visibility } = await request.json().catch(() => ({}));
     if (!isListingVisibility(visibility)) {
         return NextResponse.json({
             error: `visibility must be one of: ${LISTING_VISIBILITY.join(', ')}`

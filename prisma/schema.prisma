@@ -129,6 +129,14 @@ type WhatsAppHome {
   number String
 }
 
+// When a scheduled job last finished, so the health check notices if one stops.
+// lastError is what went wrong on the last run, if anything did.
+model JobRun {
+  id String @id @map("_id") // e.g. "check-in"
+  finishedAt DateTime
+  lastError String?
+}
+
 model CleanAssignment {
   id String @id @default(auto()) @map("_id") @db.ObjectId
   key String @unique // turnoverKey, e.g. "<listingId>|2027-07-08" or "...|refresh"
@@ -323,6 +331,7 @@ model Reservation {
   listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
 
   @@index([listingId, icalUid])
+  @@index([listingId, endDate])
 }
 
 enum BookingRequestStatus {
@@ -398,6 +407,9 @@ model BookingRequest {
   checkoutReminderSentAt DateTime? // evening before check-out
   thankYouSentAt DateTime? // after check-out
   receiptSentAt DateTime? // payment receipt emailed to the guest (#60), once
+  // True until the "new request" emails have gone, so failed ones are tried again
+  hostEmailPending Boolean?
+  guestEmailPending Boolean?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -405,6 +417,7 @@ model BookingRequest {
   listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
 
   @@index([listingId, status])
+  @@index([status, startDate])
 }
 
 // Demo site only (DEMO_MODE=true): emails the site would have sent, shown at
