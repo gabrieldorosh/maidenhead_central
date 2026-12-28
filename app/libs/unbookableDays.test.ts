@@ -1,7 +1,7 @@
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { describe, expect, it } from 'vitest';
 
-import { stayIsFree, unbookableDays } from './unbookableDays';
+import { stayIsFree, endsOfRuns, unbookableDays } from './unbookableDays';
 
 const stay = (startDate: string, endDate: string) => ({
     startDate: `${startDate}T00:00:00.000Z`,
@@ -81,5 +81,14 @@ describe('stayIsFree', () => {
         expect(free('2027-01-30', '2027-02-03')).toBe(false);
         expect(free('2027-02-05', '2027-02-05')).toBe(false);
         expect(free('2027-02-30', '2027-03-04')).toBe(false);
+    });
+});
+
+describe('endsOfRuns', () => {
+    const day = (key: string) => parseISO(key);
+    it('keeps the first and last day of each run, whatever the order', () => {
+        const days = ['2026-10-25', '2026-10-24', '2026-10-26', '2026-10-30', '2026-11-02', '2026-11-03'].map(day);
+        expect(endsOfRuns(days)).toEqual(['2026-10-24', '2026-10-26', '2026-10-30', '2026-11-02', '2026-11-03'].map(day));
+        expect(endsOfRuns([])).toEqual([]);
     });
 });

@@ -5,6 +5,7 @@ import { format, parseISO } from "date-fns";
 import { DateRange, Range, RangeKeyDict } from "react-date-range";
 
 import useUkToday from "@/app/hooks/useUkToday";
+import { dayKey, endsOfRuns } from "@/app/libs/unbookableDays";
 
 import 'react-date-range/dist/styles.css'; 
 import 'react-date-range/dist/theme/default.css';
@@ -16,7 +17,7 @@ interface CalendarProps {
     tooShortDates?: Date[]; // free, but in a gap shorter than the minimum stay
 }
 
-const dayKeys = (days: Date[] = []) => new Set(days.map((day) => format(day, "yyyy-MM-dd")));
+const dayKeys = (days: Date[] = []) => new Set(days.map(dayKey));
 
 const Calendar: React.FC<CalendarProps> = ({
     value,
@@ -30,12 +31,19 @@ const Calendar: React.FC<CalendarProps> = ({
     // Booked days are struck through; past days and short gaps are only faded
     const booked = useMemo(() => dayKeys(bookedDates), [bookedDates]);
     const tooShort = useMemo(() => dayKeys(tooShortDates), [tooShortDates]);
-    const disabledDates = useMemo(
-        () => [...(bookedDates ?? []), ...(tooShortDates ?? [])],
+    const isUnavailable = (day: Date) => {
+        const key = dayKey(day);
+        return booked.has(key) || tooShort.has(key);
+    };
+    // The calendar compares every day it draws with every date in this list, and
+    // homes are often closed for a year or more. It also uses the list to stop a
+    // stay at the nearest taken day, so the ends of each run are all it needs.
+    const runEnds = useMemo(
+        () => endsOfRuns([...(bookedDates ?? []), ...(tooShortDates ?? [])]),
         [bookedDates, tooShortDates]
     );
     const renderDay = (day: Date) => {
-        const key = format(day, "yyyy-MM-dd");
+        const key = dayKey(day);
         const isBooked = booked.has(key);
         const reason = isBooked ? "booked" : tooShort.has(key) ? "gap too short for the minimum stay" : null;
         return (
@@ -54,7 +62,8 @@ const Calendar: React.FC<CalendarProps> = ({
             showDateDisplay={false}
             minDate={today}
             weekStartsOn={1}
-            disabledDates={disabledDates}
+            disabledDates={runEnds}
+            disabledDay={isUnavailable}
             dayContentRenderer={renderDay}
             ariaLabels={{
                 monthPicker: 'Month',

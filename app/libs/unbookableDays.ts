@@ -1,4 +1,4 @@
-import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns';
+import { addDays, differenceInCalendarDays, parseISO } from 'date-fns';
 
 import { toCalendarDay } from './stayDates';
 
@@ -7,7 +7,9 @@ export interface UnbookableDays {
     tooShort: Date[]; // free, but the gap is shorter than the minimum stay
 }
 
-const dayKey = (day: Date) => format(day, 'yyyy-MM-dd');
+// YYYY-MM-DD. By hand, as date-fns takes several times longer and homes can be closed for years
+export const dayKey = (day: Date) =>
+    `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
 
 /**
  * Days a guest can't use as a check-in or a check-out. `today` is YYYY-MM-DD.
@@ -55,6 +57,16 @@ export function unbookableDays(
         gap = [];
     }
     return result;
+}
+
+// The first and last day of every run of days in a row, in order
+export function endsOfRuns(days: Date[]): Date[] {
+    const sorted = [...days].sort((a, b) => a.getTime() - b.getTime());
+    return sorted.filter((day, i) =>
+        i === 0 || i === sorted.length - 1
+        || differenceInCalendarDays(day, sorted[i - 1]) > 1
+        || differenceInCalendarDays(sorted[i + 1], day) > 1
+    );
 }
 
 // Whether nobody is staying on any night of a stay, and it hasn't started.

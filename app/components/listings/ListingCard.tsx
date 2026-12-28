@@ -9,7 +9,7 @@ import IconFacts, { homeFacts } from "../IconFacts";
 
 import { SafeUser, SafeListing, SafeReservation } from "@/app/types";
 import { PROPERTY_AREA } from "@/app/libs/siteLocation";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { format} from "date-fns";
 import { toCalendarDay } from "@/app/libs/stayDates";
 import Image from "next/image";
@@ -73,6 +73,10 @@ const ListingCard: React.FC<ListingCardProps> = ({
         : offer ? discountHeadline(offer) : null;
 
     const [wanted, setWanted] = useState(false);
+    useEffect(() => {
+        const timer = window.setTimeout(() => setWanted(true), 1500);
+        return () => window.clearTimeout(timer);
+    }, []);
 
     const reservationDate = useMemo(() => {
         if (!reservation) {
@@ -91,7 +95,8 @@ const ListingCard: React.FC<ListingCardProps> = ({
                 href={`${listingPath(data)}${stayQuery({ guests, startDate, endDate })}`}
                 className="absolute inset-0 z-10 rounded-2xl"
                 aria-label={`Open ${data.title}`}
-                // Fetched as someone points at or touches the card, so it's there by the click
+                // Fetched once the page has settled, or sooner for a card someone points at
+                // or touches, so it's there by the click
                 prefetch={wanted ? true : null}
                 onMouseEnter={() => setWanted(true)}
                 onTouchStart={() => setWanted(true)}
