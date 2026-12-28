@@ -42,6 +42,12 @@ describe('createMailer', () => {
         expect(result).toMatchObject({ data: { id: 'demo-1' }, error: null });
     });
 
+    it('names a sender in the demo when none is set', async () => {
+        vi.stubEnv('DEMO_MODE', 'true');
+        await createMailer().emails.send({ ...payload, from: 'Maidenhead Central <undefined>' });
+        expect(mocks.create.mock.calls[0][0].data.from).toBe('Maidenhead Central (demo) <demo@demo.maidenhead.test>');
+    });
+
     it('reports an error instead of sending when the demo inbox fails', async () => {
         vi.stubEnv('DEMO_MODE', 'true');
         mocks.create.mockRejectedValue(new Error('db down'));

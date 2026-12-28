@@ -1,11 +1,10 @@
+import { escapeHtml } from '@/app/libs/bookingRules';
+import { emailPage, smallPrint } from '@/app/libs/emailTemplates';
 import { createMailer } from '@/app/libs/mailer';
 
 // Error alerts by email (#69). Sent to ALERT_EMAILS (comma-separated), or
 // ADMIN_EMAILS if that isn't set. Never throws: a failed alert must not
 // break the thing that was reporting a failure.
-
-const escape = (value: string) =>
-    value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 export function alertRecipients(env: Record<string, string | undefined> = process.env): string[] {
     return (env.ALERT_EMAILS || env.ADMIN_EMAILS || '')
@@ -33,8 +32,12 @@ export function redact(text: string): string {
 }
 
 export function buildAlertHtml(subject: string, details: string[]): string {
-    const items = details.map((line) => `<li>${escape(redact(line))}</li>`).join('');
-    return `<p><strong>${escape(redact(subject))}</strong></p>${items ? `<ul>${items}</ul>` : ''}<p style="color:#5b6475">Sent by Maidenhead Central at ${new Date().toISOString()}. Check the Vercel logs for full details.</p>`;
+    const items = details.map((line) => `<li style="margin: 4px 0;">${escapeHtml(redact(line))}</li>`).join('');
+    return emailPage(
+        redact(subject),
+        'Check the Vercel logs for full details.',
+        `${items ? `<ul style="margin: 14px 0 0; padding-left: 20px; font-size: 14px; color: #2b3550; overflow-wrap: anywhere;">${items}</ul>` : ''}${smallPrint(`Sent ${new Date().toISOString()}`)}`
+    );
 }
 
 export async function sendAlert(subject: string, details: string[] = []): Promise<boolean> {

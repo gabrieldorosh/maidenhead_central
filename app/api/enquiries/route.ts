@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { createMailer } from '@/app/libs/mailer';
-import { escapeHtml } from '@/app/libs/bookingRules';
+import { createEnquiryEmail } from '@/app/libs/hostEmails';
 import { publicListingWhere } from '@/app/libs/listingVisibility';
 import { getNotificationEmails } from '@/app/libs/notificationEmails.server';
 import prisma from '@/app/libs/prismadb';
@@ -50,11 +50,7 @@ export async function POST(request: Request) {
             to,
             replyTo: [enquiry.email],
             subject: `Enquiry from ${enquiry.name}${listing ? ` - ${listing.title}` : ''}`,
-            html: `
-                <p><strong>${escapeHtml(enquiry.name)}</strong> sent a message from the contact page. Reply to this email to answer them.</p>
-                <p>Email: ${escapeHtml(enquiry.email)}${enquiry.phone ? `<br>Phone: ${escapeHtml(enquiry.phone)}` : ''}${listing ? `<br>About: ${escapeHtml(listing.title)}` : ''}</p>
-                <div style="white-space: pre-line; padding: 16px; background: #f3f7fd; border-radius: 12px;">${escapeHtml(enquiry.message)}</div>
-            `,
+            html: createEnquiryEmail({ ...enquiry, listingTitle: listing?.title }),
         });
         if (error) throw error;
     } catch (error) {

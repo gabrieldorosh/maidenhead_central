@@ -6,7 +6,7 @@ import { escapeHtml } from './bookingRules';
 // ---- The shared look: small and plain, so the main thing fits on one phone screen ----
 
 // `intro` and `body` are HTML, so escape anything typed by a person
-function emailPage(title: string, intro: string, body: string): string {
+export function emailPage(title: string, intro: string, body: string): string {
   return `
     <!DOCTYPE html>
     <html lang="en">
@@ -36,33 +36,39 @@ const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 type Row = [label: string, value: string | null | undefined];
 
 // Label on the left, value on the right; rows with no value are left out
-const rowsHtml = (rows: Row[]) => rows.filter(([, value]) => value).map(([label, value]) => `
+export const rowsHtml = (rows: Row[]) => rows.filter(([, value]) => value).map(([label, value]) => `
                         <tr>
                             <td style="padding: 4px 12px 4px 0; color: #5b6475; vertical-align: top; white-space: nowrap;">${label}</td>
                             <td style="padding: 4px 0; text-align: right; color: #0d1b3a;">${escapeHtml(value!).replace(/\n/g, '<br>')}</td>
                         </tr>`).join('');
 
-const totalHtml = (label: string, amount: number) => `
+export const linkRow = (label: string, href: string, text: string) => `
+                        <tr>
+                            <td style="padding: 4px 12px 4px 0; color: #5b6475; vertical-align: top;">${label}</td>
+                            <td style="padding: 4px 0; text-align: right;"><a href="${escapeHtml(href)}" style="color: #0047ab;">${escapeHtml(text)}</a></td>
+                        </tr>`;
+
+export const totalHtml = (label: string, amount: number) => `
                         <tr>
                             <td style="padding: 8px 0 0; font-size: 16px; font-weight: 700;">${label}</td>
                             <td style="padding: 8px 0 0; font-size: 20px; font-weight: 800; text-align: right;">${formatPounds(amount)}</td>
                         </tr>`;
 
-const detailsTable = (rows: string) => `
+export const detailsTable = (rows: string) => `
                     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin: 18px 0 10px; padding-top: 10px; border-top: 1px solid #e3e8f1; font-size: 14px;">${rows}
                     </table>`;
 
-const button = (href: string, content: string, style = 'background: #0047ab; border: 1px solid #0047ab; color: #ffffff;') =>
+export const button = (href: string, content: string, style = 'background: #0047ab; border: 1px solid #0047ab; color: #ffffff;') =>
   `<a href="${escapeHtml(href)}" style="display: block; margin-top: 12px; padding: 13px 16px; border-radius: 12px; text-align: center; text-decoration: none; font-size: 15px; line-height: 24px; font-weight: 700; ${style}">${content}</a>`;
 
-const smallPrint = (html: string) => `<p style="margin: 18px 0 0 0; font-size: 13px; color: #5b6475;">${html}</p>`;
+export const smallPrint = (html: string) => `<p style="margin: 18px 0 0 0; font-size: 13px; color: #5b6475;">${html}</p>`;
 
 // Longer text the host wrote, such as directions, after the main details
 const textSection = (title: string, text: string | null | undefined) => (text ? `
                     <h2 style="margin: 22px 0 4px 0; font-size: 15px; font-weight: 700; color: #0d1b3a;">${title}</h2>
                     <div style="font-size: 14px; color: #2b3550; white-space: pre-line;">${escapeHtml(text)}</div>` : '');
 
-const inBox = (html: string) =>
+export const inBox = (html: string) =>
   `<div style="margin-top: 16px; padding: 14px 16px; background: #f3f7fd; border-radius: 12px; color: #2b3550; white-space: pre-line;">${html}</div>`;
 
 // The word and time stay together (\u00a0) if the line is too long
@@ -117,11 +123,6 @@ interface BookingRequestEmailProps {
 // To the hosts when a guest asks to book: who, when and how much, with a
 // button to the page where they answer. Replying goes to the guest.
 export function createBookingRequestEmail({ listing, guest, booking, message }: BookingRequestEmailProps): string {
-  const linkRow = (label: string, href: string, text: string) => `
-                        <tr>
-                            <td style="padding: 4px 12px 4px 0; color: #5b6475; vertical-align: top;">${label}</td>
-                            <td style="padding: 4px 0; text-align: right;"><a href="${escapeHtml(href)}" style="color: #0047ab;">${escapeHtml(text)}</a></td>
-                        </tr>`;
   return emailPage(
     `${guest.name} would like to stay`,
     `${escapeHtml(listing.title)}, ${count(booking.nights, 'night')}, ${count(booking.guestCount, 'guest')}`,
@@ -262,6 +263,12 @@ const whereAndWhen = ({ checkInDate, checkOutDate }: Pick<StayEmailBase, 'checkI
 const arrivalSections = (info?: StayInfo | null) =>
   `${textSection('Getting there and arriving', info?.arrivalInstructions)}${textSection('House rules', info?.houseRules)}`;
 
+const codeBox = (doorCode: string) => `
+                    <div style="margin-top: 16px; padding: 14px 16px; background: #f3f7fd; border-radius: 12px; text-align: center;">
+                        <div style="font-size: 13px; color: #5b6475;">Lockbox code</div>
+                        <div style="font-size: 30px; line-height: 1.3; font-weight: 700; letter-spacing: 6px; font-family: 'Courier New', monospace;">${escapeHtml(doorCode)}</div>
+                    </div>`;
+
 // Sent to the guest on check-in day, only once the booking is paid (#59).
 export function createCheckInEmail({ guestName, listingTitle, doorCode, reference, info, ...dates }: StayEmailBase & {
   doorCode: string;
@@ -270,11 +277,7 @@ export function createCheckInEmail({ guestName, listingTitle, doorCode, referenc
   return emailPage(
     'Your check-in details',
     `Hi ${escapeHtml(guestName)}, here is everything you need for ${escapeHtml(listingTitle)}.`,
-    `
-                    <div style="margin-top: 16px; padding: 14px 16px; background: #f3f7fd; border-radius: 12px; text-align: center;">
-                        <div style="font-size: 13px; color: #5b6475;">Lockbox code</div>
-                        <div style="font-size: 30px; line-height: 1.3; font-weight: 700; letter-spacing: 6px; font-family: 'Courier New', monospace;">${escapeHtml(doorCode)}</div>
-                    </div>${detailsTable(rowsHtml([
+    `${codeBox(doorCode)}${detailsTable(rowsHtml([
       ...whereAndWhen(dates, info),
       ['Wi-Fi network', info?.wifiName],
       ['Wi-Fi password', info?.wifiPassword],
@@ -304,25 +307,19 @@ export function createHostLockboxReminderEmail({
   paid,
   requestsUrl,
 }: HostLockboxReminderProps): string {
-  return `
-    <!DOCTYPE html>
-    <html lang="en">
-    <head><meta charset="utf-8"><title>Set the lockbox for ${escapeHtml(guestName)}</title></head>
-    <body style="margin: 0; padding: 24px; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #0d1b3a;">
-        <div style="max-width: 600px; margin: 0 auto;">
-            <h1 style="font-size: 22px; margin: 0 0 12px 0;">Set the lockbox for ${escapeHtml(guestName)}</h1>
-            <p style="margin: 0 0 12px 0;">${escapeHtml(guestName)} checks in to ${escapeHtml(listingTitle)} on ${escapeHtml(checkInDate)}.</p>
-            ${doorCode && codeFromPrevious
-              ? `<p style="margin: 0 0 12px 0;">No new code is set, so the guest will be sent the last one used on this website: <strong style="font-family: 'Courier New', monospace; font-size: 20px; letter-spacing: 3px;">${escapeHtml(doorCode)}</strong>. If the lockbox has been changed since, for example for an Airbnb guest, enter the current code on the Bookings page.</p>`
-              : doorCode
-              ? `<p style="margin: 0 0 12px 0;">Set the lockbox to <strong style="font-family: 'Courier New', monospace; font-size: 20px; letter-spacing: 3px;">${escapeHtml(doorCode)}</strong>.</p>`
-              : `<p style="margin: 0 0 12px 0;"><strong>No door code is set yet.</strong> Generate or enter one on the Bookings page, or the guest won't get their check-in email.</p>`}
-            ${paid ? '' : `<p style="margin: 0 0 12px 0;"><strong>Payment hasn't been marked as received.</strong> The guest only gets the code once you mark the booking as paid.</p>`}
-            <p style="margin: 0;"><a href="${escapeHtml(requestsUrl)}">Open bookings</a></p>
-        </div>
-    </body>
-    </html>
-  `;
+  const about = !doorCode
+    ? "<strong>No door code is set yet.</strong> Set one, or the guest won't get their check-in email."
+    : codeFromPrevious
+      ? 'No new code is set, so the guest will be sent this one, the last used on this website. If the lockbox has been changed since, for example for an Airbnb guest, enter the current code on the Bookings page.'
+      : '';
+  const paragraph = (html: string) => `<p style="margin: 14px 0 0 0; color: #2b3550;">${html}</p>`;
+  return emailPage(
+    `Set the lockbox for ${guestName}`,
+    `${escapeHtml(guestName)} checks in to ${escapeHtml(listingTitle)} on ${escapeHtml(checkInDate)}.`,
+    `${doorCode ? codeBox(doorCode) : ''}${about ? paragraph(about) : ''}
+                    ${paid ? '' : paragraph("<strong>Payment hasn't been marked as received.</strong> The guest only gets the code once you mark the booking as paid.")}
+                    ${button(requestsUrl, doorCode ? 'Open bookings' : 'Set the door code')}`
+  );
 }
 
 interface VerifyEmailProps {

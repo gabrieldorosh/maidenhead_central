@@ -27,7 +27,10 @@ async function saveDemoEmail(payload: SendPayload): Promise<SendResult> {
     try {
         const saved = await prisma.demoEmail.create({
             data: {
-                from: String(fields.from ?? ''),
+                // The demo may have no sender address set
+                from: String(fields.from ?? '').includes('<undefined>')
+                    ? 'Maidenhead Central (demo) <demo@demo.maidenhead.test>'
+                    : String(fields.from ?? ''),
                 to: asList(fields.to),
                 cc: asList(fields.cc),
                 bcc: asList(fields.bcc),

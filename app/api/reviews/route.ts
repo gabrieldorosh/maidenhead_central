@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { NextResponse } from 'next/server';
 
-import { escapeHtml } from '@/app/libs/bookingRules';
+import { createNewReviewEmail } from '@/app/libs/hostEmails';
 import { listingPath } from '@/app/libs/listingAddress';
 import { notifyHosts } from '@/app/libs/notifyHosts';
 import prisma from '@/app/libs/prismadb';
@@ -32,9 +32,7 @@ export async function POST(request: Request) {
     const { name, rating, text } = checked.value;
     await notifyHosts(
         `New ${rating}-star review - ${stay.listing.title}`,
-        `<p><strong>${escapeHtml(name)}</strong> gave ${escapeHtml(stay.listing.title)} ${rating} out of 5.</p>
-        <div style="white-space: pre-line; padding: 16px; background: #f3f7fd; border-radius: 12px;">${escapeHtml(text)}</div>
-        <p>It's on <a href="${siteUrl()}${listingPath(stay.listing)}#reviews">the home's page</a> now.</p>`
+        createNewReviewEmail({ name, rating, text, listingTitle: stay.listing.title, reviewUrl: `${siteUrl()}${listingPath(stay.listing)}#reviews` })
     );
     return NextResponse.json({ ok: true }, { status: 201 });
 }

@@ -3,9 +3,8 @@ import { Prisma } from '@prisma/client';
 import prisma from './prismadb';
 import * as ical from 'node-ical';
 import { assertAllowedIcsUrl } from './icsUrl';
-import { escapeHtml, formatUkDate } from './bookingRules';
+import { createDoubleBookingEmail } from './hostEmails';
 import { notifyHosts } from './notifyHosts';
-import { siteUrl } from './siteUrl';
 import { DEMO_SYNC_OFF_MESSAGE, isDemoMode } from './demo';
 
 import { dropEchoes, extractFeedEvents, FeedEvent, planSync } from './calendarSyncPlan';
@@ -45,12 +44,7 @@ async function withRetry<T>(work: () => Promise<T>, attempts = 3): Promise<T> {
 }
 
 async function notifyDoubleBooking(listing: { title: string }, clashes: FeedEvent[]) {
-    await notifyHosts(
-        `Double booking: ${listing.title}`,
-        `<p><strong>${escapeHtml(listing.title)}</strong> has been booked on another site for dates that are already booked on this website:</p><ul>${
-            clashes.map((c) => `<li>${escapeHtml(formatUkDate(c.startDate))} to ${escapeHtml(formatUkDate(c.endDate))}</li>`).join('')
-        }</ul><p>Both bookings still stand. Decide which guest to keep and contact the other one as soon as you can.</p><p><a href="${siteUrl()}/bookings">Open bookings</a></p>`
-    );
+    await notifyHosts(`Double booking: ${listing.title}`, createDoubleBookingEmail(listing.title, clashes));
 }
 
 // Synced reservations that belong to one feed of a listing

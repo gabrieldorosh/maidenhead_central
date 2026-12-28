@@ -1,9 +1,8 @@
-import { escapeHtml, formatUkDate } from './bookingRules';
-import { formatPounds } from './money';
+import { formatUkDate } from './bookingRules';
+import { createPaymentOverdueEmail } from './hostEmails';
 import { notifyHosts } from './notifyHosts';
 import { isPaymentOverdue, PAYMENT_STATUS } from './payments';
 import prisma from './prismadb';
-import { siteUrl } from './siteUrl';
 
 /**
  * Tells the hosts, once, that a booking is past its payment date. Nothing is
@@ -31,10 +30,17 @@ export async function sendPaymentOverdueNoticeIfDue(requestId: string, now = new
 
     const sent = await notifyHosts(
         `Payment overdue: ${request.guestName}, ${formatUkDate(request.startDate)}`,
-        `<p>${escapeHtml(request.guestName)}'s payment for ${escapeHtml(request.listing.title)} was due by ${escapeHtml(formatUkDate(request.paymentDueAt!))} and isn't marked as received.</p>
-        <p>Amount: <strong>${formatPounds(request.totalPrice)}</strong><br>Reference: <strong>${escapeHtml(request.paymentReference)}</strong><br>Stay: ${escapeHtml(formatUkDate(request.startDate))} to ${escapeHtml(formatUkDate(request.endDate))}</p>
-        <p>Check your bank. If it's there, mark the booking as paid. If not, contact the guest (${escapeHtml(request.guestEmail)}, ${escapeHtml(request.guestPhone)}) or cancel the booking. It stays booked until you do.</p>
-        <p><a href="${siteUrl()}/bookings">Open bookings</a></p>`,
+        createPaymentOverdueEmail({
+            guestName: request.guestName,
+            listingTitle: request.listing.title,
+            startDate: request.startDate,
+            endDate: request.endDate,
+            reference: request.paymentReference,
+            amount: request.totalPrice,
+            dueAt: request.paymentDueAt!,
+            guestEmail: request.guestEmail,
+            guestPhone: request.guestPhone,
+        }),
         request.listing.user.email
     );
     if (!sent) {

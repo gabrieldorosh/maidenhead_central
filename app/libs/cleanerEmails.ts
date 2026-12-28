@@ -1,7 +1,6 @@
+import { escapeHtml } from './bookingRules';
+import { button, emailPage } from './emailTemplates';
 import type { ScheduleChanges, Turnover } from './cleaningSchedule';
-
-const escape = (value: string) =>
-    value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 const formatKey = (dateKey: string) =>
     new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
@@ -15,13 +14,13 @@ function describe(t: Turnover & { note?: string | null }, titles: Record<string,
             : t.nextCheckIn
                 ? `next guests arrive ${formatKey(t.nextCheckIn)}`
                 : 'no next booking yet';
-    const note = t.note ? `<br><span style="color: #2b3550;">Note: ${escape(t.note)}</span>` : '';
-    return `<strong>${escape(formatKey(t.checkOut))}</strong>: ${escape(titles[t.listingId] ?? 'Property')} (${next})${note}`;
+    const note = t.note ? `<br><span style="color: #2b3550;">Note: ${escapeHtml(t.note)}</span>` : '';
+    return `<strong>${escapeHtml(formatKey(t.checkOut))}</strong>: ${escapeHtml(titles[t.listingId] ?? 'Property')} (${next})${note}`;
 }
 
 function section(title: string, items: string[]): string {
     if (items.length === 0) return '';
-    return `<h2 style="font-size: 17px; margin: 20px 0 8px 0;">${title}</h2><ul style="margin: 0; padding-left: 20px;">${items
+    return `<h2 style="margin: 22px 0 4px 0; font-size: 15px; font-weight: 700; color: #0d1b3a;">${title}</h2><ul style="margin: 0; padding-left: 20px; font-size: 14px; color: #2b3550;">${items
         .map((item) => `<li style="margin: 4px 0;">${item}</li>`)
         .join('')}</ul>`;
 }
@@ -37,36 +36,17 @@ interface CleanerScheduleEmailProps {
 
 // Tells a cleaner about their schedule, or what changed in it (#63).
 export function createCleanerScheduleEmail({ name, titles, scheduleUrl, firstSchedule, changes }: CleanerScheduleEmailProps): string {
-    const greeting = `Hi ${escape(name || 'there')},`;
-    const body = firstSchedule
-        ? `<p>Here are your upcoming cleans. We'll email you whenever a booking is added, changed or cancelled.</p>${
-            firstSchedule.length
-                ? section('Upcoming cleans', firstSchedule.map((t) => describe(t, titles)))
-                : '<p>No cleans are booked yet.</p>'
-        }`
-        : `<p>Your cleaning schedule has changed.</p>${section(
-            'New cleans',
-            (changes?.added ?? []).map((t) => describe(t, titles))
-        )}${section(
-            'Cancelled cleans',
-            (changes?.removed ?? []).map((t) => `<s>${describe(t, titles)}</s>`)
-        )}${section(
-            'Next arrival changed',
-            (changes?.changed ?? []).map(({ after }) => describe(after, titles))
-        )}`;
-
-    return `<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><title>Cleaning schedule</title></head>
-<body style="margin: 0; padding: 24px; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #0d1b3a;">
-    <div style="max-width: 600px; margin: 0 auto;">
-        <h1 style="font-size: 22px; margin: 0 0 12px 0;">Cleaning schedule</h1>
-        <p>${greeting}</p>
-        ${body}
-        <p style="margin-top: 24px;"><a href="${escape(scheduleUrl)}">See the full schedule</a></p>
-    </div>
-</body>
-</html>`;
+    const list = (cleans: Turnover[] = []) => cleans.map((t) => describe(t, titles));
+    const [title, intro, body] = firstSchedule
+        ? ['Your cleaning schedule',
+            `here are your upcoming cleans. We'll email you whenever a booking is added, changed or cancelled.${firstSchedule.length ? '' : ' No cleans are booked yet.'}`,
+            section('Upcoming cleans', list(firstSchedule))]
+        : ['Your cleaning schedule has changed',
+            "here's what is different.",
+            `${section('New cleans', list(changes?.added))}${section('Cancelled cleans', list(changes?.removed).map((clean) => `<s>${clean}</s>`))}${
+                section('Next arrival changed', list(changes?.changed.map(({ after }) => after)))}`];
+    return emailPage(title, `Hi ${escapeHtml(name || 'there')}, ${intro}`, `${body}
+                    ${button(scheduleUrl, 'See the full schedule')}`);
 }
 
 interface CleanerAllocationEmailProps {
@@ -80,18 +60,9 @@ interface CleanerAllocationEmailProps {
 // Sent when the host chooses to send a cleaner their cleans: one clean, a
 // week, a month...
 export function createCleanerAllocationEmail({ name, titles, scheduleUrl, period, cleans }: CleanerAllocationEmailProps): string {
-    return `<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><title>Your cleans</title></head>
-<body style="margin: 0; padding: 24px; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #0d1b3a;">
-    <div style="max-width: 600px; margin: 0 auto;">
-        <h1 style="font-size: 22px; margin: 0 0 12px 0;">Your cleans</h1>
-        <p>Hi ${escape(name || 'there')},</p>
-        ${cleans.length
-            ? `<p>Here ${cleans.length === 1 ? 'is your clean' : 'are your cleans'} for ${escape(period)}.</p>${section('Cleans', cleans.map((t) => describe(t, titles)))}`
-            : `<p>You have no cleans for ${escape(period)}.</p>`}
-        <p style="margin-top: 24px;"><a href="${escape(scheduleUrl)}">See your full schedule</a></p>
-    </div>
-</body>
-</html>`;
+    const intro = cleans.length
+        ? `here ${cleans.length === 1 ? 'is your clean' : 'are your cleans'} for ${escapeHtml(period)}.`
+        : `you have no cleans for ${escapeHtml(period)}.`;
+    return emailPage('Your cleans', `Hi ${escapeHtml(name || 'there')}, ${intro}`, `${section('Cleans', cleans.map((t) => describe(t, titles)))}
+                    ${button(scheduleUrl, 'See the full schedule')}`);
 }

@@ -1,8 +1,9 @@
 import { Prisma, type BookingRequest, type CardCheckout } from '@prisma/client';
 
-import { escapeHtml, formatUkDate } from './bookingRules';
+import { formatUkDate } from './bookingRules';
 import { sendCheckInEmailIfDue } from './checkInEmail';
-import { formatPounds, roundMoney } from './money';
+import { createCheckCardPaymentEmail, createPaidByCardEmail } from './hostEmails';
+import { roundMoney } from './money';
 import { notifyHosts } from './notifyHosts';
 import { payToken, payUrl } from './payLink';
 import { sendPaymentReceipt } from './paymentReceipt';
@@ -63,8 +64,13 @@ const isExpectedPayment = (checkout: SumUpCheckout, ours: CardCheckout): boolean
 const transactionCode = (checkout: SumUpCheckout): string | null =>
     checkout.transaction_code ?? checkout.transactions?.find((t) => t.status === 'SUCCESSFUL')?.transaction_code ?? null;
 
-const stayLine = (booking: BookingRequest) =>
-    `Stay: ${escapeHtml(formatUkDate(booking.startDate))} to ${escapeHtml(formatUkDate(booking.endDate))}`;
+const stayOf = (booking: BookingRequest & { listing: { title: string } }) => ({
+    guestName: booking.guestName,
+    listingTitle: booking.listing.title,
+    startDate: booking.startDate,
+    endDate: booking.endDate,
+    reference: booking.paymentReference,
+});
 
 async function afterPaid(requestId: string): Promise<void> {
     await sendPaymentReceipt(requestId);
@@ -75,9 +81,7 @@ async function afterPaid(requestId: string): Promise<void> {
     });
     await notifyHosts(
         `Paid by card: ${booking.guestName}, ${formatUkDate(booking.startDate)}`,
-        `<p>${escapeHtml(booking.guestName)} has paid <strong>${formatPounds(booking.totalPrice)}</strong> by card for ${escapeHtml(booking.listing.title)}. The booking is marked as paid.</p>
-        <p>${stayLine(booking)}<br>Reference: ${escapeHtml(booking.paymentReference)}</p>
-        <p><a href="${siteUrl()}/bookings">Open bookings</a></p>`,
+        createPaidByCardEmail({ ...stayOf(booking), amount: booking.totalPrice }),
         booking.listing.user.email
     );
 }
@@ -91,12 +95,9 @@ async function reportUnneededPayment(requestId: string, checkout: SumUpCheckout)
     const why = booking.status !== 'ACCEPTED'
         ? 'but the booking is no longer active'
         : isPaid(booking) ? 'but the booking was already paid' : "but it doesn't match what we asked for";
-    const code = transactionCode(checkout);
     const sent = await notifyHosts(
         `Check a card payment: ${booking.guestName}, ${formatUkDate(booking.startDate)}`,
-        `<p>${escapeHtml(booking.guestName)} paid <strong>${formatPounds(checkout.amount)}</strong> by card for ${escapeHtml(booking.listing.title)}, ${why}.</p>
-        <p>${stayLine(booking)}<br>Reference: ${escapeHtml(booking.paymentReference)}${code ? `<br>SumUp transaction: ${escapeHtml(code)}` : ''}</p>
-        <p>Look at it in SumUp and refund it if it isn't owed.</p>`,
+        createCheckCardPaymentEmail({ ...stayOf(booking), amount: checkout.amount, why, transactionCode: transactionCode(checkout) }),
         booking.listing.user.email
     );
     // Left open if the email failed, so the next check tries again

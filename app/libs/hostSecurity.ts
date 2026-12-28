@@ -1,10 +1,9 @@
 import { isAdminUser, isCleanerUser } from './admin';
-import { escapeHtml } from './bookingRules';
+import { createNewHostEmail, createNewLoginEmail } from './hostEmails';
 import { loginKey } from './loginLimit';
 import { createMailer } from './mailer';
 import { notifyHosts } from './notifyHosts';
 import prisma from './prismadb';
-import { siteUrl } from './siteUrl';
 
 // Hosts and cleaners can see guests' details and door codes, so they log in
 // again every two weeks, wherever they left themselves logged in.
@@ -45,7 +44,7 @@ export async function noticeNewDevice(
             from: `${process.env.EMAIL_FROM_NAME || 'Maidenhead Central'} <${process.env.EMAIL_FROM_ADDRESS}>`,
             to: [user.email],
             subject: 'New login to your Maidenhead Central account',
-            html: `<p>Hi ${escapeHtml(user.name || 'there')},</p><p>Your account was just used to log in on a browser we haven't seen before.</p><p>If that was you, there's nothing to do. If not, <a href="${siteUrl()}/forgot-password">reset your password</a> now. That logs out every other device.</p>`,
+            html: createNewLoginEmail(user.name),
         });
         if (error) throw error;
     } catch (error) {
@@ -57,6 +56,6 @@ export async function noticeNewDevice(
 export async function noticeNewHost(added: { name: string | null; email: string | null }, by: { name?: string | null; email?: string | null }): Promise<void> {
     await notifyHosts(
         `${added.name || added.email} is now a host`,
-        `<p>${escapeHtml(by.name || by.email || 'A host')} gave host access to ${escapeHtml(added.name || '')} (${escapeHtml(added.email || '')}). They can see every booking, guest and door code.</p><p>If that's wrong, remove them on the <a href="${siteUrl()}/team">Team page</a>.</p>`
+        createNewHostEmail(added, by.name || by.email || 'A host')
     );
 }

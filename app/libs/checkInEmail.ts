@@ -3,10 +3,11 @@ import { getNotificationEmails } from './notificationEmails.server';
 import { createMailer } from '@/app/libs/mailer';
 
 import prisma from './prismadb';
-import { escapeHtml, formatUkDate } from './bookingRules';
+import { formatUkDate } from './bookingRules';
 import { checkInEmailBlocker, CheckInBlocker, isHostReminderDue, sendInstantFor, ukDateKey } from './checkIn';
 import { decryptDoorCode } from './doorCode';
 import { effectiveDoorCode } from './doorCodeFallback';
+import { createDoorCodeMayStillSendEmail, createNoDoorCodeEmail } from './hostEmails';
 import { notifyHosts } from './notifyHosts';
 import { createCheckInEmail, createHostLockboxReminderEmail } from './emailTemplates';
 import { isPaid } from './payments';
@@ -177,7 +178,7 @@ export async function cancelScheduledCheckInEmail(
         console.error('Could not stop a scheduled check-in email:', error);
         await notifyHosts(
             `Door code email may still go out: ${request.guestName}`,
-            `<p>The booking for ${escapeHtml(request.guestName)} changed, but we couldn't stop the door code email queued for today. If they shouldn't get in with that code, change the lockbox code.</p>`
+            createDoorCodeMayStillSendEmail(request.guestName)
         );
         return false;
     }
@@ -208,7 +209,7 @@ export async function sendNoDoorCodeAlertIfDue(requestId: string, now = new Date
     if (count !== 1) return false;
     const sent = await notifyHosts(
         `No door code for today's guest: ${request.guestName}`,
-        `<p>${escapeHtml(request.guestName)} checks in to ${escapeHtml(request.listing.title)} today and has paid, but there is no door code to send them.</p><p><a href="${siteUrl()}/bookings">Set the code on the Bookings page</a> and we'll email it to them.</p>`,
+        createNoDoorCodeEmail(request.guestName, request.listing.title),
         request.listing.user.email
     );
     if (!sent) await prisma.bookingRequest.update({ where: { id: request.id }, data: { noDoorCodeAlertAt: null } });
