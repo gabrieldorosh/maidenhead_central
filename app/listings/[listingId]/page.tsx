@@ -19,6 +19,7 @@ import { PROPERTY_TOWN } from "@/app/libs/siteLocation";
 import { dayParam, guestsParam } from "@/app/libs/pricing";
 import { whatsappLink } from "@/app/libs/whatsapp";
 import { getPublicWhatsAppSettings } from "@/app/libs/whatsapp.server";
+import { getPublicReviews } from "@/app/libs/reviews.server";
 import { stripMarkdown } from "@/app/components/Markdown";
 
 interface IParams {
@@ -110,6 +111,7 @@ const ListingPage = async ({ params, searchParams }: { params: Promise<IParams>;
                 reservations={reservations}
                 currentUser={currentUser}
                 stayRules={stayRules}
+                reviews={await getPublicReviews(listing.id)}
                 whatsappHref={whatsappLink(await getPublicWhatsAppSettings(), listing)}
                 initialGuests={searchedGuests ? Math.min(searchedGuests, listing.guestCount) : null}
                 initialStay={{ start: dayParam(query?.startDate), end: dayParam(query?.endDate) }}

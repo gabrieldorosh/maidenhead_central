@@ -29,6 +29,7 @@ const request = {
 
 describe('sendStayEmailIfDue', () => {
     beforeEach(() => {
+        vi.stubEnv('NEXTAUTH_SECRET', 'test');
         Object.values(mocks).forEach((m) => m.mockClear());
         mocks.findUnique.mockImplementation(async () => request);
         mocks.updateMany.mockImplementation(async () => ({ count: 1 }));

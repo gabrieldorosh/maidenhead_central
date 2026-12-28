@@ -65,6 +65,23 @@ model LoginAttempt {
 
 // Messages sent from the contact page. Kept so the hosts have a record and
 // so the form can be rate-limited.
+// A guest's review of their stay. Its id is the booking's id, so each booking
+// can only ever have one.
+model Review {
+  id String @id @map("_id") @db.ObjectId
+  listingId String @db.ObjectId
+  name String // chosen by the guest, their first name by default
+  rating Int // 1 to 5
+  text String
+  stayedAt DateTime // check-in day; only the month is shown
+  createdAt DateTime @default(now())
+  hiddenReason String? // set when a host takes it down; see HIDE_REASONS in app/libs/reviews.ts
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId, createdAt])
+}
+
 model Enquiry {
   id String @id @default(auto()) @map("_id") @db.ObjectId
   name String
@@ -239,6 +256,7 @@ model Listing {
   bookingRequests BookingRequest[]
   guestInfo ListingGuestInfo?
   calendarFeeds ListingCalendarFeed[]
+  reviews Review[]
 }
 
 // Details sent to guests in the check-in email. Kept in its own model so

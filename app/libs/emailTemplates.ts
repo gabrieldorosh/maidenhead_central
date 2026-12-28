@@ -790,14 +790,26 @@ export function createCheckoutReminderEmail({
   );
 }
 
+// Asks everyone, whatever they thought, and offers nothing in return
+function reviewBlock(url: string): string {
+  return `
+            <tr>
+                <td style="padding: 0 40px 24px;">
+                    <h2 style="margin: 0 0 8px 0; font-size: 18px;">How was your stay?</h2>
+                    <div style="font-size: 15px; color: #2b3550;">Your review helps other guests choose. Good or bad, we'd like to hear it.</div>
+                    <a href="${escapeHtml(url)}" style="display: inline-block; margin-top: 12px; padding: 12px 22px; background: #0047AB; color: #ffffff; text-decoration: none; border-radius: 10px; font-size: 15px; font-weight: 600;">Write a review</a>
+                </td>
+            </tr>`;
+}
+
 export function createThankYouEmail({
-  guestName, listingTitle, thankYouNote, siteUrl, discountPercent,
-}: Pick<StayEmailBase, 'guestName' | 'listingTitle'> & { thankYouNote?: string | null; siteUrl: string; discountPercent: number }): string {
+  guestName, listingTitle, thankYouNote, reviewUrl, siteUrl, discountPercent,
+}: Pick<StayEmailBase, 'guestName' | 'listingTitle'> & { thankYouNote?: string | null; reviewUrl: string; siteUrl: string; discountPercent: number }): string {
   return guestEmailShell(
     'Thank you for staying',
     'Thank you for staying with us',
     `Hi ${escapeHtml(guestName)}, thank you for choosing ${escapeHtml(listingTitle)}. We're a small family business and we hope you had a wonderful stay.`,
-    `${thankYouNote ? textSection('A note from us', thankYouNote) : ''}${bookDirectBlock(siteUrl, discountPercent)}`,
+    `${thankYouNote ? textSection('A note from us', thankYouNote) : ''}${reviewBlock(reviewUrl)}${bookDirectBlock(siteUrl, discountPercent)}`,
     "If anything wasn't right, reply to this email and tell us. We fix things as soon as we know about them."
   );
 }

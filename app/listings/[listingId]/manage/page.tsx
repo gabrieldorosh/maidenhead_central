@@ -1,5 +1,6 @@
 import getCurrentUser from "@/app/actions/getCurrentUser";
 import getListingById from "@/app/actions/getListingById";
+import { getHostReviews } from "@/app/libs/reviews.server";
 import ClientOnly from "@/app/components/ClientOnly";
 import EmptyState from "@/app/components/EmptyState";
 import ListingManageClient from "./ListingManageClient";
@@ -50,6 +51,7 @@ const ListingManagePage = async ({ params }: { params: Promise<IParams> }) => {
         <ClientOnly>
             <ListingManageClient 
                 listing={listing}
+                reviews={await getHostReviews(listing.id)}
             />
         </ClientOnly>
     );

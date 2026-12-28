@@ -16,6 +16,7 @@ import ListingReservation from "@/app/components/listings/ListingReservation";
 import BookingRequestModal from "@/app/components/modals/BookingRequestModal";
 import WhatsAppButton from "@/app/components/WhatsAppButton";
 import PhoneBookingBar from "@/app/components/listings/PhoneBookingBar";
+import { PublicReview } from "@/app/libs/reviews";
 import { parseISO } from "date-fns";
 import { Range } from "react-date-range";
 
@@ -28,6 +29,7 @@ interface ListingClientProps {
     };
     currentUser?: SafeUser | null;
     stayRules?: StayRules | null;
+    reviews?: PublicReview[];
     initialGuests?: number | null; // from a search
     initialStay?: { start: string | null; end: string | null }; // from a search
     whatsappHref?: string | null; // null when no number is set
@@ -38,6 +40,7 @@ const ListingClient: React.FC<ListingClientProps> = ({
     listing,
     currentUser,
     stayRules,
+    reviews = [],
     initialGuests,
     initialStay,
     whatsappHref,
@@ -86,6 +89,7 @@ const ListingClient: React.FC<ListingClientProps> = ({
                         imageSrc={listing.imageSrc}
                         images={listing.images ?? []}
                         areaName={listing.areaName}
+                        reviews={reviews}
                         id={listing.id}
                         currentUser={currentUser}
                     />
@@ -102,6 +106,7 @@ const ListingClient: React.FC<ListingClientProps> = ({
                             areaLat={listing.areaLat}
                             areaLng={listing.areaLng}
                             stayRules={stayRules}
+                            reviews={reviews}
                         />
                         <div ref={bookingBox} className="
                                 scroll-mt-20

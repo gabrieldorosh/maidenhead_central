@@ -10,6 +10,8 @@ import Markdown from "@/app/components/Markdown";
 import CancellationPolicyBox from "./CancellationPolicyBox";
 import AmenityList from "./AmenityList";
 import InfoDialogBox from "./InfoDialogBox";
+import ReviewList from "./ReviewList";
+import { PublicReview } from "@/app/libs/reviews";
 
 const Map = dynamic(() => import("../Map"), { ssr: false });
 
@@ -25,6 +27,7 @@ interface ListingInfoProps {
     areaLat?: number | null,
     areaLng?: number | null,
     stayRules?: StayRules | null,
+    reviews?: PublicReview[],
 }
 
 // Public part of the check-in details, set in listing settings
@@ -48,6 +51,7 @@ const ListingInfo: React.FC<ListingInfoProps> = ({
     minStay,
     amenities,
     stayRules,
+    reviews = [],
 }) => {
     const facts = [
         { icon: PiUsersBold, label: `Up to ${plural(guestCount, 'guest')}` },
@@ -90,6 +94,8 @@ const ListingInfo: React.FC<ListingInfoProps> = ({
                 )}
                 <CancellationPolicyBox />
             </section>
+
+            <ReviewList reviews={reviews} />
 
             <section className="flex items-center gap-4 rounded-2xl border border-line p-5">
                 <Avatar large src={host.image} name={host.name} />
