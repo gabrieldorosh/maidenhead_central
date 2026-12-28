@@ -1,6 +1,7 @@
 // Earnings overview (#79), revenue side only. The service fee is 5.5% (#56) and
 // cleaner pay is a placeholder until decided; expenses (#81) aren't tracked
 // yet. Pure, so it can be tested without a database.
+import { roundMoney } from './money';
 import { monthDays, stayDayKey } from './reservationCalendar';
 import { ReservationKind, reservationKind } from './reservationSource';
 
@@ -69,7 +70,7 @@ const emptyMonth = (month: number): MonthEarnings => ({
     serviceFee: 0,
 });
 
-const roundPounds = (value: number) => Math.round(value * 100) / 100;
+
 
 /**
  * Money is counted in the month of check-in (how bookings are usually
@@ -154,7 +155,7 @@ export function computeEarnings({
     for (const booking of cancelled) {
         const start = stayDayKey(booking.startDate);
         if (!homes.has(booking.listingId) || !start.startsWith(yearKey) || booking.refundAmount === null) continue;
-        const kept = roundPounds(booking.totalPrice - booking.refundAmount);
+        const kept = roundMoney(booking.totalPrice - booking.refundAmount);
         const m = months[Number(start.slice(5, 7)) - 1];
         m.kept += kept;
         m.paid += kept;
@@ -167,8 +168,8 @@ export function computeEarnings({
         m.availableNights = Math.max(0, days * homes.size - m.blockedNights);
         const booked = m.nights.website + m.nights.airbnb + m.nights.manual;
         m.occupancy = m.availableNights ? Math.min(1, booked / m.availableNights) : 0;
-        m.cleaningCost = roundPounds(m.cleans * cleaningFee);
-        m.serviceFee = roundPounds(m.revenue.website * serviceFeeRate);
+        m.cleaningCost = roundMoney(m.cleans * cleaningFee);
+        m.serviceFee = roundMoney(m.revenue.website * serviceFeeRate);
     }
 
     const totals = months.reduce((sum, m) => {
@@ -185,8 +186,8 @@ export function computeEarnings({
         sum.blockedNights += m.blockedNights;
         sum.availableNights += m.availableNights;
         sum.cleans += m.cleans;
-        sum.cleaningCost = roundPounds(sum.cleaningCost + m.cleaningCost);
-        sum.serviceFee = roundPounds(sum.serviceFee + m.serviceFee);
+        sum.cleaningCost = roundMoney(sum.cleaningCost + m.cleaningCost);
+        sum.serviceFee = roundMoney(sum.serviceFee + m.serviceFee);
         return sum;
     }, emptyMonth(0) as MonthEarnings);
     const bookedTotal = totals.nights.website + totals.nights.airbnb + totals.nights.manual;

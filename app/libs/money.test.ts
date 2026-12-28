@@ -29,3 +29,16 @@ describe('money', () => {
         }
     });
 });
+
+describe('roundMoney, to the penny', () => {
+    it('matches whole-pence arithmetic for every price up to £2,000 at 5% and 50%', () => {
+        const wrong: string[] = [];
+        for (let pence = 1; pence <= 200_000; pence++) {
+            for (const percent of [5, 50]) {
+                const exact = Math.floor((pence * percent + 50) / 100);
+                if (Math.round(roundMoney(((pence / 100) * percent) / 100) * 100) !== exact) wrong.push(`${pence}p at ${percent}%`);
+            }
+        }
+        expect(wrong).toEqual([]);
+    });
+});

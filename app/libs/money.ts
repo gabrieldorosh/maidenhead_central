@@ -1,8 +1,10 @@
 // Money is stored in pounds with up to two decimal places (pence), e.g. 493.2.
 // Round after every calculation so floating point never leaks into totals.
 
+// Half a penny rounds up. 2.135 is held as 2.13499999..., so the pence are
+// tidied to 6 decimal places first or some totals come out a penny short.
 export function roundMoney(value: number): number {
-    return Math.round((value + Number.EPSILON) * 100) / 100;
+    return Math.round(Number((value * 100).toFixed(6))) / 100;
 }
 
 // "£150", "£493.20", "£1,426.61": pence only when there are some
