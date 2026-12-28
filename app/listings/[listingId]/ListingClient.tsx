@@ -1,7 +1,7 @@
 'use client';
 
 import { includedGuestsNote, nightlyPriceLabel } from '@/app/libs/pricing';
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { checkInHasPassed, emptyRange, isRealDate } from "@/app/libs/dateRange";
 import { listingHost } from "@/app/libs/host";
 
@@ -168,25 +168,28 @@ const ListingClient: React.FC<ListingClientProps> = ({
             />
 
             {formReady && (
-                <BookingRequestModal
-                    isOpen={bookingRequestModal.isOpen}
-                    onClose={bookingRequestModal.onClose}
-                    listing={{
-                        id: listing.id,
-                        title: listing.title,
-                        price: listing.price,
-                        guestCount: listing.guestCount,
-                        minStay: listing.minStay,
-                        includedGuests: listing.includedGuests,
-                        extraGuestFee: listing.extraGuestFee,
-                        discounts: listing.discounts,
-                        cleaningFee: listing.cleaningFee,
-                        extras: listing.extras,
-                    }}
-                    dateRange={dateRange}
-                    datesPassed={datesPassed}
-                    initialGuestCount={initialGuests}
-                />
+                // Its own boundary, or the whole page would blink while it loads
+                <Suspense fallback={null}>
+                    <BookingRequestModal
+                        isOpen={bookingRequestModal.isOpen}
+                        onClose={bookingRequestModal.onClose}
+                        listing={{
+                            id: listing.id,
+                            title: listing.title,
+                            price: listing.price,
+                            guestCount: listing.guestCount,
+                            minStay: listing.minStay,
+                            includedGuests: listing.includedGuests,
+                            extraGuestFee: listing.extraGuestFee,
+                            discounts: listing.discounts,
+                            cleaningFee: listing.cleaningFee,
+                            extras: listing.extras,
+                        }}
+                        dateRange={dateRange}
+                        datesPassed={datesPassed}
+                        initialGuestCount={initialGuests}
+                    />
+                </Suspense>
             )}
         </Container>
     )

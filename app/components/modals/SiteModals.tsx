@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 
 import useLogInModal from '@/app/hooks/useLogInModal';
 import useRegisterModal from '@/app/hooks/useRegisterModal';
@@ -36,12 +36,13 @@ const SiteModals: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
     }, []);
 
     return (
-        <>
+        // Its own boundary, so the page behind stays put while a popup's code loads
+        <Suspense fallback={null}>
             {search && <SearchModal />}
             {isAdmin && rent && <RentModal />}
             {logIn && <LogInModal />}
             {register && <RegisterModal />}
-        </>
+        </Suspense>
     );
 };
 

@@ -17,6 +17,28 @@ test('searched dates are filled in on the home page', async ({ page }) => {
     await expect(page.getByRole('button', { name: 'Reserve' })).toBeEnabled();
 });
 
+test('a home stays on screen once it has appeared', async ({ page }) => {
+    await page.goto(`/?guestCount=2&startDate=${checkIn}T00:00:00Z&endDate=${checkOut}T00:00:00Z`);
+    await page.waitForLoadState('networkidle');
+    // Counts how often the page goes from shown to hidden while the rest of it loads
+    const blinks = await page.evaluate(() => new Promise<number>((resolve) => {
+        let shown = false;
+        let count = 0;
+        const start = performance.now();
+        const look = () => {
+            const about = [...document.querySelectorAll('h2')].find((h) => h.textContent === 'About this home');
+            const now = !!about && about.getBoundingClientRect().height > 0;
+            if (shown && !now) count++;
+            shown = now;
+            if (performance.now() - start < 2500) requestAnimationFrame(look);
+            else resolve(shown ? count : -1);
+        };
+        document.querySelector<HTMLElement>('a[aria-label="Open Stonefield Park"]')!.click();
+        look();
+    }));
+    expect(blinks).toBe(0);
+});
+
 test('dates in the past are left out', async ({ page }) => {
     await page.goto(`/listings/stonefield-park?startDate=${day(-5)}&endDate=${day(-2)}`);
     await expect(page.getByText('Choose your check-in date to see the price')).toBeVisible();
