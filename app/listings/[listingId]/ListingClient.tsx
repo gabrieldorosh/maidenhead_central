@@ -2,7 +2,7 @@
 
 import { includedGuestsNote, nightlyPriceLabel } from '@/app/libs/pricing';
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { checkInHasPassed, emptyRange } from "@/app/libs/dateRange";
+import { checkInHasPassed, emptyRange, isRealDate } from "@/app/libs/dateRange";
 import { listingHost } from "@/app/libs/host";
 
 import { PublicUser, SafeListing, BookedDates, SafeUser } from "@/app/types";
@@ -76,12 +76,14 @@ const ListingClient: React.FC<ListingClientProps> = ({
 
     const bookingBox = useRef<HTMLDivElement>(null);
 
-    // The form's code comes once the page has settled, so it's there by the time it's needed
+    // The form's code comes straight away for a guest who arrives with dates,
+    // and otherwise once the page has settled, so it's there when it's needed
     const [formReady, setFormReady] = useState(false);
+    const datesChosen = isRealDate(dateRange.startDate) && isRealDate(dateRange.endDate);
     useEffect(() => {
-        const timer = window.setTimeout(() => setFormReady(true), 1500);
+        const timer = window.setTimeout(() => setFormReady(true), datesChosen ? 0 : 1500);
         return () => window.clearTimeout(timer);
-    }, []);
+    }, [datesChosen]);
 
     // Open booking request modal
     const onCreateReservation = useCallback(() => {
