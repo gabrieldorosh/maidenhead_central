@@ -23,8 +23,15 @@ export default async function getBookingRequests({ hostId, isAdmin }: IParams) {
     const now = new Date();
 
     // Without a code of its own, a booking uses the last one before it at that home
-    const hasEarlierCode = (request: { listingId: string; startDate: Date }) =>
-        requests.some((r) => r.listingId === request.listingId && r.status === 'ACCEPTED' && r.doorCodeEncrypted && r.startDate < request.startDate);
+    const firstCode = new Map<string, Date>();
+    for (const { listingId, status, doorCodeEncrypted, startDate } of requests) {
+        const first = firstCode.get(listingId);
+        if (status === 'ACCEPTED' && doorCodeEncrypted && (!first || startDate < first)) firstCode.set(listingId, startDate);
+    }
+    const hasEarlierCode = ({ listingId, startDate }: { listingId: string; startDate: Date }) => {
+        const first = firstCode.get(listingId);
+        return !!first && first < startDate;
+    };
 
     return requests.map(({ doorCodeEncrypted, checkInEmailScheduledId: _scheduledId, cardCheckouts: _checkouts, cardCheckoutLockedAt: _locked, cardPaidCheckoutId, ...stored }) => {
         // Queued with Resend and past its time: it has gone out

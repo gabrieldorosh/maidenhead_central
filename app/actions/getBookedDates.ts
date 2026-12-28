@@ -1,0 +1,16 @@
+import prisma from '@/app/libs/prismadb';
+import { BookedDates } from '@/app/types';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// A home's booked dates from now on. Only dates: this goes to every visitor,
+// and reservations hold prices, guest names and notes.
+export default async function getBookedDates(listingId: string, now = new Date()): Promise<BookedDates[]> {
+    const reservations = await prisma.reservation.findMany({
+        // A day's slack, for time zones
+        where: { listingId, endDate: { gte: new Date(now.getTime() - DAY_MS) } },
+        select: { startDate: true, endDate: true },
+        orderBy: { startDate: 'asc' },
+    });
+    return reservations.map(({ startDate, endDate }) => ({ startDate: startDate.toISOString(), endDate: endDate.toISOString() }));
+}

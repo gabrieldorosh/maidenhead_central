@@ -74,7 +74,7 @@ const HostCalendar: React.FC<HostCalendarProps> = ({ listings, reservations }) =
             {rows.length === 0 ? (
                 <p className="text-sm text-slate-600">No homes to show yet.</p>
             ) : (
-                <div ref={scroller} tabIndex={0} role="region" aria-labelledby="calendar-title" className="relative overflow-x-auto">
+                <div ref={scroller} tabIndex={0} role="group" aria-label="Homes by day" className="relative overflow-x-auto">
                     <table className="w-full min-w-[760px] table-fixed border-separate border-spacing-y-1 text-xs">
                         <caption className="sr-only">Booked nights per home in {title}</caption>
                         <thead>

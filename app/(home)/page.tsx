@@ -23,8 +23,7 @@ interface HomeProps {
 
 const Home = async ({ searchParams: searchParamsPromise }: HomeProps) => {
   const searchParams = await searchParamsPromise;
-  const listings = await getListings(searchParams);
-  const currentUser = await getCurrentUser();
+  const [listings, currentUser] = await Promise.all([getListings(searchParams), getCurrentUser()]);
   const hasActiveFilters = Boolean(
     searchParams?.locationValue ||
     searchParams?.startDate ||

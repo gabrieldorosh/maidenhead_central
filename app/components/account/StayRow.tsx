@@ -43,7 +43,7 @@ const StayRow: React.FC<StayRowProps> = ({ reservation, showSource, actions }) =
 
     return (
         <li className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-4 sm:flex-row sm:items-center">
-            <Link href={listingPath(reservation.listing)} className="relative block aspect-[4/3] w-full shrink-0 overflow-hidden rounded-xl bg-band sm:w-32">
+            <Link href={listingPath(reservation.listing)} tabIndex={-1} aria-hidden="true" className="relative block aspect-[4/3] w-full shrink-0 overflow-hidden rounded-xl bg-band sm:w-32">
                 <Image src={reservation.listing.imageSrc} alt="" fill sizes="(max-width: 640px) 100vw, 128px" className="object-cover" />
             </Link>
             <div className="min-w-0 flex-1">

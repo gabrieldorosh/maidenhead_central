@@ -1,3 +1,5 @@
+import { cache } from 'react';
+
 import prisma from '../libs/prismadb';
 import { findBySlug, isListingId } from '../libs/listingAddress';
 
@@ -11,13 +13,13 @@ interface IOptions {
     includePrivate?: boolean;
 }
 
-export default async function getListingById(
-    params: IParams,
-    options: IOptions = {}
-) {
-    try {
-        const { listingId } = params;
+export default function getListingById({ listingId }: IParams, { includePrivate = false }: IOptions = {}) {
+    return loadListing(listingId, includePrivate);
+}
 
+// A page and its title both ask for the home: cached so one visit loads it once
+const loadListing = cache(async (listingId: string | undefined, includePrivate: boolean) => {
+    try {
         // Don't need to check anything as this is not an API route
         // listingId can be used directly.
 
@@ -55,14 +57,14 @@ export default async function getListingById(
 
         return {
             ...listing,
-            icsUrl: options.includePrivate ? listing.icsUrl : null,
-            icalExportToken: options.includePrivate ? listing.icalExportToken : null,
+            icsUrl: includePrivate ? listing.icsUrl : null,
+            icalExportToken: includePrivate ? listing.icalExportToken : null,
             createdAt: listing.createdAt.toISOString(),
             lastIcsSyncAt: listing.lastIcsSyncAt?.toISOString() || null,
             // Sync status is for admins only
-            lastIcsSyncSummary: options.includePrivate ? listing.lastIcsSyncSummary : null,
-            lastIcsSyncError: options.includePrivate ? listing.lastIcsSyncError : null,
-            lastIcsSyncErrorAt: options.includePrivate ? listing.lastIcsSyncErrorAt?.toISOString() || null : null,
+            lastIcsSyncSummary: includePrivate ? listing.lastIcsSyncSummary : null,
+            lastIcsSyncError: includePrivate ? listing.lastIcsSyncError : null,
+            lastIcsSyncErrorAt: includePrivate ? listing.lastIcsSyncErrorAt?.toISOString() || null : null,
         };
     } catch (error: unknown) {
         // Narrow down the error type
@@ -72,5 +74,4 @@ export default async function getListingById(
         // Otherwise
         throw new Error('An unknown error occurred');
     }
-}
-
+});

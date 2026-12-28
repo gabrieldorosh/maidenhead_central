@@ -4,8 +4,15 @@ import { publicListingWhere } from '../libs/listingVisibility';
 
 const TIMEZONE_SLACK_MS = 12 * 60 * 60 * 1000;
 
+// These come straight from the web address, so anything could be there: a word
+// where a number belongs, or the same thing twice. Skipped, as if not asked for.
+const atLeast = (value: unknown) => {
+  const number = typeof value === 'number' || typeof value === 'string' ? Number(value) : NaN;
+  return Number.isInteger(number) && number > 0 && number <= 1000 ? { gte: number } : undefined;
+};
+const text = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
+
 export interface IListingParams {
-  userId?: string;
   guestCount?: number;
   roomCount?: number;
   bathroomCount?: number;
@@ -30,7 +37,6 @@ export default async function getListings(
 ) {
   try {
     const {
-      userId,
       guestCount,
       roomCount,
       bathroomCount,
@@ -46,35 +52,12 @@ export default async function getListings(
       query.OR = publicListingWhere.OR;
     }
 
-    if (userId) {
-      query.userId = userId;
-    };
-
-    if (category) {
-      query.category = category;
-    };
-
-    if (roomCount) {
-      query.roomCount = {
-        gte: +roomCount, // Convert to number
-      };
-    };
-
-    if (guestCount) {
-      query.guestCount = {
-        gte: +guestCount
-      };
-    };
-
-    if (bathroomCount) {
-      query.bathroomCount = {
-        gte: +bathroomCount
-      };
-    };
-
-    if (locationValue) {
-      query.locationValue = locationValue;
-    };
+    // Prisma ignores filters that are undefined
+    query.category = text(category);
+    query.locationValue = text(locationValue);
+    query.roomCount = atLeast(roomCount);
+    query.guestCount = atLeast(guestCount);
+    query.bathroomCount = atLeast(bathroomCount);
 
     if (startDate && endDate) {
       const searchStart = new Date(startDate);

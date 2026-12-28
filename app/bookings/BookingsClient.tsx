@@ -302,7 +302,7 @@ const MonthGroups: React.FC<{ bookings: Booking[]; render: (booking: Booking) =>
         <div className="space-y-8">
             {months.map((month) => (
                 <section key={month.key} aria-label={month.label}>
-                    <h3 className="mb-3 text-sm font-semibold text-slate-500">{month.label}</h3>
+                    <h2 className="mb-3 text-sm font-semibold text-slate-500">{month.label}</h2>
                     <ul className="divide-y divide-line border-y border-line">{month.items.map(render)}</ul>
                 </section>
             ))}

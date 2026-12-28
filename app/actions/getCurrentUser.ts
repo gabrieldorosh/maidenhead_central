@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { getServerSession } from "next-auth/next";
 
 import { authOptions } from "@/pages/api/auth/[...nextauth]";
@@ -9,7 +10,8 @@ export async function getSession() {
     return await getServerSession(authOptions);
 }
 
-export default async function getCurrentUser() {
+// The layout and the page both ask: cached so one visit looks the user up once
+const getCurrentUser = cache(async () => {
     try {
         const session = await getSession();
 
@@ -60,4 +62,6 @@ export default async function getCurrentUser() {
         }
         throw new Error('An unknown error occurred');
     }
-}
+});
+
+export default getCurrentUser;

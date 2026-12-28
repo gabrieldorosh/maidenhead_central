@@ -1,4 +1,3 @@
-import axios from 'axios';
 import { useRouter } from 'next/navigation';
 import React, { useCallback, useMemo } from 'react';
 import { toast } from 'react-hot-toast';
@@ -35,6 +34,8 @@ const useFavourite = ({
         }
 
         try {
+            // Only downloaded by someone who saves a home
+            const { default: axios } = await import('axios');
             let request;
 
             if (hasFavourited) {

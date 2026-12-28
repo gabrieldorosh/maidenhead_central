@@ -34,19 +34,22 @@ export async function readYearAndHome(params: YearHomeParams) {
 export async function getYearEarnings(year: number, listingIds: string[]) {
     const from = new Date(Date.UTC(year - 1, 11, 31));
     const to = new Date(Date.UTC(year + 1, 0, 2));
-    const reservations = await prisma.reservation.findMany({
-        where: { listingId: { in: listingIds }, startDate: { lt: to }, endDate: { gt: from } },
-        select: { id: true, listingId: true, startDate: true, endDate: true, totalPrice: true, source: true, isBlock: true },
-    });
-    const requests = await prisma.bookingRequest.findMany({
-        where: { reservationId: { in: reservations.map((r) => r.id) } },
-        select: { reservationId: true, paymentStatus: true },
-    });
-
-    const cancelled = await prisma.bookingRequest.findMany({
-        where: { listingId: { in: listingIds }, status: 'CANCELLED', paymentStatus: 'PAID', startDate: { gte: from, lt: to } },
-        select: { listingId: true, startDate: true, totalPrice: true, refundAmount: true },
-    });
+    const [reservations, requests, cancelled] = await Promise.all([
+        prisma.reservation.findMany({
+            where: { listingId: { in: listingIds }, startDate: { lt: to }, endDate: { gt: from } },
+            select: { id: true, listingId: true, startDate: true, endDate: true, totalPrice: true, source: true, isBlock: true },
+        }),
+        // A booking and its reservation have the same dates, so this finds
+        // every reservation's booking without waiting for the list of them
+        prisma.bookingRequest.findMany({
+            where: { listingId: { in: listingIds }, status: 'ACCEPTED', startDate: { lt: to }, endDate: { gt: from } },
+            select: { reservationId: true, paymentStatus: true },
+        }),
+        prisma.bookingRequest.findMany({
+            where: { listingId: { in: listingIds }, status: 'CANCELLED', paymentStatus: 'PAID', startDate: { gte: from, lt: to } },
+            select: { listingId: true, startDate: true, totalPrice: true, refundAmount: true },
+        }),
+    ]);
 
     return computeEarnings({ year, listingIds, reservations, requests, cancelled, cleaningFee: getCleaningFee().amount });
 }

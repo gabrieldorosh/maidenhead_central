@@ -1,7 +1,7 @@
 'use client';
 
 import { includedGuestsNote, nightlyPriceLabel } from '@/app/libs/pricing';
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { checkInHasPassed, emptyRange } from "@/app/libs/dateRange";
 import { listingHost } from "@/app/libs/host";
 
@@ -13,17 +13,19 @@ import useBookingRequestModal from "@/app/hooks/useBookingRequestModal";
 import useUkToday from "@/app/hooks/useUkToday";
 import { stayIsFree, unbookableDays } from "@/app/libs/unbookableDays";
 import ListingReservation from "@/app/components/listings/ListingReservation";
-import BookingRequestModal from "@/app/components/modals/BookingRequestModal";
 import WhatsAppButton from "@/app/components/WhatsAppButton";
 import PhoneBookingBar from "@/app/components/listings/PhoneBookingBar";
 import { PublicReview } from "@/app/libs/reviews";
 import { parseISO } from "date-fns";
 import { Range } from "react-date-range";
+import dynamic from "next/dynamic";
 
+const BookingRequestModal = dynamic(() => import("@/app/components/modals/BookingRequestModal"));
 
 interface ListingClientProps {
     // Only the dates: this page is public, so no prices, guests or notes
     reservations?: BookedDates[];
+    about: React.ReactNode; // the description, formatted on the server
     listing: SafeListing & {
         user: PublicUser;
     };
@@ -37,6 +39,7 @@ interface ListingClientProps {
 
 const ListingClient: React.FC<ListingClientProps> = ({
     reservations = [],
+    about,
     listing,
     currentUser,
     stayRules,
@@ -73,8 +76,16 @@ const ListingClient: React.FC<ListingClientProps> = ({
 
     const bookingBox = useRef<HTMLDivElement>(null);
 
+    // The form's code comes once the page has settled, so it's there by the time it's needed
+    const [formReady, setFormReady] = useState(false);
+    useEffect(() => {
+        const timer = window.setTimeout(() => setFormReady(true), 1500);
+        return () => window.clearTimeout(timer);
+    }, []);
+
     // Open booking request modal
     const onCreateReservation = useCallback(() => {
+        setFormReady(true); // stays, so closing the form keeps what was typed
         bookingRequestModal.onOpen();
     }, [bookingRequestModal]);
 
@@ -98,7 +109,7 @@ const ListingClient: React.FC<ListingClientProps> = ({
                             host={listingHost(listing)}
                             minStay={minStay}
                             amenities={listing.amenities}
-                            description={listing.description}
+                            description={about}
                             roomCount={listing.roomCount}
                             guestCount={listing.guestCount}
                             bathroomCount={listing.bathroomCount}
@@ -154,25 +165,27 @@ const ListingClient: React.FC<ListingClientProps> = ({
                 onReserve={onCreateReservation}
             />
 
-            <BookingRequestModal
-                isOpen={bookingRequestModal.isOpen}
-                onClose={bookingRequestModal.onClose}
-                listing={{
-                    id: listing.id,
-                    title: listing.title,
-                    price: listing.price,
-                    guestCount: listing.guestCount,
-                    minStay: listing.minStay,
-                    includedGuests: listing.includedGuests,
-                    extraGuestFee: listing.extraGuestFee,
-                    discounts: listing.discounts,
-                    cleaningFee: listing.cleaningFee,
-                    extras: listing.extras,
-                }}
-                dateRange={dateRange}
-                datesPassed={datesPassed}
-                initialGuestCount={initialGuests}
-            />
+            {formReady && (
+                <BookingRequestModal
+                    isOpen={bookingRequestModal.isOpen}
+                    onClose={bookingRequestModal.onClose}
+                    listing={{
+                        id: listing.id,
+                        title: listing.title,
+                        price: listing.price,
+                        guestCount: listing.guestCount,
+                        minStay: listing.minStay,
+                        includedGuests: listing.includedGuests,
+                        extraGuestFee: listing.extraGuestFee,
+                        discounts: listing.discounts,
+                        cleaningFee: listing.cleaningFee,
+                        extras: listing.extras,
+                    }}
+                    dateRange={dateRange}
+                    datesPassed={datesPassed}
+                    initialGuestCount={initialGuests}
+                />
+            )}
         </Container>
     )
 }

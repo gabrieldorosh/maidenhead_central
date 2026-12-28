@@ -1,23 +1,20 @@
 'use client';
 
-import dynamic from "next/dynamic";
 import { minStayLabel } from "@/app/libs/dateRange";
 import { PiBathtubBold, PiBedBold, PiFileTextBold, PiMoonBold, PiUsersBold } from "react-icons/pi";
 
 import { PROPERTY_AREA, PROPERTY_AREA_LATLNG } from "@/app/libs/siteLocation";
 import Avatar from "../Avatar";
-import Markdown from "@/app/components/Markdown";
+import AreaMap from "./AreaMap";
 import CancellationPolicyBox from "./CancellationPolicyBox";
 import AmenityList from "./AmenityList";
 import InfoDialogBox from "./InfoDialogBox";
 import ReviewList from "./ReviewList";
 import { PublicReview } from "@/app/libs/reviews";
 
-const Map = dynamic(() => import("../Map"), { ssr: false });
-
 interface ListingInfoProps {
     host: { name: string | null; image: string | null; bio: string },
-    description: string,
+    description: React.ReactNode, // already formatted, so visitors don't download the formatter
     guestCount: number,
     roomCount: number,
     bathroomCount: number,
@@ -78,7 +75,7 @@ const ListingInfo: React.FC<ListingInfoProps> = ({
 
             <section aria-labelledby="about-heading">
                 <h2 id="about-heading" className="text-xl font-bold text-ink">About this home</h2>
-                <Markdown className="mt-2 text-[1.05rem] leading-relaxed text-slate-700">{description}</Markdown>
+                {description}
             </section>
 
             <AmenityList amenities={amenities} />
@@ -110,8 +107,8 @@ const ListingInfo: React.FC<ListingInfoProps> = ({
                 <p className="mt-1 text-slate-600">{areaName ?? PROPERTY_AREA}. The map shows the area roughly; we email the exact address as soon as your payment reaches us.</p>
                 <div className="mt-3 overflow-hidden rounded-2xl border border-line">
                     {typeof areaLat === 'number' && typeof areaLng === 'number'
-                        ? <Map center={[areaLat, areaLng]} zoom={14} radius={600} />
-                        : <Map center={PROPERTY_AREA_LATLNG} zoom={13} radius={2500} />}
+                        ? <AreaMap center={[areaLat, areaLng]} zoom={14} radius={600} />
+                        : <AreaMap center={PROPERTY_AREA_LATLNG} zoom={13} radius={2500} />}
                 </div>
             </section>
         </div>

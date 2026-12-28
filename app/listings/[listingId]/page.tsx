@@ -7,7 +7,7 @@ import { notFound, redirect } from "next/navigation";
 import { after } from "next/server";
 
 import ListingClient from "./ListingClient";
-import getReservations from "@/app/actions/getReservations";
+import getBookedDates from "@/app/actions/getBookedDates";
 import { isPubliclyVisible } from "@/app/libs/listingVisibility";
 import { COOLDOWN, syncIfStale } from "@/app/libs/calendarFreshness";
 import prisma from "@/app/libs/prismadb";
@@ -20,7 +20,7 @@ import { dayParam, guestsParam } from "@/app/libs/pricing";
 import { whatsappLink } from "@/app/libs/whatsapp";
 import { getPublicWhatsAppSettings } from "@/app/libs/whatsapp.server";
 import { getPublicReviews } from "@/app/libs/reviews.server";
-import { stripMarkdown } from "@/app/components/Markdown";
+import Markdown, { stripMarkdown } from "@/app/components/Markdown";
 
 interface IParams {
     listingId?: string;
@@ -72,8 +72,7 @@ const ListingPage = async ({ params, searchParams }: { params: Promise<IParams>;
     // Guests from a search, so the price shown is for that many people
     const query = await searchParams;
     const searchedGuests = guestsParam(query?.guests);
-    const listing = await getListingById(resolvedParams);
-    const currentUser = await getCurrentUser();
+    const [listing, currentUser] = await Promise.all([getListingById(resolvedParams), getCurrentUser()]);
 
     // Hidden and archived listings are only visible to admins
     if (!listing || (!isPubliclyVisible(listing) && !currentUser?.isAdmin)) {
@@ -92,27 +91,28 @@ const ListingPage = async ({ params, searchParams }: { params: Promise<IParams>;
     // Once the page is sent, so visitors don't wait: keeps the dates fresh for the next look
     after(() => syncIfStale(listing.id, COOLDOWN.visit));
 
-    // Only the dates go to the browser: this page is public, and reservations
-    // hold prices, and for manual bookings a guest name and note.
-    const reservations = (await getReservations({ listingId: listing.id }))
-        .map(({ startDate, endDate }) => ({ startDate, endDate }));
-
-    // Only the public parts of the check-in details: never the address, Wi-Fi or arrival notes
-    const stayRules = await prisma.listingGuestInfo.findUnique({
-        where: { listingId: listing.id },
-        select: { houseRules: true, checkInTime: true, checkOutTime: true },
-    });
+    const [reservations, stayRules, reviews, whatsapp] = await Promise.all([
+        getBookedDates(listing.id),
+        // Only the public parts of the check-in details: never the address, Wi-Fi or arrival notes
+        prisma.listingGuestInfo.findUnique({
+            where: { listingId: listing.id },
+            select: { houseRules: true, checkInTime: true, checkOutTime: true },
+        }),
+        getPublicReviews(listing.id),
+        getPublicWhatsAppSettings(),
+    ]);
 
     return (
         <>
             {isPubliclyVisible(listing) && <JsonLd data={homeData(listing, stayRules, siteUrl())} />}
             <ListingClient
                 listing={listing}
+                about={<Markdown className="mt-2 text-[1.05rem] leading-relaxed text-slate-700">{listing.description}</Markdown>}
                 reservations={reservations}
                 currentUser={currentUser}
                 stayRules={stayRules}
-                reviews={await getPublicReviews(listing.id)}
-                whatsappHref={whatsappLink(await getPublicWhatsAppSettings(), listing)}
+                reviews={reviews}
+                whatsappHref={whatsappLink(whatsapp, listing)}
                 initialGuests={searchedGuests ? Math.min(searchedGuests, listing.guestCount) : null}
                 initialStay={{ start: dayParam(query?.startDate), end: dayParam(query?.endDate) }}
             />

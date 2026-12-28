@@ -3,7 +3,6 @@ import { manageableListingWhere } from '@/app/libs/admin';
 import { ReservationQuery } from '../types';
 
 interface IParams {
-    listingId?: string;
     userId?: string;
     authorId?: string;
     // With authorId: admins see reservations for every listing, not just their own
@@ -14,14 +13,9 @@ export default async function getReservations(
     params: IParams
 ) {
     try {
-        const { listingId, userId, authorId, isAdmin } = params;
+        const { userId, authorId, isAdmin } = params;
 
         const query: ReservationQuery = {};
-
-        // Find all reservations for this listing
-        if (listingId) {
-            query.listingId = listingId;
-        }
 
         // Find all reservations for this user
         if (userId) {
@@ -35,8 +29,10 @@ export default async function getReservations(
 
         const reservations = await prisma.reservation.findMany({
             where: query,
+            // Just what the pages show: whole homes, repeated for every
+            // booking, made Bookings nearly 2 MB after two years
             include: {
-                listing: true,
+                listing: { select: { id: true, title: true, slug: true, imageSrc: true } },
             },
             orderBy: {
                 createdAt: 'desc',
@@ -49,16 +45,6 @@ export default async function getReservations(
                 createdAt: reservation.createdAt.toISOString(),
                 startDate: reservation.startDate.toISOString(),
                 endDate: reservation.endDate.toISOString(),
-                listing: {
-                    ...reservation.listing,
-                    icsUrl: null, // secret
-                    icalExportToken: null, // secret
-                    createdAt: reservation.listing.createdAt.toISOString(),
-                    lastIcsSyncAt: reservation.listing.lastIcsSyncAt?.toISOString() || null,
-                    lastIcsSyncSummary: null,
-                    lastIcsSyncError: null,
-                    lastIcsSyncErrorAt: null,
-                }
             })
         );
 

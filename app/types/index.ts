@@ -30,7 +30,7 @@ export type SafeReservation = Omit<
     createdAt: string;
     startDate: string;
     endDate: string;
-    listing: SafeListing;
+    listing: Pick<SafeListing, "id" | "title" | "slug" | "imageSrc">;
 }
 
 // What a public page may know about a reservation
@@ -47,7 +47,6 @@ export type SearchQueryParams = {
 }
 
 export type ReservationQuery = {
-    listingId?: string;
     userId?: string;
     listing?: Prisma.ListingWhereInput;
 }
@@ -63,7 +62,6 @@ export type ReservationConflict = {
 
 export type ListingQuery = {
     OR?: Prisma.ListingWhereInput[];
-    userId?: string;
     category?: string;
     roomCount?: RangeFilter;
     guestCount?: RangeFilter;

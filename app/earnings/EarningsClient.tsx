@@ -51,7 +51,7 @@ const EarningsClient: React.FC<EarningsClientProps> = ({ earnings, homes, select
                 ))}
             </div>
 
-            <div className="overflow-x-auto rounded-2xl border border-line bg-white">
+            <div tabIndex={0} role="group" aria-label="Earnings by month" className="overflow-x-auto rounded-2xl border border-line bg-white">
                 <table className="w-full min-w-[760px] text-sm">
                     <caption className="sr-only">Earnings by month in {year}</caption>
                     <thead className="bg-band text-left text-slate-700">
