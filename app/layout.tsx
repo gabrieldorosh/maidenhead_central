@@ -7,10 +7,7 @@ import "./globals.css";
 
 import Navbar from "./components/navbar/Navbar";
 import ClientOnly from "./components/ClientOnly";
-import RegisterModal from "./components/modals/RegisterModal";
-import LogInModal from "./components/modals/LogInModal";
-import RentModal from "./components/modals/RentModal";
-import SearchModal from "./components/modals/SearchModal";
+import SiteModals from "./components/modals/SiteModals";
 import Container from "./components/Container";
 import AccountFrame from "./components/account/AccountFrame";
 import DemoBanner from "./components/demo/DemoBanner";
@@ -34,7 +31,7 @@ const siteUrl =
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Maidenhead Central",
+    default: "Short stays in Maidenhead, Berkshire | Maidenhead Central",
     template: "%s | Maidenhead Central",
   },
   description: siteDescription,
@@ -77,10 +74,7 @@ export default async function RootLayout({
       <body className={`${bodyFont.variable} font-body min-h-screen antialiased flex flex-col`}>
         <ClientOnly>
           <ToasterProvider />
-          <SearchModal />
-          <RentModal />
-          <LogInModal />
-          <RegisterModal />
+          <SiteModals isAdmin={Boolean(currentUser?.isAdmin)} />
         </ClientOnly>
         <Navbar currentUser={currentUser} pendingCount={pendingCount} />
         <main className="site-shell flex flex-1 flex-col pt-[69px]">
@@ -124,7 +118,7 @@ export default async function RootLayout({
                     <li><Link className="hover:text-primary" href="/privacy">Privacy policy</Link></li>
                     <li><Link className="hover:text-primary" href="/terms">Booking terms and house rules</Link></li>
                   </ul>
-                  <p className="mt-4 text-xs text-slate-500">© {currentYear} Maidenhead Central</p>
+                  <p className="mt-4 text-xs text-slate-600">© {currentYear} Maidenhead Central</p>
                 </div>
               </div>
             </Container>

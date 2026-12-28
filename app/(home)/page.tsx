@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+
 import getCurrentUser from "@/app/actions/getCurrentUser";
 import getListings, { IListingParams } from "@/app/actions/getListings";
 
@@ -7,7 +9,13 @@ import { cardPaymentsOn } from "@/app/libs/sumup";
 import HomeShowcase from "@/app/components/home/HomeShowcase";
 import SearchResultsHeader from "@/app/components/home/SearchResultsHeader";
 import ListingCard from "@/app/components/listings/ListingCard";
+import JsonLd from "@/app/components/JsonLd";
+import { businessData } from "@/app/libs/structuredData";
+import { siteUrl } from "@/app/libs/siteUrl";
 import { cardPrice, guestsParam } from "@/app/libs/pricing";
+
+// Searches (/?startDate=...) are the same page to a search engine
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 interface HomeProps {
   searchParams: Promise<IListingParams>;
@@ -49,12 +57,15 @@ const Home = async ({ searchParams: searchParamsPromise }: HomeProps) => {
 
   if (!hasActiveFilters) {
     return (
-      <HomeShowcase
-        coreListings={coreListings}
-        additionalListings={additionalListings}
-        currentUser={currentUser}
-        cardPayments={cardPaymentsOn()}
-      />
+      <>
+        <JsonLd data={businessData(siteUrl())} />
+        <HomeShowcase
+          coreListings={coreListings}
+          additionalListings={additionalListings}
+          currentUser={currentUser}
+          cardPayments={cardPaymentsOn()}
+        />
+      </>
     )
   }
 

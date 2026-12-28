@@ -9,7 +9,7 @@ import LegalPage, { BUSINESS_ADDRESS, BUSINESS_NAME, LEGAL_DRAFT, List, Mail, Se
 // TERMS_VERSION in app/libs/terms.ts whenever this changes materially.
 
 export const metadata = {
-    title: 'Booking terms | Maidenhead Central',
+    title: 'Booking terms',
     robots: LEGAL_DRAFT ? { index: false } : undefined,
 };
 

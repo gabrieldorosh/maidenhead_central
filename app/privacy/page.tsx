@@ -10,7 +10,7 @@ import { getPublicWhatsAppSettings } from '../libs/whatsapp.server';
 // UK GDPR privacy notice (#67).
 
 export const metadata = {
-    title: 'Privacy policy | Maidenhead Central',
+    title: 'Privacy policy',
     robots: LEGAL_DRAFT ? { index: false } : undefined,
 };
 

@@ -12,7 +12,11 @@ import { isPubliclyVisible } from "@/app/libs/listingVisibility";
 import { COOLDOWN, syncIfStale } from "@/app/libs/calendarFreshness";
 import prisma from "@/app/libs/prismadb";
 import { listingPath, listingSlug } from "@/app/libs/listingAddress";
-import { guestsParam } from "@/app/libs/pricing";
+import JsonLd from "@/app/components/JsonLd";
+import { homeData } from "@/app/libs/structuredData";
+import { siteUrl } from "@/app/libs/siteUrl";
+import { PROPERTY_TOWN } from "@/app/libs/siteLocation";
+import { dayParam, guestsParam } from "@/app/libs/pricing";
 import { whatsappLink } from "@/app/libs/whatsapp";
 import { getPublicWhatsAppSettings } from "@/app/libs/whatsapp.server";
 import { stripMarkdown } from "@/app/components/Markdown";
@@ -41,7 +45,7 @@ export async function generateMetadata({ params }: { params: Promise<IParams> })
         const url = listingPath(listing);
 
         return {
-            title: listing.title,
+            title: `${listing.title}, ${listing.roomCount}-bedroom home in ${PROPERTY_TOWN}`,
             description,
             alternates: { canonical: url },
             openGraph: {
@@ -100,6 +104,7 @@ const ListingPage = async ({ params, searchParams }: { params: Promise<IParams>;
 
     return (
         <>
+            {isPubliclyVisible(listing) && <JsonLd data={homeData(listing, stayRules, siteUrl())} />}
             <ListingClient
                 listing={listing}
                 reservations={reservations}
@@ -107,6 +112,7 @@ const ListingPage = async ({ params, searchParams }: { params: Promise<IParams>;
                 stayRules={stayRules}
                 whatsappHref={whatsappLink(await getPublicWhatsAppSettings(), listing)}
                 initialGuests={searchedGuests ? Math.min(searchedGuests, listing.guestCount) : null}
+                initialStay={{ start: dayParam(query?.startDate), end: dayParam(query?.endDate) }}
             />
         </>
     )

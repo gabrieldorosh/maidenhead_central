@@ -52,6 +52,14 @@ const Sparkle = ({ className = '' }: { className?: string }) => (
 // or focused, and stays still for people who prefer reduced motion.
 const HeroSlideshow: React.FC<{ slides: HeroSlide[] }> = ({ slides }) => {
     const [index, setIndex] = useState(0);
+    // Photos load as they come up: the one showing, its neighbours, and any
+    // already seen. Loading them all at once cost phones over 1 MB.
+    const [seen, setSeen] = useState<number[]>([0]);
+    if (!seen.includes(index)) setSeen([...seen, index]);
+    const isNear = (i: number) => {
+        const apart = Math.abs(i - index);
+        return seen.includes(i) || Math.min(apart, slides.length - apart) <= 1;
+    };
     const [paused, setPaused] = useState(false);
     const [reducedMotion, setReducedMotion] = useState(false);
 
@@ -120,15 +128,17 @@ const HeroSlideshow: React.FC<{ slides: HeroSlide[] }> = ({ slides }) => {
                     aria-hidden={i === index ? undefined : true}
                     className={`absolute inset-0 transition-opacity duration-700 ease-out ${i === index ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
                 >
-                    <Image
-                        src={slide.src}
-                        alt={slide.title}
-                        fill
-                        preload={i === 0}
-                        fetchPriority={i === 0 ? 'high' : 'low'}
-                        className="object-cover"
-                        sizes="(max-width: 1024px) 100vw, 45vw"
-                    />
+                    {isNear(i) && (
+                        <Image
+                            src={slide.src}
+                            alt={slide.title}
+                            fill
+                            preload={i === 0}
+                            fetchPriority={i === 0 ? 'high' : 'low'}
+                            className="object-cover"
+                            sizes="(max-width: 1024px) 100vw, 45vw"
+                        />
+                    )}
                 </Link>
             ))}
 

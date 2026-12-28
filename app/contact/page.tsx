@@ -9,7 +9,7 @@ import { whatsappLink } from '../libs/whatsapp';
 import { getPublicWhatsAppSettings } from '../libs/whatsapp.server';
 import EnquiryForm from './EnquiryForm';
 
-export const metadata = { title: 'Contact us | Maidenhead Central' };
+export const metadata = { title: 'Contact us' };
 export const dynamic = 'force-dynamic';
 
 const link = 'font-semibold text-primary underline';

@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 import InfoPage, { InfoSection } from '../components/InfoPage';
 
-export const metadata = { title: 'Check-in help | Maidenhead Central' };
+export const metadata = { title: 'Check-in help' };
 
 const CheckInPage = () => (
     <InfoPage title="Check-in help" intro="Everything you need to get into your home on arrival day.">

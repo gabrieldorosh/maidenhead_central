@@ -4,7 +4,7 @@ import { LuCalendarDays, LuCreditCard, LuKeyRound, LuLandmark, LuMail } from 're
 import { cardPaymentsOn } from '../libs/sumup';
 import InfoPage, { InfoSection } from '../components/InfoPage';
 
-export const metadata = { title: 'FAQs | Maidenhead Central' };
+export const metadata = { title: 'FAQs' };
 
 const FaqPage = () => {
     const cards = cardPaymentsOn();
@@ -32,7 +32,7 @@ const FaqPage = () => {
             </ol>
         </section>
         <InfoSection title="Do I need an account?">
-            <p>No. You can send a request with just your name, email and phone number. An account lets you save homes.</p>
+            <p>No. You can send a request with just your name, email and phone number.</p>
         </InfoSection>
         <InfoSection title="How do I pay?">
             <p>

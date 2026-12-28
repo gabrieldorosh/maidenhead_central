@@ -3,9 +3,12 @@ import Container from "./components/Container";
 
 const Loading = () => {
     return (
-        <Container>
-            <Loader />
-        </Container>
+        // As tall as the screen, so the footer doesn't jump when the page arrives
+        <div className="min-h-screen">
+            <Container>
+                <Loader />
+            </Container>
+        </div>
     )
 }
 
