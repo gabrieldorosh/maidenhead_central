@@ -59,3 +59,25 @@ test('the mark goes straight there for people who prefer less motion', async ({ 
     expect(moved.mark).toBeLessThanOrEqual(2);
     expect(moved.row).toBeLessThanOrEqual(2);
 });
+
+test('the mark sets off on the tap, without waiting for the page', async ({ page }) => {
+    await logIn(page, HOST);
+    await page.goto('/calendar');
+    await expect.poll(() => markIsBehind(page, 'Calendar')).toBe(true);
+
+    // A slow connection: the next page takes over a second to arrive
+    await page.route(/\/listings(\?|$)/, async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await route.continue();
+    });
+    await tabs(page).getByRole('link', { name: 'Homes' }).click();
+    await expect.poll(() => markIsBehind(page, 'Homes'), { timeout: 1000 }).toBe(true);
+    expect(new URL(page.url()).pathname).toBe('/calendar');
+
+    // Changing your mind moves it again, and going back puts it back
+    await tabs(page).getByRole('link', { name: 'Earnings' }).click();
+    await expect.poll(() => markIsBehind(page, 'Earnings'), { timeout: 1000 }).toBe(true);
+    await page.waitForURL('**/earnings');
+    await page.goBack();
+    await expect.poll(() => markIsBehind(page, 'Calendar')).toBe(true);
+});

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 
 import { InsideFrame } from "../Container";
 import Avatar from "../Avatar";
@@ -25,12 +25,18 @@ interface AccountFrameProps {
 // can move between pages without the menu. Hosts only see hosting pages.
 const AccountFrame: React.FC<AccountFrameProps> = ({ currentUser, pendingCount = 0, children }) => {
     const pathname = usePathname() ?? '';
+    // The tab just tapped is marked straight away, while its page is still on
+    // its way. Once the address changes, that decides again.
+    const [tapped, setTapped] = useState<{ href: string; from: string } | null>(null);
+    if (tapped && tapped.from !== pathname) setTapped(null);
+    const current = tapped?.from === pathname ? tapped.href : pathname;
+    const tap = (href: string) => () => setTapped({ href, from: pathname });
     const tabsRef = useRef<HTMLDivElement>(null);
     const items = accountNavFor(currentUser);
     const show = !!currentUser && isAccountPath(pathname);
     useEdgeFade(tabsRef, show);
 
-    useGlideToTab(tabsRef, pathname);
+    useGlideToTab(tabsRef, current);
 
     if (!show) {
         return <>{children}</>;
@@ -52,11 +58,12 @@ const AccountFrame: React.FC<AccountFrameProps> = ({ currentUser, pendingCount =
                 <div ref={tabsRef} className="group/tabs relative flex gap-1 overflow-x-auto px-4 py-2 [scrollbar-width:none] sm:px-6">
                     <SlidingMark className="inset-y-2 rounded-full bg-primary" />
                     {items.map((item) => {
-                        const active = isActiveAccountPath(pathname, item.href);
+                        const active = isActiveAccountPath(current, item.href);
                         return (
                             <Link
                                 key={item.href}
                                 href={item.href}
+                                onNavigate={tap(item.href)}
                                 aria-current={active ? 'page' : undefined}
                                 className="group relative flex min-h-[40px] shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold text-slate-700 transition-[color] duration-200 aria-[current=page]:bg-primary aria-[current=page]:text-white group-data-[sliding]/tabs:aria-[current=page]:bg-transparent"
                             >
@@ -87,7 +94,8 @@ const AccountFrame: React.FC<AccountFrameProps> = ({ currentUser, pendingCount =
                                     <li key={item.href}>
                                         <Link
                                             href={item.href}
-                                            aria-current={isActiveAccountPath(pathname, item.href) ? 'page' : undefined}
+                                            onNavigate={tap(item.href)}
+                                            aria-current={isActiveAccountPath(current, item.href) ? 'page' : undefined}
                                             className="group relative flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[0.95rem] font-medium text-slate-700 transition hover:bg-band hover:text-ink aria-[current=page]:bg-band aria-[current=page]:font-bold aria-[current=page]:text-primary group-data-[sliding]/side:aria-[current=page]:bg-transparent"
                                         >
                                             <AccountNavIcon icon={item.icon} className="h-5 w-5 shrink-0 text-slate-500 group-aria-[current=page]:text-primary" />
