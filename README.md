@@ -194,7 +194,7 @@ The project includes `vercel.json` with cron configuration that runs daily at 6 
 }
 ```
 
-*Note: Vercel Hobby accounts are limited to daily cron jobs. For more frequent syncing, upgrade to Pro plan or use external cron services.*
+The check-in job runs every 15 minutes and also checks Airbnb calendars, about every half hour. This needs Vercel Pro: Hobby only allows daily cron jobs, and refuses to deploy anything more frequent.
 
 Make sure to set the `CRON_SECRET` environment variable in your Vercel project settings (Vercel Cron then sends it automatically).
 
