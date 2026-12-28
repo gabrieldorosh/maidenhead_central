@@ -2,7 +2,7 @@ import { getNotificationEmails } from '@/app/libs/notificationEmails.server';
 import { NextRequest, NextResponse } from 'next/server';
 import { createMailer } from '@/app/libs/mailer';
 import prismadb from '@/app/libs/prismadb';
-import { createBookingDecisionEmail, createBookingRequestEmail } from '@/app/libs/emailTemplates';
+import { createBookingRequestEmail, createRequestReceivedEmail } from '@/app/libs/emailTemplates';
 import { formatUkDate, overlappingReservations, validateBooking } from '@/app/libs/bookingRules';
 import { isPubliclyVisible } from '@/app/libs/listingVisibility';
 import { COOLDOWN, syncIfStale } from '@/app/libs/calendarFreshness';
@@ -171,20 +171,16 @@ export async function POST(request: NextRequest) {
                 to: [booking.guestEmail],
                 replyTo: await getNotificationEmails(listing.user.email),
                 subject: `Booking request received - ${listing.title}`,
-                html: createBookingDecisionEmail({
+                html: createRequestReceivedEmail({
                     guestName: booking.guestName,
                     listingTitle: listing.title,
+                    imageSrc: listing.imageSrc,
                     checkInDate: formatUkDate(booking.startDate),
                     checkOutDate: formatUkDate(booking.endDate),
                     nights: booking.nights,
                     guestCount: booking.guestCount,
                     totalPrice: booking.totalPrice,
-                    discountAmount: booking.discountAmount,
-                    offersAmount: booking.offersAmount,
-                    offerSummary: booking.offerSummary,
-                    cleaningFee: booking.cleaningFee,
                     extras: booking.extras,
-                    status: 'PENDING',
                 }),
             });
             if (guestEmail.error) {

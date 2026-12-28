@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createBookingDecisionEmail, createBookingRequestEmail } from './emailTemplates';
+import { createBookingDecisionEmail, createBookingRequestEmail, createRequestReceivedEmail } from './emailTemplates';
 
 const xss = `<img src=x onerror="alert(1)">`;
 
@@ -27,7 +27,19 @@ describe('booking emails escape guest input', () => {
         expect(html).toContain('href="tel:+447700900123"');
     });
 
-    it.each(['PENDING', 'ACCEPTED', 'DECLINED', 'CANCELLED'] as const)('decision email (%s) to the guest', (status) => {
+    it('request received email to the guest', () => {
+        const html = createRequestReceivedEmail({
+            guestName: xss, listingTitle: 'Stonefield Park', imageSrc: '/demo/cover.jpg', checkInDate: 'Wed 10 March 2027', checkOutDate: 'Sat 13 March 2027',
+            nights: 3, guestCount: 1, totalPrice: 450, extras: [{ name: 'Cot', amount: 15 }, { name: xss, amount: 1 }],
+        });
+        expect(html).not.toContain(xss);
+        expect(html).toContain('3 nights, 1 guest');
+        expect(html).toContain('Cot, ');
+        expect(html).toContain('£450');
+        expect(html).toContain("Your stay isn't booked until then");
+    });
+
+    it.each(['ACCEPTED', 'DECLINED', 'CANCELLED'] as const)('decision email (%s) to the guest', (status) => {
         const html = createBookingDecisionEmail({
             guestName: xss,
             listingTitle: 'Stonefield Park',

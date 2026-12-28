@@ -83,6 +83,6 @@ test.describe('guest booking journey', () => {
         // Also to the address added on the Team page (cleaning.spec runs first)
         await emailTo('owner@example.test', 'Stonefield Park');
         const guestEmail = await emailTo(GUEST.email, '');
-        expect(guestEmail.html).toContain('Direct booking discount');
+        expect(guestEmail.html).toContain('nothing to pay yet');
     });
 });

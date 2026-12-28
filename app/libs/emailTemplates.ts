@@ -90,7 +90,7 @@ interface BookingDecisionEmailProps {
   offerSummary?: string | null;
   cleaningFee?: number | null; // included in totalPrice
   extras?: { name: string; amount: number }[] | null; // included in totalPrice
-  status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED';
+  status: 'ACCEPTED' | 'DECLINED' | 'CANCELLED';
   hostMessage?: string | null;
   // On a cancellation: who asked for it, and what the guest paid and gets back (#57, #60)
   cancelledBy?: 'guest' | 'host' | null;
@@ -106,10 +106,6 @@ interface BookingDecisionEmailProps {
 }
 
 const decisionCopy = {
-  PENDING: {
-    title: 'We have received your booking request',
-    body: 'Thank you. The host will review your request and reply by email. Your booking is not confirmed until the host accepts it.',
-  },
   ACCEPTED: {
     title: 'Your booking request has been accepted',
     body: 'Good news: the host has accepted your request. Your booking is confirmed once payment arrives. We will email your door code and arrival details 30 minutes before check-in.',
@@ -124,7 +120,7 @@ const decisionCopy = {
   },
 };
 
-// Email to the guest when their request is received, and when the host accepts, declines or cancels it.
+// Email to the guest when the host accepts, declines or cancels their request.
 export function createBookingDecisionEmail({
   guestName,
   listingTitle,
@@ -190,7 +186,7 @@ export function createBookingDecisionEmail({
                 </td>
             </tr>` : ''}
             ${payment ? paymentBlock(payment, totalPrice) : ''}
-            ${status === 'PENDING' || status === 'ACCEPTED' ? `
+            ${status === 'ACCEPTED' ? `
             <tr>
                 <td style="padding: 0 40px 24px; font-size: 14px; color: #5b6475;">
                     <strong>Cancellation policy:</strong> ${CANCELLATION_POLICY_SHORT} No refund after that.
@@ -282,6 +278,71 @@ export function emailPhotoUrl(imageSrc: string): string {
   return imageSrc.replace(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)/, '$1c_fill,w_240,h_192,q_auto,f_jpg/');
 }
 
+type StaySummaryProps = Pick<BookingDecisionEmailProps, 'listingTitle' | 'imageSrc' | 'nights' | 'guestCount' | 'totalPrice'> & { rows: [string, string][] };
+
+// The home, the dates and the total, in the short emails to guests
+function staySummary({ listingTitle, imageSrc, nights, guestCount, totalPrice, rows }: StaySummaryProps): string {
+  return `<table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin-top: 22px;">
+                        <tr>
+                            ${imageSrc ? `<td width="96" style="vertical-align: middle;"><img src="${escapeHtml(emailPhotoUrl(imageSrc))}" alt="" width="80" height="64" style="display: block; border: 0; width: 80px; height: 64px; object-fit: cover; border-radius: 12px;"></td>` : ''}
+                            <td style="vertical-align: middle; font-size: 14px; color: #5b6475;">
+                                <div style="font-size: 16px; font-weight: 700; color: #0d1b3a;">${escapeHtml(listingTitle)}</div>
+                                <div>${nights} ${nights === 1 ? 'night' : 'nights'}, ${guestCount} ${guestCount === 1 ? 'guest' : 'guests'}</div>
+                            </td>
+                        </tr>
+                    </table>
+                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin: 18px 0 10px; padding-top: 10px; border-top: 1px solid #e3e8f1; font-size: 14px;">
+                        ${rows.map(([label, value]) => `
+                        <tr>
+                            <td style="padding: 4px 12px 4px 0; color: #5b6475; vertical-align: top;">${label}</td>
+                            <td style="padding: 4px 0; text-align: right; color: #0d1b3a;">${escapeHtml(value)}</td>
+                        </tr>`).join('')}
+                        <tr>
+                            <td style="padding: 8px 0 0; font-size: 16px; font-weight: 700;">Total</td>
+                            <td style="padding: 8px 0 0; font-size: 20px; font-weight: 800; text-align: right;">${formatPounds(totalPrice)}</td>
+                        </tr>
+                    </table>`;
+}
+
+type RequestReceivedEmailProps = Pick<
+  BookingDecisionEmailProps,
+  'guestName' | 'listingTitle' | 'imageSrc' | 'checkInDate' | 'checkOutDate' | 'nights' | 'guestCount' | 'totalPrice' | 'extras'
+>;
+
+// To the guest straight after they ask to book. They saw the full price
+// breakdown when they sent it, so this only has the total.
+export function createRequestReceivedEmail({
+  guestName, listingTitle, imageSrc, checkInDate, checkOutDate, nights, guestCount, totalPrice, extras,
+}: RequestReceivedEmailProps): string {
+  const rows: [string, string][] = [['Check-in', checkInDate], ['Check-out', checkOutDate]];
+  if (extras?.length) rows.push(['Extras', extras.map((extra) => extra.name).join(', ')]);
+
+  return `
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>We've got your request</title>
+    </head>
+    <body style="margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; font-size: 15px; line-height: 1.5; color: #0d1b3a;">
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 480px; margin: 0 auto;">
+            <tr>
+                <td style="padding: 28px 24px 36px;">
+                    <img src="${emailLogoUrl()}" alt="Maidenhead Central" width="120" style="display: block; border: 0; height: auto;">
+                    <h1 style="margin: 24px 0 4px 0; font-size: 20px; font-weight: 800; line-height: 1.3; color: #0d1b3a;">We've got your request</h1>
+                    <p style="margin: 0; color: #43506b;">Hi ${escapeHtml(guestName)}, we'll email you soon to say if we can accept it. Your stay isn't booked until then, and there's nothing to pay yet.</p>
+                    ${staySummary({ listingTitle, imageSrc, nights, guestCount, totalPrice, rows })}
+                    <p style="margin: 18px 0 0 0; font-size: 13px; color: #5b6475;">${CANCELLATION_POLICY_SHORT} No refund after that.</p>
+                    <p style="margin: 8px 0 0 0; font-size: 13px; color: #5b6475;">Need to change something? Reply to this email.</p>
+                </td>
+            </tr>
+        </table>
+    </body>
+    </html>
+  `;
+}
+
 // An accepted request the guest can pay online: the stay, the total and a
 // button for each way to pay. Bank details are on the page the buttons open.
 function createAcceptedPayEmail({
@@ -310,26 +371,7 @@ function createAcceptedPayEmail({
                     <h1 style="margin: 24px 0 4px 0; font-size: 20px; font-weight: 800; line-height: 1.3; color: #0d1b3a;">Your request is accepted</h1>
                     <p style="margin: 0; color: #43506b;">Hi ${escapeHtml(guestName)}, please pay${dueBy ? ` by ${escapeHtml(dueBy)}` : ''} to confirm your stay.</p>
                     ${hostMessage ? `<p style="margin: 16px 0 0 0; color: #2b3550; white-space: pre-line;">${escapeHtml(hostMessage)}</p>` : ''}
-                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin-top: 22px;">
-                        <tr>
-                            ${imageSrc ? `<td width="96" style="vertical-align: middle;"><img src="${escapeHtml(emailPhotoUrl(imageSrc))}" alt="" width="80" height="64" style="display: block; border: 0; width: 80px; height: 64px; object-fit: cover; border-radius: 12px;"></td>` : ''}
-                            <td style="vertical-align: middle; font-size: 14px; color: #5b6475;">
-                                <div style="font-size: 16px; font-weight: 700; color: #0d1b3a;">${escapeHtml(listingTitle)}</div>
-                                <div>${nights} ${nights === 1 ? 'night' : 'nights'}, ${guestCount} ${guestCount === 1 ? 'guest' : 'guests'}</div>
-                            </td>
-                        </tr>
-                    </table>
-                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin: 18px 0 10px; padding-top: 10px; border-top: 1px solid #e3e8f1; font-size: 14px;">
-                        ${[['Check-in', checkInDate], ['Check-out', checkOutDate], ['Reference', reference]].map(([label, value]) => `
-                        <tr>
-                            <td style="padding: 4px 0; color: #5b6475;">${label}</td>
-                            <td style="padding: 4px 0; text-align: right; color: #0d1b3a;">${escapeHtml(value)}</td>
-                        </tr>`).join('')}
-                        <tr>
-                            <td style="padding: 8px 0 0; font-size: 16px; font-weight: 700;">Total</td>
-                            <td style="padding: 8px 0 0; font-size: 20px; font-weight: 800; text-align: right;">${formatPounds(totalPrice)}</td>
-                        </tr>
-                    </table>
+                    ${staySummary({ listingTitle, imageSrc, nights, guestCount, totalPrice, rows: [['Check-in', checkInDate], ['Check-out', checkOutDate], ['Reference', reference]] })}
                     ${button(payUrl, 'background: #0047ab; border: 1px solid #0047ab; color: #ffffff;', `${icon('email-card')}Pay by card`)}
                     ${bank ? button(`${payUrl}?pay=bank`, 'background: #ffffff; border: 1px solid #d3dbe8; color: #0d1b3a;', `${icon('email-bank')}Pay by bank transfer`) : ''}
                     <p style="margin: 22px 0 0 0; font-size: 13px; color: #5b6475;">${CANCELLATION_POLICY_SHORT} No refund after that.</p>
