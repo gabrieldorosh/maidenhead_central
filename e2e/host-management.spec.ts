@@ -285,6 +285,18 @@ test.describe('host management journey', () => {
         await expect(card).not.toContainText('2+ nights'); // minimum nights aren't spelled out on cards
     });
 
+    test('the manage page keeps the name of the home in view', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 664 });
+        await logIn(page, HOST);
+        await page.goto('/listings/stonefield-park/manage');
+        await expect(page.getByRole('heading', { name: 'Stonefield Park', level: 1 })).toBeVisible();
+        await expect(page.getByTestId('editing-home')).toHaveCount(0);
+        await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'What it has' }).click();
+        await expect(page.getByTestId('editing-home')).toHaveText('Stonefield Park');
+        await expect(page.getByTestId('editing-home')).toBeInViewport();
+        await expect(page.getByRole('heading', { name: 'What this home has' })).toBeInViewport();
+    });
+
     test('non-admins cannot manage listings', async ({ page, request }) => {
         await logIn(page, STAFF_OUTSIDER);
         await openUserMenu(page);

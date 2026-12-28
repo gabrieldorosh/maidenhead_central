@@ -129,7 +129,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
             let current = SECTIONS[0].id;
             for (const { id } of SECTIONS) {
                 const el = document.getElementById(id);
-                if (el && el.getBoundingClientRect().top <= 180) current = id;
+                if (el && el.getBoundingClientRect().top <= 196) current = id;
             }
             setActiveSection(current);
         };
@@ -138,7 +138,19 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
         return () => window.removeEventListener('scroll', onScroll);
     }, []);
 
-    const card = "scroll-mt-40 rounded-2xl border border-line bg-white p-5 md:p-6";
+    // Once the heading has scrolled away, the sticky bar says which home this is.
+    // 78px is when the bar (24px below) reaches the place it sticks with a name.
+    const headingRef = useRef<HTMLDivElement>(null);
+    const [headingGone, setHeadingGone] = useState(false);
+    useEffect(() => {
+        const heading = headingRef.current;
+        if (!heading) return;
+        const observer = new IntersectionObserver(([entry]) => setHeadingGone(!entry.isIntersecting), { rootMargin: '-78px 0px 0px 0px' });
+        observer.observe(heading);
+        return () => observer.disconnect();
+    }, []);
+
+    const card = "scroll-mt-44 rounded-2xl border border-line bg-white p-5 md:p-6";
 
     return (
         <Container>
@@ -146,7 +158,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                 <IoChevronBack size={16} aria-hidden="true" />
                 All listings
             </Link>
-            <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div ref={headingRef} className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                     <h1 className="section-title text-3xl md:text-[2.25rem]">{listing.title}</h1>
                     <p className="mt-1 text-slate-600">
@@ -160,7 +172,10 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
             </div>
 
             {/* Stays under the site header while scrolling, with the section in view highlighted */}
-            <nav aria-label="Sections" className="sticky top-[68px] z-20 -mx-4 mb-6 border-b border-line bg-white/95 backdrop-blur sm:mx-0 sm:rounded-b-xl">
+            <nav aria-label="Sections" className={`sticky z-20 -mx-4 mb-6 border-b border-line bg-white sm:mx-0 sm:rounded-b-xl ${headingGone ? 'top-[102px]' : 'top-[68px]'}`}>
+                {headingGone && (
+                    <p aria-hidden="true" data-testid="editing-home" className="absolute inset-x-0 bottom-full h-[34px] truncate bg-white px-4 pt-2.5 font-bold leading-6 text-ink sm:px-0">{listing.title}</p>
+                )}
                 <div ref={sectionsRef} className="flex gap-2 overflow-x-auto px-4 py-2.5 [scrollbar-width:none] sm:px-0">
                     {SECTIONS.map((section) => (
                         <a
@@ -176,7 +191,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
             </nav>
 
             <div className="flex flex-col gap-6">
-                <section id="photos" className="scroll-mt-40">
+                <section id="photos" className="scroll-mt-44">
                     <PhotoManager listingId={listing.id} imageSrc={listing.imageSrc} images={listing.images ?? []} slideshowImages={listing.slideshowImages ?? []} />
                 </section>
 
@@ -286,7 +301,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                     <ReviewsManager listingId={listing.id} reviews={reviews} />
                 </section>
 
-                <section id="visibility" className="scroll-mt-40">
+                <section id="visibility" className="scroll-mt-44">
                     <ListingVisibilityControl
                         listingId={listing.id}
                         visibility={visibilityOf(listing)}
@@ -321,11 +336,11 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                     </div>
                 </section>
 
-                <section id="blocked-dates" className="scroll-mt-40">
+                <section id="blocked-dates" className="scroll-mt-44">
                     <BlockedDatesManager listingId={listing.id} />
                 </section>
 
-                <section id="check-in" className="scroll-mt-40">
+                <section id="check-in" className="scroll-mt-44">
                     <GuestInfoManager listingId={listing.id} />
                 </section>
 
