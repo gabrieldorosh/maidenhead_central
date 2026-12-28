@@ -57,6 +57,16 @@ const FaqPage = () => {
                 <Link href="/terms" className="font-semibold text-primary underline">booking terms</Link> have the details.
             </p>
         </InfoSection>
+        <section id="reviews" className="mt-8 scroll-mt-24">
+            <h2 className="mb-2 text-xl font-extrabold text-ink">Where do your reviews come from?</h2>
+            <p className="leading-relaxed text-neutral-700">
+                Only from guests who booked on this website and stayed. We ask all of them by email after check-out, and
+                we don&apos;t offer anything in return. Every review goes up as written, good or bad, and the star rating
+                counts every review shown. We only take one down if it has private details in it, is abusive, or isn&apos;t
+                about a stay here. If a review looks wrong to you,{' '}
+                <Link href="/contact" className="font-semibold text-primary underline">tell us</Link> and we&apos;ll check it.
+            </p>
+        </section>
         <InfoSection title="Something else?">
             <p><Link href="/contact" className="font-semibold text-primary underline">Get in touch</Link> and we&apos;ll help.</p>
         </InfoSection>

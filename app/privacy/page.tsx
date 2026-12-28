@@ -1,9 +1,8 @@
 import Link from 'next/link';
 
 import { cardPaymentsOn } from '../libs/sumup';
-import { CARD_TERMS_UPDATED } from '../libs/terms';
 
-import LegalPage, { BUSINESS_ADDRESS, BUSINESS_NAME, LEGAL_DRAFT, List, Mail, Section, UPDATED } from '../components/legal/LegalPage';
+import LegalPage, { BUSINESS_ADDRESS, BUSINESS_NAME, LEGAL_DRAFT, List, Mail, Section } from '../components/legal/LegalPage';
 import { whatsappOn } from '../libs/whatsapp';
 import { getPublicWhatsAppSettings } from '../libs/whatsapp.server';
 
@@ -14,7 +13,8 @@ export const metadata = {
     robots: LEGAL_DRAFT ? { index: false } : undefined,
 };
 
-const WHATSAPP_UPDATED = '27 December 2026';
+// When reviews were added, after every other change so far
+const REVIEWS_UPDATED = '28 December 2026';
 
 // The WhatsApp setting can change at any time
 export const dynamic = 'force-dynamic';
@@ -24,7 +24,7 @@ const PrivacyPage = async () => {
     // WhatsApp is mentioned only while its button is on
     const whatsapp = whatsappOn(await getPublicWhatsAppSettings());
     return (
-    <LegalPage title="Privacy policy" updated={cards ? CARD_TERMS_UPDATED : whatsapp ? WHATSAPP_UPDATED : UPDATED}>
+    <LegalPage title="Privacy policy" updated={REVIEWS_UPDATED}>
         <Section title="Who we are">
             <p>
                 Maidenhead Central (maidenheadcentral.com) is run by {BUSINESS_NAME}, {BUSINESS_ADDRESS}
@@ -39,6 +39,7 @@ const PrivacyPage = async () => {
                     <><strong>Booking requests:</strong> your name, email address, phone number, number of guests, dates, any extras you choose and any message you send.</>,
                     <><strong>Bookings:</strong> booking reference, amounts and payment status. We do not collect or store card or bank details; {cards ? 'you pay on SumUp\u2019s secure page, or by bank transfer from your own bank.' : 'you pay us by bank transfer from your own bank.'}</>,
                     <><strong>Enquiries:</strong> your name, email address, phone number (if you give it), the home you ask about and your message, when you use our contact form or email us.{whatsapp && ' If you message us on WhatsApp, we also see your WhatsApp number and profile name.'}</>,
+                    <><strong>Reviews:</strong> the star rating, review and name you choose to give after your stay. We show them on the home&apos;s page with the month you stayed.</>,
                     <><strong>Accounts</strong> (hosts, staff and anyone who signs up): name, email address, password (stored only as a one-way hash; password reset links expire after an hour and are also stored only as a hash) or the details your Google sign-in shares with us (name, email, profile picture).</>,
                     <><strong>Technical data:</strong> a sign-in cookie if you log in; for up to a day after someone tries to log in, scrambled versions of the email address and IP address used, to stop password guessing; and anonymous page-view statistics (Vercel Web Analytics) that do not use cookies or identify you. We do not use advertising or tracking cookies, so we do not show a cookie banner.</>,
                 ]}
@@ -50,6 +51,7 @@ const PrivacyPage = async () => {
                 items={[
                     <>To answer your enquiry: <em>our legitimate interests</em> in replying to people who contact us.</>,
                     <>To handle your booking request, take payment, send your check-in details and look after your stay: <em>necessary for a contract with you</em>, or to take steps you asked for before one.</>,
+                    <>To ask for and show reviews of our homes: <em>our legitimate interests</em> in helping other guests choose.</>,
                     <>To keep financial records: <em>legal obligation</em> (tax rules).</>,
                     <>To keep the site secure, prevent double bookings and fix problems: <em>our legitimate interests</em> in running a safe, working booking service.</>,
                 ]}
@@ -103,6 +105,7 @@ const PrivacyPage = async () => {
                 items={[
                     'Booking records: 6 years after your stay, for tax purposes.',
                     'Requests that did not lead to a stay, and enquiries: 12 months.',
+                    'Reviews: for as long as we let the home, or until you ask us to remove yours.',
                     'Accounts: until you ask us to delete yours.',
                 ]}
             />

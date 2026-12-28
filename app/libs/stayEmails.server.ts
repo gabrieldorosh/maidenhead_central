@@ -1,5 +1,6 @@
 import { createMailer } from '@/app/libs/mailer';
 import { siteUrl } from '@/app/libs/siteUrl';
+import { reviewUrl } from './reviewLink';
 
 import prisma from './prismadb';
 import { formatUkDate } from './bookingRules';
@@ -57,7 +58,7 @@ export async function sendStayEmailIfDue(kind: StayEmailKind, requestId: string,
                 }
                 : {
                     subject: `Thank you for staying - ${request.listing.title}`,
-                    html: createThankYouEmail({ ...common, thankYouNote: info?.thankYouNote, siteUrl: siteUrl(), discountPercent: DIRECT_BOOKING_DISCOUNT_PERCENT }),
+                    html: createThankYouEmail({ ...common, thankYouNote: info?.thankYouNote, reviewUrl: reviewUrl(request.id), siteUrl: siteUrl(), discountPercent: DIRECT_BOOKING_DISCOUNT_PERCENT }),
                 };
 
     try {

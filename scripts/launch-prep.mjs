@@ -207,6 +207,7 @@ async function main() {
         }
         // Delete the listing and everything that points at it, all or nothing
         await prisma.$transaction(async (tx) => {
+            await tx.review.deleteMany({ where: { listingId: id } });
             await tx.bookingRequest.deleteMany({ where: { listingId: id } });
             await tx.reservation.deleteMany({ where: { listingId: id } });
             await tx.listingGuestInfo.deleteMany({ where: { listingId: id } });

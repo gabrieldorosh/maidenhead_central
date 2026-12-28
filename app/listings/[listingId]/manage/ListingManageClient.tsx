@@ -24,6 +24,8 @@ import PhotoManager from "@/app/components/listings/PhotoManager";
 import DiscountsManager from "@/app/components/DiscountsManager";
 import AmenitiesManager from "@/app/components/AmenitiesManager";
 import ExtrasManager from "@/app/components/ExtrasManager";
+import ReviewsManager from "@/app/components/ReviewsManager";
+import { HostReview } from "@/app/libs/reviews";
 import HostManager from "@/app/components/listings/HostManager";
 import { MAX_SLUG_LENGTH, isListingId, listingPath, listingSlug } from "@/app/libs/listingAddress";
 import { visibilityOf } from "@/app/libs/listingVisibility";
@@ -32,6 +34,7 @@ interface ListingManageClientProps {
     listing: SafeListing & {
         user: PublicUser;
     };
+    reviews: HostReview[];
 }
 
 const SECTIONS = [
@@ -40,6 +43,7 @@ const SECTIONS = [
     { id: 'amenities', label: 'What it has' },
     { id: 'extras', label: 'Extras' },
     { id: 'discounts', label: 'Discounts' },
+    { id: 'reviews', label: 'Reviews' },
     { id: 'visibility', label: 'Visibility' },
     { id: 'calendar', label: 'Calendars' },
     { id: 'blocked-dates', label: 'Block dates' },
@@ -55,6 +59,7 @@ const atLeast = (min: number, message: string) => ({
 // Settings for one home, in sections with a jump list at the top
 const ListingManageClient: React.FC<ListingManageClientProps> = ({
     listing,
+    reviews,
 }) => {
     const router = useRouter();
     const [currentIcsUrl, setCurrentIcsUrl] = useState(listing.icsUrl);
@@ -271,6 +276,14 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                         Special offers, like Airbnb&apos;s. If more than one fits a stay, the guest gets the best one. The 5% direct booking discount then comes off what&apos;s left.
                     </p>
                     <DiscountsManager listingId={listing.id} discounts={listing.discounts ?? []} />
+                </section>
+
+                <section id="reviews" className={card} aria-labelledby="reviews-heading">
+                    <h2 id="reviews-heading" className="text-xl font-bold text-ink">Reviews</h2>
+                    <p className="mt-1 text-sm text-slate-600">
+                        Guests who book on the website get a link in their thank-you email. Reviews show straight away, good or bad.
+                    </p>
+                    <ReviewsManager listingId={listing.id} reviews={reviews} />
                 </section>
 
                 <section id="visibility" className="scroll-mt-40">
