@@ -12,10 +12,9 @@ import { PRE_ARRIVAL_DAYS } from '@/app/libs/stayEmails';
 
 export const dynamic = 'force-dynamic';
 
-// Run every morning by Vercel Cron (vercel.json), which is dependable, and by
-// GitHub Actions (check-in.yml), which is asked for every 15 minutes but often
-// skips hours. So nothing here relies on a second run the same day: emails due
-// later today are handed to Resend with a send time. It:
+// Run every 15 minutes by Vercel Cron (vercel.json). Emails due later today are
+// still handed to Resend with a send time, so they go out on the minute and a
+// missed run doesn't matter. It:
 // - sends hosts a reminder to set the lockbox, from the day before check-in;
 // - queues guests' check-in emails for 30 minutes before check-in, or sends them if that has passed;
 // - tells hosts about paid guests with no door code, and payments past their date;
