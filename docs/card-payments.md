@@ -22,6 +22,8 @@ Remove either one to switch card payments off again.
 3. On the demo, accept a request and open the link in the email at `/demo/emails`.
 4. Pay with a [test card](https://developer.sumup.com/online-payments/testing/). No money moves.
    Totals of £11, £42.01, £42.76 and £42.91 always fail.
+   `4200 0000 0000 0091` is accepted and `4012 0010 3746 1114` is declined. After a decline, SumUp's page
+   offers "Try Again". SumUp's page says "Test mode" when the account is a sandbox.
 
 ## How it works
 
