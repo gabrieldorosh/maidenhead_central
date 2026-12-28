@@ -241,7 +241,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                             <button
                                 type="submit"
                                 disabled={!isDirty || isLoading}
-                                className="min-h-[48px] rounded-xl bg-primary px-6 font-bold text-white transition hover:bg-primary-deep disabled:cursor-not-allowed disabled:opacity-50"
+                                className="press min-h-[48px] rounded-xl bg-primary px-6 font-bold text-white transition hover:bg-primary-deep disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 {isLoading ? 'Saving…' : 'Save changes'}
                             </button>

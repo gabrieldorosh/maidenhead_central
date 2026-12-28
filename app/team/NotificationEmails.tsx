@@ -73,7 +73,7 @@ const NotificationEmails = () => {
             >
                 <label htmlFor="notify-email" className="sr-only">Email address to add</label>
                 <input id="notify-email" type="email" required value={newEmail} onChange={(e) => setNewEmail(e.target.value)} placeholder="name@example.com" disabled={isSaving} className={inputClass} />
-                <button type="submit" disabled={isSaving} className="min-h-[48px] shrink-0 rounded-xl bg-primary px-5 text-sm font-bold text-white hover:bg-primary-deep disabled:opacity-60">
+                <button type="submit" disabled={isSaving} className="press min-h-[48px] shrink-0 rounded-xl bg-primary px-5 text-sm font-bold text-white transition hover:bg-primary-deep disabled:opacity-60">
                     Add
                 </button>
             </form>

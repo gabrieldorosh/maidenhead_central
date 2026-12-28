@@ -91,7 +91,7 @@ const WhatsAppNumbers = () => {
                         onChange={(e) => setNumbers({ ...numbers, homes: { ...numbers.homes, [id]: e.target.value } })} className={inputClass} />
                 </div>
             ))}
-            <button type="submit" disabled={disabled || !dirty} className="min-h-[48px] rounded-xl bg-primary px-5 text-sm font-bold text-white hover:bg-primary-deep disabled:cursor-not-allowed disabled:opacity-60 sm:self-start">
+            <button type="submit" disabled={disabled || !dirty} className="press min-h-[48px] rounded-xl bg-primary px-5 text-sm font-bold text-white transition hover:bg-primary-deep disabled:cursor-not-allowed disabled:opacity-60 sm:self-start">
                 {isSaving ? 'Saving…' : 'Save'}
             </button>
         </form>

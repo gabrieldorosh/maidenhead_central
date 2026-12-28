@@ -89,7 +89,7 @@ const Input: React.FC<InputProps> = ({
                 />
             </div>
             {message && (
-                <p id={`${id}-error`} className="mt-1.5 text-sm font-medium text-rose-700">
+                <p id={`${id}-error`} role="alert" className="mt-1.5 text-sm font-medium text-rose-700">
                     {message}
                 </p>
             )}

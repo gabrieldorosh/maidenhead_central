@@ -36,6 +36,7 @@ const Button: React.FC<ButtonProps> = ({
                 disabled:opacity-70
                 disabled:cursor-not-allowed
                 rounded-xl
+                press
                 transition-all
                 duration-200
                 w-full

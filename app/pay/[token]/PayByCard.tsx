@@ -12,7 +12,7 @@ interface BankDetails {
     accountNumber: string;
 }
 
-const button = 'flex min-h-[50px] w-full items-center justify-center gap-2.5 rounded-xl border px-4 text-[0.95rem] font-bold transition disabled:opacity-70';
+const button = 'press flex min-h-[50px] w-full items-center justify-center gap-2.5 rounded-xl border px-4 text-[0.95rem] font-bold transition disabled:opacity-70';
 
 /** The two ways to pay. Card opens SumUp's page; bank transfer shows the details underneath. */
 export const PayOptions: React.FC<{ token: string; bank: BankDetails | null; reference: string | null; bankOpen?: boolean }> = ({ token, bank, reference, bankOpen = false }) => {

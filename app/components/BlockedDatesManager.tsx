@@ -8,6 +8,7 @@ import { toast } from 'react-hot-toast';
 import { useRouter } from 'next/navigation';
 
 import Button from './Button';
+import SlidingMark from './SlidingMark';
 import { stayDates } from './account/StayRow';
 
 type Entry = {
@@ -131,7 +132,7 @@ const BlockedDatesManager: React.FC<BlockedDatesManagerProps> = ({ listingId }) 
             role="radio"
             aria-checked={kind === value}
             onClick={() => setKind(value)}
-            className={`min-h-[44px] flex-1 rounded-lg px-4 text-sm font-semibold transition ${kind === value ? 'bg-white text-primary shadow-sm' : 'text-slate-600 hover:text-ink'}`}
+            className={`relative min-h-[44px] flex-1 rounded-lg px-4 text-sm font-semibold transition-colors ${kind === value ? 'bg-white text-primary shadow-sm group-data-[sliding]:bg-transparent group-data-[sliding]:shadow-none' : 'text-slate-600 hover:text-ink'}`}
         >
             {label}
         </button>
@@ -149,7 +150,8 @@ const BlockedDatesManager: React.FC<BlockedDatesManagerProps> = ({ listingId }) 
 
             <form id={`blocked-form-${listingId}`} onSubmit={save} className="space-y-4" aria-label={editingId ? 'Edit blocked dates' : 'Block dates or add a booking'}>
                 {editingId && <p className="font-semibold text-ink">Editing {kind === 'blocked' ? 'blocked dates' : 'a booking'}</p>}
-                <div role="radiogroup" aria-label="What are you adding?" className="flex gap-1 rounded-xl bg-band p-1 sm:max-w-md">
+                <div role="radiogroup" aria-label="What are you adding?" className="group relative flex gap-1 rounded-xl bg-band p-1 sm:max-w-md">
+                    <SlidingMark className="inset-y-1 rounded-lg bg-white shadow-sm" />
                     {tab('blocked', 'Block dates')}
                     {tab('manual', 'Add a booking')}
                 </div>

@@ -13,6 +13,7 @@ import IconFacts, { IconFact } from '../components/IconFacts';
 import type { SafeBookingRequest } from '../actions/getBookingRequests';
 import type { SafeReservation } from '../types';
 import Container from '../components/Container';
+import SlidingMark from '../components/SlidingMark';
 import PageHeader from '../components/account/PageHeader';
 import BookingPaymentPanel, { DetailRow } from '../components/account/BookingPaymentPanel';
 import Modal from '../components/modals/Modal';
@@ -76,7 +77,7 @@ const chipStyles = {
     cancelled: `${chip} text-red-700`,
 };
 
-const buttonPrimary = 'inline-flex min-h-[44px] items-center justify-center rounded-xl bg-primary px-5 text-sm font-bold text-white transition hover:bg-primary-deep disabled:opacity-60';
+const buttonPrimary = 'press inline-flex min-h-[44px] items-center justify-center rounded-xl bg-primary px-5 text-sm font-bold text-white transition hover:bg-primary-deep disabled:opacity-60';
 const buttonSecondary = 'inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line bg-white px-5 text-sm font-semibold text-ink transition hover:bg-band disabled:opacity-60';
 const buttonDanger = 'inline-flex min-h-[44px] items-center justify-center rounded-xl border border-red-200 bg-white px-5 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60';
 
@@ -189,7 +190,7 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations 
                 </section>
             )}
 
-            <div role="tablist" aria-label="Show" className="mb-5 flex gap-5 overflow-x-auto border-b border-line sm:gap-7">
+            <div role="tablist" aria-label="Show" className="group relative mb-5 flex gap-5 overflow-x-auto border-b border-line sm:gap-7">
                 {views.map((tab) => (
                     <button
                         key={tab.value}
@@ -197,12 +198,13 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations 
                         role="tab"
                         aria-selected={view === tab.value}
                         onClick={() => setView(tab.value)}
-                        className={`-mb-px min-h-[44px] shrink-0 border-b-2 text-sm font-semibold transition ${view === tab.value ? 'border-primary text-primary' : 'border-transparent text-slate-600 hover:text-ink'}`}
+                        className={`-mb-px min-h-[44px] shrink-0 border-b-2 text-sm font-semibold transition-[color] ${view === tab.value ? 'border-primary text-primary group-data-[sliding]:border-transparent' : 'border-transparent text-slate-600 hover:text-ink'}`}
                     >
                         {tab.short ? <><span className="sm:hidden">{tab.short}</span><span className="hidden sm:inline">{tab.label}</span></> : tab.label}
                         {' '}<span className="font-medium text-slate-500">{tab.count}</span>
                     </button>
                 ))}
+                <SlidingMark className="-bottom-px h-0.5 bg-primary" />
             </div>
 
             {list ? (

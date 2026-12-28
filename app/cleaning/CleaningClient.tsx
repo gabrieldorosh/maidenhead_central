@@ -125,7 +125,7 @@ const CleaningClient: React.FC<CleaningClientProps> = ({ turnovers: initial, lis
                     <button
                         type="submit"
                         disabled={sending || !sendTo}
-                        className="min-h-[44px] rounded-xl bg-primary px-5 text-sm font-bold text-white transition hover:bg-primary-deep disabled:opacity-50"
+                        className="press min-h-[44px] rounded-xl bg-primary px-5 text-sm font-bold text-white transition hover:bg-primary-deep disabled:opacity-50"
                     >
                         {sending ? 'Sending…' : 'Email their cleans'}
                     </button>

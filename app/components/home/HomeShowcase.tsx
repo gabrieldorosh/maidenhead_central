@@ -55,7 +55,7 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
                             <button
                                 type="button"
                                 onClick={searchModal.onOpen}
-                                className="home-fade-up mt-7 grid w-full max-w-xl grid-cols-2 overflow-hidden rounded-[1.25rem] border border-line bg-white text-left shadow-[0_18px_40px_-28px_rgba(0,40,110,0.55)] transition hover:border-primary/40 sm:grid-cols-[1fr_1fr_auto]"
+                                className="group home-fade-up mt-7 grid w-full max-w-xl grid-cols-2 overflow-hidden rounded-[1.25rem] border border-line bg-white text-left shadow-[0_18px_40px_-28px_rgba(0,40,110,0.55)] transition hover:border-primary/40 sm:grid-cols-[1fr_1fr_auto]"
                             >
                                 <span className="border-b border-r border-line px-4 py-3 sm:border-b-0">
                                     <span className="block text-sm text-slate-600">Dates</span>
@@ -66,7 +66,7 @@ const HomeShowcase: React.FC<HomeShowcaseProps> = ({
                                     <span className="font-semibold text-ink">Add guests</span>
                                 </span>
                                 {/* The box's corner less the gap around the button, so the gap stays even */}
-                                <span className="col-span-2 m-2 flex min-h-[48px] items-center justify-center gap-2 rounded-[calc(1.25rem-9px)] bg-primary px-6 font-bold text-white sm:col-span-1">
+                                <span className="col-span-2 m-2 flex min-h-[48px] items-center justify-center gap-2 rounded-[calc(1.25rem-9px)] bg-primary px-6 font-bold text-white transition-transform group-active:scale-[0.96] motion-reduce:transform-none sm:col-span-1">
                                     <BiSearch size={18} aria-hidden="true" />
                                     Check availability
                                 </span>

@@ -21,7 +21,7 @@ interface EmptyStateProps {
     compact?: boolean;
 }
 
-const primary = "inline-flex min-h-[48px] items-center justify-center rounded-xl bg-primary px-6 font-bold text-white transition hover:bg-primary-deep";
+const primary = "press inline-flex min-h-[48px] items-center justify-center rounded-xl bg-primary px-6 font-bold text-white transition hover:bg-primary-deep";
 const secondary = "inline-flex min-h-[48px] items-center justify-center rounded-xl border border-line bg-white px-6 font-semibold text-ink transition hover:bg-band";
 
 // Explains why there's nothing here and what to do next (ui-patterns: empty-states-teach)

@@ -48,3 +48,15 @@ test('a new account must confirm its email before signing in', async ({ page }) 
     await submitLogIn(page);
     await expect(page.getByText("You're logged in.")).toBeVisible();
 });
+
+test('a wrong password is explained under the box', async ({ page }) => {
+    await page.goto('/');
+    await openUserMenu(page);
+    await page.getByRole('button', { name: 'Log in', exact: true }).click();
+    await page.locator('#email').fill('nobody@example.test');
+    await page.locator('#password').fill('not-the-password');
+    await page.locator('#password').press('Enter');
+    await expect(page.locator('#password-error')).toContainText("That email or password isn't right");
+    await expect(page.locator('#password')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByText('Invalid credentials')).toHaveCount(0);
+});

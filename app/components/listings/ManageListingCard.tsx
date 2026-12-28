@@ -69,7 +69,7 @@ const ManageListingCard: React.FC<ManageListingCardProps> = ({
                 </div>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2 sm:flex-col sm:items-stretch">
-                <button type="button" onClick={handleManage} className="min-h-[44px] rounded-xl bg-primary px-4 text-sm font-bold text-white transition hover:bg-primary-deep">
+                <button type="button" onClick={handleManage} className="press min-h-[44px] rounded-xl bg-primary px-4 text-sm font-bold text-white transition hover:bg-primary-deep">
                     Manage listing
                 </button>
                 <button type="button" onClick={handleDelete} disabled={disabled} className="min-h-[44px] rounded-xl border border-red-200 px-4 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60">

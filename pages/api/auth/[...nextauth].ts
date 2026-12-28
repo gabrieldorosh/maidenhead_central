@@ -11,6 +11,7 @@ import {
     isOAuthEmailVerified,
     sendVerificationEmail,
 } from "../../../app/libs/emailVerification"
+import { WRONG_LOGIN_ERROR } from "../../../app/libs/emailVerificationMessages"
 import { allowLoginAttempt, clearLoginAttempts, clientIp, TOO_MANY_ATTEMPTS_ERROR } from "../../../app/libs/loginLimit"
 import { noticeNewDevice } from "../../../app/libs/hostSecurity"
 
@@ -53,7 +54,7 @@ export const authOptions: AuthOptions = {
                 // Check if the user exists
                 if (!user || !user?.hashedPassword) {
                     await bcrypt.compare(credentials.password, UNKNOWN_ACCOUNT_HASH)
-                    throw new Error("Invalid credentials")
+                    throw new Error(WRONG_LOGIN_ERROR)
                 }
 
                 // Check if the password is correct
@@ -64,7 +65,7 @@ export const authOptions: AuthOptions = {
 
                 // If the password is incorrect
                 if (!isCorrectPassword) {
-                    throw new Error("Invalid credentials")
+                    throw new Error(WRONG_LOGIN_ERROR)
                 }
 
                 await clearLoginAttempts(email)

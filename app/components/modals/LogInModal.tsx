@@ -15,7 +15,16 @@ import Input from '../inputs/Input';
 import toast from 'react-hot-toast';
 import Button from '../Button';
 import { useRouter } from 'next/navigation';
-import { VERIFICATION_ERRORS } from '@/app/libs/emailVerificationMessages';
+import { VERIFICATION_ERRORS, WRONG_LOGIN_ERROR } from '@/app/libs/emailVerificationMessages';
+
+// A small shake, so a wrong password is hard to miss
+const shake = (field: HTMLElement | null) => {
+    if (!field || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    field.animate(
+        [0, -7, 6, -4, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+        { duration: 360, easing: 'ease-in-out' }
+    );
+};
 
 const LogInModal = () => {
     const router = useRouter();
@@ -28,6 +37,7 @@ const LogInModal = () => {
     const {
         register,
         handleSubmit,
+        setError,
         formState: { errors },
     } = useForm<FieldValues>({
         defaultValues: {
@@ -52,7 +62,10 @@ const LogInModal = () => {
                 logInModal.onClose();
             }
 
-            if (callback?.error) {
+            if (callback?.error === WRONG_LOGIN_ERROR) {
+                setError('password', { message: "That email or password isn't right. Please try again." });
+                shake(document.getElementById('password'));
+            } else if (callback?.error) {
                 // Give people time to read where the confirmation link went
                 toast.error(callback.error, {
                     duration: VERIFICATION_ERRORS.includes(callback.error) ? 10000 : undefined,

@@ -25,12 +25,18 @@ const InfoDialogBox: React.FC<InfoDialogBoxProps> = ({ id, icon: Icon, title, su
     const [scrolled, setScrolled] = useState(false);
     const dialogRef = useRef<HTMLDialogElement>(null);
     const bodyRef = useRef<HTMLDivElement>(null);
+    const boxRef = useRef<HTMLButtonElement>(null);
     useScrollLock(open);
 
     useEffect(() => {
         const dialog = dialogRef.current;
         if (!dialog || !open || dialog.open) return;
         dialog.showModal();
+        // On bigger screens the popup grows out of the box that opened it
+        const box = boxRef.current?.getBoundingClientRect();
+        if (box) {
+            dialog.style.transformOrigin = `${box.left + box.width / 2 - dialog.offsetLeft}px ${box.top + box.height / 2 - dialog.offsetTop}px`;
+        }
         // Focus the popup itself, not the close button, so no ring shows on open
         bodyRef.current?.focus();
     }, [open]);
@@ -121,6 +127,7 @@ const InfoDialogBox: React.FC<InfoDialogBoxProps> = ({ id, icon: Icon, title, su
     return (
         <>
             <button
+                ref={boxRef}
                 type="button"
                 onClick={() => setOpen(true)}
                 aria-haspopup="dialog"

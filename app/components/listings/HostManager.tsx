@@ -113,7 +113,7 @@ const HostManager: React.FC<HostManagerProps> = ({ listingId, hostName, hostImag
                     Use the same host for all homes
                 </label>
                 <button type="button" onClick={save} disabled={!dirty || saving}
-                    className="min-h-[48px] rounded-xl bg-primary px-6 font-bold text-white transition hover:bg-primary-deep disabled:cursor-not-allowed disabled:opacity-50">
+                    className="press min-h-[48px] rounded-xl bg-primary px-6 font-bold text-white transition hover:bg-primary-deep disabled:cursor-not-allowed disabled:opacity-50">
                     {saving ? 'Saving…' : 'Save host'}
                 </button>
             </div>

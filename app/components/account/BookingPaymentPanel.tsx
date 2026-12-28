@@ -152,7 +152,7 @@ const BookingPaymentPanel: React.FC<BookingPaymentPanelProps> = ({ request, deta
                         autoFocus
                         className="min-h-[40px] w-28 rounded-lg border border-line bg-white px-3 text-right font-mono text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
                     />
-                    <button type="submit" disabled={busy || !codeInput.trim()} className="min-h-[40px] rounded-lg bg-primary px-3 text-sm font-bold text-white disabled:opacity-60">Save</button>
+                    <button type="submit" disabled={busy || !codeInput.trim()} className="press min-h-[40px] rounded-lg bg-primary px-3 text-sm font-bold text-white transition disabled:opacity-60">Save</button>
                 </form>
             ) : hasCode ? (
                 code
@@ -217,7 +217,7 @@ const BookingPaymentPanel: React.FC<BookingPaymentPanelProps> = ({ request, deta
                                 type="button"
                                 onClick={next.onClick}
                                 disabled={busy}
-                                className="min-h-[48px] rounded-xl bg-primary px-6 text-sm font-bold text-white transition hover:bg-primary-deep disabled:opacity-60"
+                                className="press min-h-[48px] rounded-xl bg-primary px-6 text-sm font-bold text-white transition hover:bg-primary-deep disabled:opacity-60"
                             >
                                 {next.label}
                             </button>
