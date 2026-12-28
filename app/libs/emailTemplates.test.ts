@@ -7,7 +7,7 @@ const xss = `<img src=x onerror="alert(1)">`;
 describe('booking emails escape guest input', () => {
     it('request email to the host', () => {
         const html = createBookingRequestEmail({
-            listing: { title: 'Stonefield Park', locationValue: 'GB', guestCount: 4, roomCount: 2, bathroomCount: 1 },
+            listing: { title: 'Stonefield Park' },
             guest: { name: xss, email: 'jane@example.com', phone: '+44 7700 900123' },
             booking: {
                 checkInDate: 'Wednesday 10 March 2027',
@@ -15,7 +15,6 @@ describe('booking emails escape guest input', () => {
                 nights: 3,
                 totalPrice: 450,
                 guestCount: 2,
-                meetsMinStay: true,
             },
             message: `Hi </div>${xss}`,
         });
@@ -24,6 +23,8 @@ describe('booking emails escape guest input', () => {
         expect(html).toContain('&lt;img src=x onerror=&quot;alert(1)&quot;&gt;');
         expect(html).toContain('Stonefield Park');
         expect(html).toContain('450');
+        expect(html).toMatch(/href="[^"]+\/bookings"[^>]*>Accept or decline/);
+        expect(html).toContain('href="tel:+447700900123"');
     });
 
     it.each(['PENDING', 'ACCEPTED', 'DECLINED', 'CANCELLED'] as const)('decision email (%s) to the guest', (status) => {

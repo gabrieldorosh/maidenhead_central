@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { IoChevronBack, IoChevronForward } from 'react-icons/io5';
 
 import { addMonths, buildCalendarRows, CalendarReservation } from '@/app/libs/reservationCalendar';
@@ -37,6 +37,16 @@ const HostCalendar: React.FC<HostCalendarProps> = ({ listings, reservations }) =
     const title = monthName.format(new Date(Date.UTC(view.year, view.month, 1)));
     const move = (delta: number) => setView((v) => addMonths(v.year, v.month, delta));
 
+    // The month is wider than a phone: start at today rather than the 1st
+    const scroller = useRef<HTMLDivElement>(null);
+    const todayRef = useRef<HTMLTableCellElement>(null);
+    useEffect(() => {
+        const box = scroller.current;
+        if (!box) return;
+        const names = box.querySelector('th')?.clientWidth ?? 0; // stays put on the left
+        box.scrollLeft = todayRef.current ? todayRef.current.offsetLeft - names - todayRef.current.clientWidth : 0;
+    }, [view]);
+
     const navButton = 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-line bg-white text-ink hover:bg-band';
 
     return (
@@ -64,14 +74,14 @@ const HostCalendar: React.FC<HostCalendarProps> = ({ listings, reservations }) =
             {rows.length === 0 ? (
                 <p className="text-sm text-slate-600">No homes to show yet.</p>
             ) : (
-                <div className="overflow-x-auto">
+                <div ref={scroller} tabIndex={0} role="region" aria-labelledby="calendar-title" className="relative overflow-x-auto">
                     <table className="w-full min-w-[760px] table-fixed border-separate border-spacing-y-1 text-xs">
                         <caption className="sr-only">Booked nights per home in {title}</caption>
                         <thead>
                             <tr>
                                 <th scope="col" className="sticky left-0 z-10 w-36 bg-white pr-3 text-left text-sm font-semibold text-slate-600">Home</th>
                                 {days.map((date) => (
-                                    <th key={date} scope="col" className={`px-0 text-center font-medium ${date === today ? 'text-primary' : 'text-slate-500'}`}>
+                                    <th key={date} ref={date === today ? todayRef : undefined} scope="col" className={`px-0 text-center font-medium ${date === today ? 'text-primary' : 'text-slate-500'}`}>
                                         <abbr title={longDay.format(new Date(`${date}T00:00:00Z`))} className="no-underline">
                                             <span className="block">{weekday.format(new Date(`${date}T00:00:00Z`))}</span>
                                             <span className={`mx-auto block w-6 max-w-full rounded-full ${date === today ? 'bg-primary text-white' : ''}`}>{Number(date.slice(8))}</span>

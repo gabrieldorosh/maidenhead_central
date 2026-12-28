@@ -131,13 +131,7 @@ export async function POST(request: NextRequest) {
                 const checkOutDate = formatUkDate(booking.endDate);
 
                 const emailHtml = createBookingRequestEmail({
-                    listing: {
-                        title: listing.title,
-                        locationValue: listing.locationValue,
-                        guestCount: listing.guestCount,
-                        roomCount: listing.roomCount,
-                        bathroomCount: listing.bathroomCount,
-                    },
+                    listing: { title: listing.title },
                     guest: {
                         name: booking.guestName,
                         email: booking.guestEmail,
@@ -148,11 +142,8 @@ export async function POST(request: NextRequest) {
                         checkOutDate,
                         nights: booking.nights,
                         totalPrice: booking.totalPrice,
-                        discountAmount: booking.discountAmount,
-                        offersAmount: booking.offersAmount,
                         extras: booking.extras,
                         guestCount: booking.guestCount,
-                        meetsMinStay: true,
                     },
                     message: booking.message ?? undefined,
                 });

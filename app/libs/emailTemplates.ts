@@ -4,13 +4,7 @@ import { CANCELLATION_POLICY_SHORT } from './cancellation';
 import { escapeHtml } from './bookingRules';
 
 interface BookingRequestEmailProps {
-  listing: {
-    title: string;
-    locationValue: string;
-    guestCount: number;
-    roomCount: number;
-    bathroomCount: number;
-  };
+  listing: { title: string };
   guest: {
     name: string;
     email: string;
@@ -21,398 +15,61 @@ interface BookingRequestEmailProps {
     checkOutDate: string;
     nights: number;
     totalPrice: number;
-    discountAmount?: number | null;
-    offersAmount?: number | null;
     extras?: { name: string; amount: number }[];
     guestCount: number;
-    meetsMinStay: boolean;
   };
   message?: string;
 }
 
+// To the hosts when a guest asks to book: who, when and how much, with a
+// button to the page where they answer. Replying goes to the guest.
 export function createBookingRequestEmail({
   listing,
   guest,
   booking,
   message
 }: BookingRequestEmailProps): string {
+  const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  const row = (label: string, value: string) => `
+                        <tr>
+                            <td style="padding: 4px 12px 4px 0; color: #5b6475; vertical-align: top;">${label}</td>
+                            <td style="padding: 4px 0; text-align: right; color: #0d1b3a;">${value}</td>
+                        </tr>`;
+  const link = (href: string, text: string) => `<a href="${escapeHtml(href)}" style="color: #0047ab;">${escapeHtml(text)}</a>`;
+  const extras = (booking.extras ?? []).map((extra) => escapeHtml(extra.name)).join(', ');
+
   return `
     <!DOCTYPE html>
     <html lang="en">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>New Booking Request</title>
-        <!--[if mso]>
-        <noscript>
-            <xml>
-                <o:OfficeDocumentSettings>
-                    <o:PixelsPerInch>96</o:PixelsPerInch>
-                </o:OfficeDocumentSettings>
-            </xml>
-        </noscript>
-        <![endif]-->
+        <title>New booking request</title>
     </head>
-    <body style="margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #0d1b3a; -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%;">
-        
-        <!-- Email Wrapper -->
-        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
+    <body style="margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; font-size: 15px; line-height: 1.5; color: #0d1b3a;">
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 480px; margin: 0 auto;">
             <tr>
-                <td>
-                    
-                    <!-- Email Container -->
-                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 600px; margin: 0 auto;">
-                        
-                        <!-- Header -->
+                <td style="padding: 28px 24px 36px;">
+                    <img src="${emailLogoUrl()}" alt="Maidenhead Central" width="120" style="display: block; border: 0; height: auto;">
+                    <h1 style="margin: 24px 0 4px 0; font-size: 20px; font-weight: 800; line-height: 1.3; color: #0d1b3a;">${escapeHtml(guest.name)} would like to stay</h1>
+                    <p style="margin: 0; color: #43506b;">${escapeHtml(listing.title)}, ${count(booking.nights, 'night')}, ${count(booking.guestCount, 'guest')}</p>
+                    ${message ? `<p style="margin: 16px 0 0 0; padding: 14px 16px; background: #f3f7fd; border-radius: 12px; color: #2b3550; white-space: pre-line;">${escapeHtml(message)}</p>` : ''}
+                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin: 18px 0 10px; padding-top: 10px; border-top: 1px solid #e3e8f1; font-size: 14px;">
+                        ${row('Check-in', escapeHtml(booking.checkInDate))}
+                        ${row('Check-out', escapeHtml(booking.checkOutDate))}
+                        ${extras ? row('Extras', extras) : ''}
+                        ${row('Phone', link(`tel:${guest.phone.replace(/[^+\d]/g, '')}`, guest.phone))}
+                        ${row('Email', link(`mailto:${guest.email}`, guest.email))}
                         <tr>
-                            <td style="padding: 40px 40px 32px; border-bottom: 1px solid #e3e8f1;">
-                                
-                                <!-- Brand Section -->
-                                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                                    <tr>
-                                        <td style="padding-bottom: 32px; text-align: center;">
-                                            <img src="${emailLogoUrl()}" alt="Maidenhead Central" width="150" style="display: block; border: 0; margin: 0 auto; max-width: 100%; height: auto;">
-                                        </td>
-                                    </tr>
-                                </table>
-                                
-                                <!-- Header Content -->
-                                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                                    <tr>
-                                        <td>
-                                            <h1 style="margin: 0 0 8px 0; font-size: 30px; font-weight: 800; color: #0d1b3a; line-height: 1.2;">New booking request</h1>
-                                            <p style="margin: 0; font-size: 18px; color: #5b6475; font-weight: 400; line-height: 1.5;">You have a new inquiry for <strong style="font-weight: 600; color: #0d1b3a;">${escapeHtml(listing.title)}</strong></p>
-                                        </td>
-                                    </tr>
-                                </table>
-                                
-                            </td>
+                            <td style="padding: 8px 0 0; font-size: 16px; font-weight: 700;">Guest pays</td>
+                            <td style="padding: 8px 0 0; font-size: 20px; font-weight: 800; text-align: right;">${formatPounds(booking.totalPrice)}</td>
                         </tr>
-                        
-                        <!-- Trip Details Section -->
-                        <tr>
-                            <td style="padding: 40px; border-bottom: 1px solid #e3e8f1;">
-                                <h2 style="margin: 0 0 24px 0; font-size: 22px; font-weight: 600; color: #0d1b3a;">Trip details</h2>
-                                
-                                <!-- Info Rows -->
-                                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                                    <tr>
-                                        <td style="padding: 16px 0; border-bottom: 1px solid #e3e8f1;">
-                                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                                                <tr>
-                                                    <td style="font-size: 16px; color: #5b6475; font-weight: 400;">Check-in</td>
-                                                    <td style="text-align: right; font-size: 16px; font-weight: 600; color: #0d1b3a;">${booking.checkInDate}</td>
-                                                </tr>
-                                            </table>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td style="padding: 16px 0; border-bottom: 1px solid #e3e8f1;">
-                                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                                                <tr>
-                                                    <td style="font-size: 16px; color: #5b6475; font-weight: 400;">Check-out</td>
-                                                    <td style="text-align: right; font-size: 16px; font-weight: 600; color: #0d1b3a;">${booking.checkOutDate}</td>
-                                                </tr>
-                                            </table>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td style="padding: 16px 0; border-bottom: 1px solid #e3e8f1;">
-                                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                                                <tr>
-                                                    <td style="font-size: 16px; color: #5b6475; font-weight: 400;">Guests</td>
-                                                    <td style="text-align: right; font-size: 16px; font-weight: 600; color: #0d1b3a;">${booking.guestCount} ${booking.guestCount === 1 ? 'guest' : 'guests'}</td>
-                                                </tr>
-                                            </table>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td style="padding: 16px 0 0 0;">
-                                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                                                <tr>
-                                                    <td style="font-size: 16px; color: #5b6475; font-weight: 400;">Nights</td>
-                                                    <td style="text-align: right; font-size: 16px; font-weight: 600; color: #0d1b3a;">${booking.nights} ${booking.nights === 1 ? 'night' : 'nights'}</td>
-                                                </tr>
-                                            </table>
-                                        </td>
-                                    </tr>
-                                </table>
-                                
-                                <!-- Total Section -->
-                                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin-top: 20px;">
-                                    <tr>
-                                        <td style="background-color: #0047ab; padding: 16px 20px; border-radius: 10px; text-align: center;">
-                                            <!--[if mso]>
-                                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                                                <tr>
-                                                    <td style="text-align: center;">
-                                            <![endif]-->
-                                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                                                <tr>
-                                                    <td style="text-align: center;">
-                                                        ${booking.meetsMinStay ? `
-                                                        <div style="font-size: 12px; color: #ffffff; margin-bottom: 2px; font-weight: 500; opacity: 0.9;">Total payout</div>
-                                                        <div style="font-size: 28px; font-weight: 700; color: #ffffff;">${formatPounds(booking.totalPrice)}</div>
-                                                        ${booking.discountAmount && booking.discountAmount > 0 ? `<div style="font-size: 12px; color: #ffffff; margin-top: 4px; opacity: 0.9;">After ${booking.offersAmount && booking.offersAmount > 0 ? `${formatPounds(booking.offersAmount)} of your offers and ` : ''}the ${formatPounds(booking.discountAmount)} direct booking discount</div>` : ''}
-                                                        ` : `
-                                                        <div style="font-size: 12px; color: #ffffff; margin-bottom: 2px; font-weight: 500; opacity: 0.9;">Pricing</div>
-                                                        <div style="font-size: 20px; font-weight: 700; color: #ffffff;">Special rates apply</div>
-                                                        <div style="font-size: 12px; color: #ffffff; margin-top: 4px; opacity: 0.9;">Guest does not meet minimum stay requirements</div>
-                                                        `}
-                                                    </td>
-                                                </tr>
-                                            </table>
-                                            <!--[if mso]>
-                                                    </td>
-                                                </tr>
-                                            </table>
-                                            <![endif]-->
-                                        </td>
-                                    </tr>
-                                </table>
-                                
-                            </td>
-                        </tr>
-                        
-                        <!-- Guest Section -->
-                        <tr>
-                            <td style="padding: 40px; border-bottom: 1px solid #e3e8f1;">
-                                <h2 style="margin: 0 0 24px 0; font-size: 22px; font-weight: 600; color: #0d1b3a;">Guest Information</h2>
-                                
-                                <!-- Guest Card -->
-                                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background: #f3f7fd; border-radius: 16px; border: 1px solid #e3e8f1;">
-                                    <tr>
-                                        <td style="padding: 32px;">
-                                            
-                                            <!-- Guest Info Rows -->
-                                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                                                <tr>
-                                                    <td style="padding: 12px 0; border-bottom: 1px solid #e3e8f1;">
-                                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                                                            <tr>
-                                                                <td style="font-size: 15px; color: #5b6475; font-weight: 400;">Name</td>
-                                                                <td style="text-align: right; font-size: 15px; font-weight: 600; color: #0d1b3a;">${escapeHtml(guest.name)}</td>
-                                                            </tr>
-                                                        </table>
-                                                    </td>
-                                                </tr>
-                                                <tr>
-                                                    <td style="padding: 12px 0; border-bottom: 1px solid #e3e8f1;">
-                                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                                                            <tr>
-                                                                <td style="font-size: 15px; color: #5b6475; font-weight: 400;">Email</td>
-                                                                <td style="text-align: right; font-size: 15px; font-weight: 600; color: #0d1b3a;">${escapeHtml(guest.email)}</td>
-                                                            </tr>
-                                                        </table>
-                                                    </td>
-                                                </tr>
-                                                <tr>
-                                                    <td style="padding: 12px 0 0 0;">
-                                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                                                            <tr>
-                                                                <td style="font-size: 15px; color: #5b6475; font-weight: 400;">Phone</td>
-                                                                <td style="text-align: right; font-size: 15px; font-weight: 600; color: #0d1b3a;">${escapeHtml(guest.phone)}</td>
-                                                            </tr>
-                                                        </table>
-                                                    </td>
-                                                </tr>
-                                            </table>
-                                            
-                                        </td>
-                                    </tr>
-                                </table>
-                                
-                            </td>
-                        </tr>
-                        
-                        ${booking.extras && booking.extras.length > 0 ? `
-                        <tr>
-                            <td style="padding: 0 40px 24px; font-size: 15px; color: #0d1b3a;">
-                                <strong>Extras requested:</strong> ${booking.extras.map((extra) => escapeHtml(extra.name)).join(', ')}
-                            </td>
-                        </tr>` : ''}
-                        ${message ? `
-                        <!-- Message Section -->
-                        <tr>
-                            <td style="padding: 40px; border-bottom: 1px solid #e3e8f1;">
-                                <h2 style="margin: 0 0 24px 0; font-size: 22px; font-weight: 600; color: #0d1b3a;">Message from guest</h2>
-                                
-                                <!-- Message Container -->
-                                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background: #f3f7fd; border-radius: 12px; border: 1px solid #e3e8f1;">
-                                    <tr>
-                                        <td style="padding: 24px;">
-                                            <div style="font-size: 16px; color: #2b3550; line-height: 1.6; font-style: italic; margin: 0;">${escapeHtml(message)}</div>
-                                        </td>
-                                    </tr>
-                                </table>
-                                
-                            </td>
-                        </tr>
-                        ` : ''}
-                        
-                        <!-- Property Section -->
-                        <tr>
-                            <td style="padding: 40px;">
-                                <h2 style="margin: 0 0 24px 0; font-size: 22px; font-weight: 600; color: #0d1b3a;">Your listing</h2>
-                                
-                                <!-- Property Info -->
-                                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                                    <tr>
-                                        <td style="padding: 16px 0 0 0;">
-                                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                                                <tr>
-                                                    <td style="font-size: 16px; color: #5b6475; font-weight: 400;">Property</td>
-                                                    <td style="text-align: right; font-size: 16px; font-weight: 600; color: #0d1b3a;">${escapeHtml(listing.title)}</td>
-                                                </tr>
-                                            </table>
-                                        </td>
-                                    </tr>
-                                </table>
-                                
-                                <!-- Property Stats -->
-                                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin-top: 24px;">
-                                    <tr>
-                                        <td width="33.33%" style="padding-right: 8px;">
-                                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background: #f3f7fd; border-radius: 12px; border: 1px solid #e3e8f1;">
-                                                <tr>
-                                                    <td style="padding: 24px 20px; text-align: center;">
-                                                        <div style="font-size: 28px; font-weight: 700; color: #0d1b3a; margin-bottom: 4px; line-height: 1;">${listing.guestCount}</div>
-                                                        <div style="font-size: 13px; color: #5b6475; font-weight: 500;">Guests</div>
-                                                    </td>
-                                                </tr>
-                                            </table>
-                                        </td>
-                                        <td width="33.33%" style="padding: 0 4px;">
-                                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background: #f3f7fd; border-radius: 12px; border: 1px solid #e3e8f1;">
-                                                <tr>
-                                                    <td style="padding: 24px 20px; text-align: center;">
-                                                        <div style="font-size: 28px; font-weight: 700; color: #0d1b3a; margin-bottom: 4px; line-height: 1;">${listing.roomCount}</div>
-                                                        <div style="font-size: 13px; color: #5b6475; font-weight: 500;">Bedrooms</div>
-                                                    </td>
-                                                </tr>
-                                            </table>
-                                        </td>
-                                        <td width="33.33%" style="padding-left: 8px;">
-                                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background: #f3f7fd; border-radius: 12px; border: 1px solid #e3e8f1;">
-                                                <tr>
-                                                    <td style="padding: 24px 20px; text-align: center;">
-                                                        <div style="font-size: 28px; font-weight: 700; color: #0d1b3a; margin-bottom: 4px; line-height: 1;">${listing.bathroomCount}</div>
-                                                        <div style="font-size: 13px; color: #5b6475; font-weight: 500;">Bathrooms</div>
-                                                    </td>
-                                                </tr>
-                                            </table>
-                                        </td>
-                                    </tr>
-                                </table>
-                                
-                            </td>
-                        </tr>
-                        
-                        <!-- Footer -->
-                        <tr>
-                            <td style="padding: 40px; text-align: center; border-top: 1px solid #e3e8f1;">
-                                
-                                <h3 style="margin: 0 0 24px 0; font-size: 22px; font-weight: 600; color: #0d1b3a;">What's next?</h3>
-                                
-                                <!-- Steps Container -->
-                                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 400px; margin: 0 auto 40px auto;">
-                                    <tr>
-                                        <td style="padding-bottom: 12px;">
-                                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background: #f3f7fd; border-radius: 12px; border: 1px solid #e3e8f1;">
-                                                <tr>
-                                                    <td style="padding: 20px 24px;">
-                                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0">
-                                                            <tr>
-                                                                <td style="vertical-align: top; padding-right: 16px;">
-                                                                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="background: #0047ab; border-radius: 50%; width: 28px; height: 28px;">
-                                                                        <tr>
-                                                                            <td style="text-align: center; vertical-align: middle; font-size: 14px; font-weight: 600; color: white; line-height: 28px;">1</td>
-                                                                        </tr>
-                                                                    </table>
-                                                                </td>
-                                                                <td style="vertical-align: top;">
-                                                                    <div style="font-size: 15px; color: #0d1b3a; font-weight: 400; line-height: 1.5; margin-top: 2px;">Reply to this email to connect with ${escapeHtml(guest.name)}</div>
-                                                                </td>
-                                                            </tr>
-                                                        </table>
-                                                    </td>
-                                                </tr>
-                                            </table>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td style="padding-bottom: 12px;">
-                                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background: #f3f7fd; border-radius: 12px; border: 1px solid #e3e8f1;">
-                                                <tr>
-                                                    <td style="padding: 20px 24px;">
-                                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0">
-                                                            <tr>
-                                                                <td style="vertical-align: top; padding-right: 16px;">
-                                                                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="background: #0047ab; border-radius: 50%; width: 28px; height: 28px;">
-                                                                        <tr>
-                                                                            <td style="text-align: center; vertical-align: middle; font-size: 14px; font-weight: 600; color: white; line-height: 28px;">2</td>
-                                                                        </tr>
-                                                                    </table>
-                                                                </td>
-                                                                <td style="vertical-align: top;">
-                                                                    <div style="font-size: 15px; color: #0d1b3a; font-weight: 400; line-height: 1.5; margin-top: 2px;">Accept the booking and block these dates in your calendar</div>
-                                                                </td>
-                                                            </tr>
-                                                        </table>
-                                                    </td>
-                                                </tr>
-                                            </table>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td>
-                                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background: #f3f7fd; border-radius: 12px; border: 1px solid #e3e8f1;">
-                                                <tr>
-                                                    <td style="padding: 20px 24px;">
-                                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0">
-                                                            <tr>
-                                                                <td style="vertical-align: top; padding-right: 16px;">
-                                                                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="background: #0047ab; border-radius: 50%; width: 28px; height: 28px;">
-                                                                        <tr>
-                                                                            <td style="text-align: center; vertical-align: middle; font-size: 14px; font-weight: 600; color: white; line-height: 28px;">3</td>
-                                                                        </tr>
-                                                                    </table>
-                                                                </td>
-                                                                <td style="vertical-align: top;">
-                                                                    <div style="font-size: 15px; color: #0d1b3a; font-weight: 400; line-height: 1.5; margin-top: 2px;">Send confirmation details to your guest</div>
-                                                                </td>
-                                                            </tr>
-                                                        </table>
-                                                    </td>
-                                                </tr>
-                                            </table>
-                                        </td>
-                                    </tr>
-                                </table>
-                                
-                                <!-- Footer Brand -->
-                                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="border-top: 1px solid #e3e8f1; padding-top: 32px;">
-                                    <tr>
-                                        <td style="text-align: center; padding-bottom: 12px;">
-                                            <img src="${emailLogoUrl()}" alt="Maidenhead Central" width="120" style="display: block; border: 0; margin: 0 auto; max-width: 100%; height: auto;">
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td style="text-align: center;">
-                                            <div style="font-size: 14px; color: #5b6475; font-weight: 400; margin: 0;">Holiday homes in Maidenhead</div>
-                                        </td>
-                                    </tr>
-                                </table>
-                                
-                            </td>
-                        </tr>
-                        
                     </table>
-                    
+                    <a href="${siteUrl()}/bookings" style="display: block; margin-top: 16px; padding: 13px 16px; border: 1px solid #0047ab; border-radius: 12px; background: #0047ab; color: #ffffff; text-align: center; text-decoration: none; line-height: 24px; font-weight: 700;">Accept or decline</a>
+                    <p style="margin: 18px 0 0 0; font-size: 13px; color: #5b6475;">Accepting closes the dates and emails the guest how to pay. To ask them something first, reply to this email.</p>
                 </td>
             </tr>
         </table>
-        
     </body>
     </html>
   `;
