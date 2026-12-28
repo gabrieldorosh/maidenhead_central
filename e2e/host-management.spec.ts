@@ -19,7 +19,7 @@ test.describe('host management journey', () => {
         await expect(page.getByText('Gary Guest')).toBeVisible();
 
         await page.getByRole('button', { name: 'Accept', exact: true }).click();
-        await page.getByRole('button', { name: 'Accept and block dates' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Accept', exact: true }).click();
         // Airbnb can't be reached in tests, so the host is told to look there first
         await expect(page.getByRole('dialog').getByRole('alert')).toContainText("couldn't check the Airbnb calendar");
         await page.getByRole('button', { name: 'Accept anyway' }).click();

@@ -261,7 +261,7 @@ const Modal: React.FC<ModalProps> = ({
                                     className="
                                         flex
                                         flex-row
-                                        items-center
+                                        items-stretch
                                         gap-4
                                         w-full
                                     "

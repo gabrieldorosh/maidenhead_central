@@ -36,13 +36,13 @@ type View = 'upcoming' | 'past' | 'closed';
 const actionCopy: Record<RequestAction, { title: string; label: string; done: string; body: string }> = {
     accept: {
         title: 'Accept request',
-        label: 'Accept and block dates',
+        label: 'Accept',
         done: 'Request accepted',
         body: 'The dates will be blocked on the calendar and the guest will get an email with how to pay.',
     },
     decline: {
         title: 'Decline request',
-        label: 'Decline request',
+        label: 'Decline',
         done: 'Request declined',
         body: 'The guest will get an email saying you cannot accept.',
     },
