@@ -40,19 +40,19 @@ const ReviewsManager: React.FC<{ listingId: string; reviews: HostReview[] }> = (
                         <div className={`min-w-0 ${review.hiddenReason ? 'opacity-60' : ''}`}>
                             <p className="font-semibold text-ink">{review.name}, {review.stayed}</p>
                             <Stars rating={review.rating} />
-                            <p className="mt-1 whitespace-pre-line break-words text-sm text-slate-700">{review.text}</p>
                         </div>
                         {review.hiddenReason ? (
-                            <button type="button" disabled={saving} onClick={() => save(review.id, null)} className={`shrink-0 text-primary ${link}`}>Show again</button>
+                            <button type="button" disabled={saving} onClick={() => save(review.id, null)} className={`-mr-3 shrink-0 text-primary ${link}`}>Show again</button>
                         ) : choosing !== review.id && (
-                            <button type="button" disabled={saving} onClick={() => setChoosing(review.id)} aria-label={`Take down the review from ${review.name}`} className={`shrink-0 text-red-700 ${link}`}>Take down</button>
+                            <button type="button" disabled={saving} onClick={() => setChoosing(review.id)} aria-label={`Take down the review from ${review.name}`} className={`-mr-3 shrink-0 text-red-700 ${link}`}>Take down</button>
                         )}
                     </div>
+                    <p className={`mt-1 whitespace-pre-line break-words text-sm text-slate-700 ${review.hiddenReason ? 'opacity-60' : ''}`}>{review.text}</p>
                     {isHideReason(review.hiddenReason) && <p className="mt-2 text-sm font-semibold text-slate-600">Taken down: {HIDE_REASONS[review.hiddenReason].toLowerCase()}</p>}
                     {choosing === review.id && (
                         <fieldset disabled={saving} className="mt-3 border-t border-line pt-3" id={`take-down-${listingId}`}>
                             <legend className="float-left w-full text-sm font-semibold text-ink">Why take it down? A low score isn&apos;t a reason.</legend>
-                            <div className="clear-both flex flex-wrap gap-x-1">
+                            <div className="clear-both -mx-3 flex flex-wrap gap-x-1">
                                 {(Object.keys(HIDE_REASONS) as HideReason[]).map((reason) => (
                                     <button key={reason} type="button" onClick={() => save(review.id, reason)} className={`text-primary ${link}`}>{HIDE_REASONS[reason]}</button>
                                 ))}
