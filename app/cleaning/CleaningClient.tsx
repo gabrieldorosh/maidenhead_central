@@ -7,6 +7,7 @@ import { toast } from 'react-hot-toast';
 
 import Container from '../components/Container';
 import PageHeader from '../components/account/PageHeader';
+import { statusChip } from '../libs/statusChip';
 import type { AllocatedTurnover } from '../libs/cleaningSchedule.server';
 
 const formatKey = (dateKey: string) => format(new Date(`${dateKey}T12:00:00`), 'EEE d MMM');
@@ -87,13 +88,13 @@ const CleaningClient: React.FC<CleaningClientProps> = ({ turnovers: initial, lis
                 subtitle={`The next ${daysAhead} days of cleans.`}
             />
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                <div className="rounded-2xl bg-band p-4">
+            <div className="flex divide-x divide-line">
+                <div className="pr-6">
                     <p className="text-sm text-slate-600">Cleans</p>
                     <p className="text-2xl font-extrabold text-ink">{turnovers.length}</p>
                 </div>
                 {isAdmin && (
-                    <div className="rounded-2xl bg-band p-4">
+                    <div className="px-6">
                         <p className="text-sm text-slate-600">Not allocated</p>
                         <p className={`text-2xl font-extrabold ${unallocated ? 'text-amber-700' : 'text-ink'}`}>{unallocated}</p>
                     </div>
@@ -144,12 +145,12 @@ const CleaningClient: React.FC<CleaningClientProps> = ({ turnovers: initial, lis
                                 <div className="font-bold text-ink">{listingTitles[t.listingId] ?? 'Property'}</div>
                                 <div className="text-sm text-slate-600">{describeNext(t)}</div>
                             </div>
-                            <div className="flex flex-wrap gap-2">
+                            <div className="flex flex-wrap gap-x-4 gap-y-1">
                                 {t.kind === 'refresh' && (
-                                    <span className="rounded-full border border-primary/30 bg-band px-2 py-0.5 text-xs font-semibold text-primary">Refresh</span>
+                                    <span className={`${statusChip} text-primary`}>Refresh</span>
                                 )}
                                 {t.sameDay && (
-                                    <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs text-amber-700">Same-day turnover</span>
+                                    <span className={`${statusChip} text-amber-700`}>Same-day turnover</span>
                                 )}
                                 {!isAdmin && (
                                     <span className="text-sm text-slate-600">
@@ -192,7 +193,7 @@ const CleaningClient: React.FC<CleaningClientProps> = ({ turnovers: initial, lis
                                     disabled={!t.cleanerId || sending}
                                     onClick={() => t.cleanerId && send({ cleanerId: t.cleanerId, key: t.key })}
                                     title={t.cleanerId ? `Email this clean to ${cleanerName(t.cleanerId)}` : 'Allocate a cleaner first'}
-                                    className="min-h-[44px] rounded-xl border border-line px-4 text-sm font-semibold text-ink hover:bg-band disabled:opacity-50"
+                                    className="press min-h-[44px] rounded-xl border border-line px-4 text-sm font-semibold text-ink transition hover:bg-band disabled:opacity-50"
                                 >
                                     Email this clean
                                 </button>

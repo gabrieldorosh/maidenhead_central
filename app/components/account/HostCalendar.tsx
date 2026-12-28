@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { IoChevronBack, IoChevronForward } from 'react-icons/io5';
 
+import { useEdgeFade } from '@/app/hooks/useEdgeFade';
 import { addMonths, buildCalendarRows, CalendarReservation } from '@/app/libs/reservationCalendar';
 import { RESERVATION_KIND_LABEL, ReservationKind } from '@/app/libs/reservationSource';
 
@@ -39,6 +40,7 @@ const HostCalendar: React.FC<HostCalendarProps> = ({ listings, reservations }) =
 
     // The month is wider than a phone: start at today rather than the 1st
     const scroller = useRef<HTMLDivElement>(null);
+    useEdgeFade(scroller, rows.length > 0, true);
     const todayRef = useRef<HTMLTableCellElement>(null);
     useEffect(() => {
         const box = scroller.current;
@@ -47,7 +49,7 @@ const HostCalendar: React.FC<HostCalendarProps> = ({ listings, reservations }) =
         box.scrollLeft = todayRef.current ? todayRef.current.offsetLeft - names - todayRef.current.clientWidth : 0;
     }, [view]);
 
-    const navButton = 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-line bg-white text-ink hover:bg-band';
+    const navButton = 'press inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-line bg-white text-ink transition hover:bg-band';
 
     return (
         <section aria-labelledby="calendar-title" className="rounded-2xl border border-line bg-white p-4 md:p-5">

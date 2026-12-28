@@ -151,6 +151,12 @@ body {
     background-color: #dbe7fa !important;
 }
 
+.rdrNextPrevButton { transition: scale 200ms, background-color 200ms; }
+.rdrNextPrevButton:active { scale: 0.96; }
+@media (prefers-reduced-motion: reduce) {
+    .rdrNextPrevButton:active { scale: none; }
+}
+
 .rdrNextPrevButton i {
     display: none !important;
 }
@@ -289,6 +295,15 @@ body {
     }
 }
 
+/* The full-screen photos, which open and close like the other popups */
+.photo-viewer { animation: viewerIn 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+.photo-viewer.is-closing { animation: viewerOut 180ms ease-in forwards; }
+@keyframes viewerIn { from { opacity: 0; transform: scale(0.98); } }
+@keyframes viewerOut { to { opacity: 0; transform: scale(0.98); } }
+@media (prefers-reduced-motion: reduce) {
+    .photo-viewer, .photo-viewer.is-closing { animation-duration: 1ms; }
+}
+
 /* Amounts whose digits roll when they change (RollingAmount) */
 .rolling {
     position: relative;
@@ -347,7 +362,7 @@ body {
     .drawn-tick path { animation: none; }
 }
 
-/* Main buttons press in while held */
+/* Buttons press in while held */
 .press:active:not(:disabled) {
     transform: scale(0.96);
     transition-duration: 80ms;

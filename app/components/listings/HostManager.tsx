@@ -77,7 +77,7 @@ const HostManager: React.FC<HostManagerProps> = ({ listingId, hostName, hostImag
                     <CldUploadWidget onSuccess={onUpload} options={{ maxFiles: 1, sources: ['local', 'camera'], cropping: true, croppingAspectRatio: 1 }}>
                         {({ open }) => (
                             <button type="button" onClick={() => open?.()} disabled={saving}
-                                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-line px-4 text-sm font-semibold text-ink hover:bg-band">
+                                className="press inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-line px-4 text-sm font-semibold text-ink transition hover:bg-band">
                                 <TbPhotoPlus size={18} aria-hidden="true" />
                                 {image ? 'Change photo' : 'Add a photo'}
                             </button>

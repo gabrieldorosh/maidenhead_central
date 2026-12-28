@@ -6,6 +6,7 @@ import { toast } from 'react-hot-toast';
 import { useRouter } from 'next/navigation';
 
 import Button from './Button';
+import { useConfirm } from '@/app/hooks/useConfirm';
 import { collapseRow } from '@/app/libs/collapseRow';
 import { describeSyncStatus, SyncTone } from '@/app/libs/calendarSyncStatus';
 
@@ -38,6 +39,7 @@ const CalendarFeedsManager: React.FC<{ listingId: string }> = ({ listingId }) =>
     const [feeds, setFeeds] = useState<Feed[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [busyId, setBusyId] = useState('');
+    const { ask, popup } = useConfirm();
     const [name, setName] = useState('');
     const [url, setUrl] = useState('');
     const [adding, setAdding] = useState(false);
@@ -92,7 +94,12 @@ const CalendarFeedsManager: React.FC<{ listingId: string }> = ({ listingId }) =>
     };
 
     const remove = async (feed: Feed, row: HTMLElement | null) => {
-        if (!window.confirm(`Disconnect ${feed.name}? Its imported bookings are removed and those dates open up again here.`)) return;
+        if (!await ask({
+            title: `Disconnect ${feed.name}?`,
+            body: 'Its imported bookings are removed and those dates open up again here.',
+            action: 'Disconnect',
+            keep: 'Keep it',
+        })) return;
         setBusyId(feed.id);
         try {
             const { data } = await axios.delete(`/api/listings/${listingId}/calendar-feeds/${feed.id}`);
@@ -107,7 +114,7 @@ const CalendarFeedsManager: React.FC<{ listingId: string }> = ({ listingId }) =>
         }
     };
 
-    const smallButton = 'min-h-[40px] rounded-xl border border-line bg-white px-3 text-sm font-semibold text-ink transition hover:bg-band disabled:opacity-60';
+    const smallButton = 'press min-h-[40px] rounded-xl border border-line bg-white px-3 text-sm font-semibold text-ink transition hover:bg-band disabled:opacity-60';
 
     return (
         <div className="space-y-3">
@@ -170,6 +177,7 @@ const CalendarFeedsManager: React.FC<{ listingId: string }> = ({ listingId }) =>
                     Add another calendar
                 </button>
             )}
+            {popup}
         </div>
     );
 };

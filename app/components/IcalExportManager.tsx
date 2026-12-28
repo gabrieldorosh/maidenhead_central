@@ -4,7 +4,10 @@ import axios from 'axios';
 import { useEffect, useState } from 'react';
 import { toast } from 'react-hot-toast';
 
+import { useConfirm } from '../hooks/useConfirm';
+import { useCopied } from '../hooks/useCopied';
 import Button from './Button';
+import CopyTick from './CopyTick';
 
 interface IcalExportManagerProps {
     listingId: string;
@@ -18,6 +21,7 @@ const IcalExportManager: React.FC<IcalExportManagerProps> = ({
     const [token, setToken] = useState(currentToken || null);
     const [origin, setOrigin] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+    const { ask, popup } = useConfirm();
 
     useEffect(() => {
         setOrigin(window.location.origin);
@@ -26,9 +30,12 @@ const IcalExportManager: React.FC<IcalExportManagerProps> = ({
     const exportUrl = token ? `${origin}/api/calendar/export/${token}.ics` : '';
 
     const generate = async () => {
-        if (token && !window.confirm(
-            'Reset the link? The old link will stop working, so you will need to paste the new one into Airbnb and any other platform.'
-        )) {
+        if (token && !await ask({
+            title: 'Reset the link?',
+            body: 'The old link will stop working, so you will need to paste the new one into Airbnb and any other platform.',
+            action: 'Reset link',
+            keep: 'Keep this link',
+        })) {
             return;
         }
 
@@ -45,7 +52,12 @@ const IcalExportManager: React.FC<IcalExportManagerProps> = ({
     };
 
     const disable = async () => {
-        if (!window.confirm('Turn off the export? Platforms using the link will stop seeing website bookings.')) {
+        if (!await ask({
+            title: 'Turn off the export?',
+            body: 'Airbnb and any other platform using the link will stop seeing website bookings.',
+            action: 'Turn off',
+            keep: 'Keep it on',
+        })) {
             return;
         }
 
@@ -61,13 +73,9 @@ const IcalExportManager: React.FC<IcalExportManagerProps> = ({
         }
     };
 
-    const copy = async () => {
-        try {
-            await navigator.clipboard.writeText(exportUrl);
-            toast.success('Link copied');
-        } catch {
-            toast.error('Could not copy; select the link and copy it manually');
-        }
+    const { copied, copy } = useCopied();
+    const copyLink = async () => {
+        if (!await copy(exportUrl)) toast.error('Could not copy; select the link and copy it manually');
     };
 
     return (
@@ -89,8 +97,10 @@ const IcalExportManager: React.FC<IcalExportManagerProps> = ({
                         onFocus={(e) => e.target.select()}
                         className="w-full rounded-xl border border-line bg-band p-3 font-mono text-sm"
                     />
-                    <div className="flex gap-3">
-                        <Button small label="Copy link" onClick={copy} disabled={isLoading} />
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                        <div className="col-span-2 sm:col-span-1">
+                            <Button small label="Copy link" mark={<CopyTick copied={copied} />} onClick={copyLink} disabled={isLoading} />
+                        </div>
                         <Button small outline label="Reset link" onClick={generate} disabled={isLoading} />
                         <Button small outline label="Turn off" onClick={disable} disabled={isLoading} />
                     </div>
@@ -103,6 +113,7 @@ const IcalExportManager: React.FC<IcalExportManagerProps> = ({
                     disabled={isLoading}
                 />
             )}
+            {popup}
         </div>
     );
 };

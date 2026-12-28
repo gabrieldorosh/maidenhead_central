@@ -138,7 +138,7 @@ const DiscountsManager: React.FC<DiscountsManagerProps> = ({ listingId, discount
                                 type="button"
                                 disabled={saving}
                                 onClick={() => setForm(preset.form)}
-                                className="min-h-[40px] rounded-lg border border-line px-3 font-semibold text-ink hover:bg-band disabled:opacity-50"
+                                className="press min-h-[40px] rounded-lg border border-line px-3 font-semibold text-ink transition hover:bg-band disabled:opacity-50"
                             >
                                 {preset.name} discount
                             </button>

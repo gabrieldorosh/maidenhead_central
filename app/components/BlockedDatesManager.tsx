@@ -224,7 +224,7 @@ const BlockedDatesManager: React.FC<BlockedDatesManagerProps> = ({ listingId }) 
                                             type="button"
                                             onClick={() => startEdit(entry)}
                                             aria-label={`Edit ${entry.source === 'blocked' ? 'blocked dates' : entry.guestName ?? 'booking'}, ${label}`}
-                                            className="min-h-[44px] rounded-xl border border-line px-4 text-sm font-semibold text-slate-700 transition hover:bg-band"
+                                            className="press min-h-[44px] rounded-xl border border-line px-4 text-sm font-semibold text-slate-700 transition hover:bg-band"
                                         >
                                             Edit
                                         </button>
@@ -232,7 +232,7 @@ const BlockedDatesManager: React.FC<BlockedDatesManagerProps> = ({ listingId }) 
                                             type="button"
                                             onClick={(e) => remove(entry, e.currentTarget.closest('li'))}
                                             disabled={removingId === entry.id}
-                                            className="min-h-[44px] rounded-xl border border-line px-4 text-sm font-semibold text-slate-700 transition hover:bg-band disabled:opacity-60"
+                                            className="press min-h-[44px] rounded-xl border border-line px-4 text-sm font-semibold text-slate-700 transition hover:bg-band disabled:opacity-60"
                                         >
                                             {entry.source === 'blocked' ? 'Unblock' : 'Remove'}
                                         </button>

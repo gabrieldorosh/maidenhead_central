@@ -4,6 +4,9 @@ import axios from 'axios';
 import { useEffect, useState } from 'react';
 import { toast } from 'react-hot-toast';
 
+import { collapseRow } from '../libs/collapseRow';
+import { shake } from '../libs/shake';
+
 const inputClass = 'w-full min-h-[48px] rounded-xl border border-line bg-white px-4 text-base outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-70';
 
 const errorMessage = (error: unknown, fallback: string): string =>
@@ -15,6 +18,7 @@ const NotificationEmails = () => {
     const [newEmail, setNewEmail] = useState('');
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
+    const [problem, setProblem] = useState('');
 
     useEffect(() => {
         axios.get('/api/settings/notifications')
@@ -23,15 +27,22 @@ const NotificationEmails = () => {
             .finally(() => setIsLoading(false));
     }, []);
 
-    const save = async (next: string[], done: string) => {
+    // `row` is the one being taken out, which closes up; `field` the one being added from
+    const save = async (next: string[], done: string, { row, field }: { row?: HTMLElement | null; field?: HTMLElement | null }) => {
         setIsSaving(true);
+        setProblem('');
         try {
             const { data } = await axios.put('/api/settings/notifications', { emails: next });
-            setEmails(data.emails);
             toast.success(done);
+            await collapseRow(row);
+            setEmails(data.emails);
             return true;
         } catch (error) {
-            toast.error(errorMessage(error, "Couldn't save. Try again."));
+            const message = errorMessage(error, "Couldn't save. Try again.");
+            if (field) {
+                setProblem(message);
+                shake(field);
+            } else toast.error(message);
             return false;
         } finally {
             setIsSaving(false);
@@ -55,7 +66,7 @@ const NotificationEmails = () => {
                                 type="button"
                                 disabled={isSaving || emails.length === 1}
                                 title={emails.length === 1 ? 'Keep at least one address' : undefined}
-                                onClick={() => save(emails.filter((e) => e !== email), 'Address removed')}
+                                onClick={(e) => save(emails.filter((x) => x !== email), 'Address removed', { row: e.currentTarget.closest('li') })}
                                 className="min-h-[44px] rounded-lg px-3 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
                             >
                                 Remove
@@ -68,15 +79,17 @@ const NotificationEmails = () => {
                 className="flex flex-col gap-2 sm:flex-row"
                 onSubmit={async (event) => {
                     event.preventDefault();
-                    if (newEmail.trim() && await save([...emails, newEmail.trim()], 'Address added')) setNewEmail('');
+                    const field = document.getElementById('notify-email');
+                    if (newEmail.trim() && await save([...emails, newEmail.trim()], 'Address added', { field })) setNewEmail('');
                 }}
             >
                 <label htmlFor="notify-email" className="sr-only">Email address to add</label>
-                <input id="notify-email" type="email" required value={newEmail} onChange={(e) => setNewEmail(e.target.value)} placeholder="name@example.com" disabled={isSaving} className={inputClass} />
+                <input id="notify-email" type="email" required value={newEmail} onChange={(e) => setNewEmail(e.target.value)} placeholder="name@example.com" disabled={isSaving} aria-invalid={!!problem} aria-describedby={problem ? 'notify-email-error' : undefined} className={`${inputClass} ${problem ? '!border-rose-600' : ''}`} />
                 <button type="submit" disabled={isSaving} className="press min-h-[48px] shrink-0 rounded-xl bg-primary px-5 text-sm font-bold text-white transition hover:bg-primary-deep disabled:opacity-60">
                     Add
                 </button>
             </form>
+            {problem && <p id="notify-email-error" role="alert" className="-mt-2 text-sm font-medium text-rose-700">{problem}</p>}
         </section>
     );
 };

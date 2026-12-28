@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 
 import Container from "../components/Container";
+import { useConfirm } from "../hooks/useConfirm";
+import { collapseRow } from "../libs/collapseRow";
 import PageHeader from "../components/account/PageHeader";
 import StayRow, { stayDates } from "../components/account/StayRow";
 
@@ -21,13 +23,21 @@ const TripsClient: React.FC<TripsClientProps> = ({
 }) => {
     const router = useRouter();
     const [deletingId, setDeletingId] = useState('');
+    const { ask, popup } = useConfirm();
 
-    const onCancel = useCallback((id: string) => {
+    const onCancel = useCallback(async (id: string, home: string, row: HTMLElement | null) => {
+        if (!await ask({
+            title: 'Cancel this trip?',
+            body: `Your dates at ${home} will be given up. You can't undo this.`,
+            action: 'Cancel trip',
+            keep: 'Keep trip',
+        })) return;
         setDeletingId(id);
 
         axios.delete(`/api/reservations/${id}`)
-        .then(() => {
+        .then(async () => {
             toast.success("Reservation cancelled")
+            await collapseRow(row);
             // Ensure data is up to date
             router.refresh();
         })
@@ -37,7 +47,7 @@ const TripsClient: React.FC<TripsClientProps> = ({
         .finally(() => {
             setDeletingId('');
         });
-    }, [router])
+    }, [router, ask])
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -55,9 +65,9 @@ const TripsClient: React.FC<TripsClientProps> = ({
                         actions={canCancel && (
                             <button
                                 type="button"
-                                onClick={() => onCancel(reservation.id)}
+                                onClick={(e) => onCancel(reservation.id, reservation.listing.title, e.currentTarget.closest('li'))}
                                 disabled={deletingId === reservation.id}
-                                className="min-h-[44px] rounded-xl border border-red-200 px-4 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60"
+                                className="press min-h-[44px] rounded-xl border border-red-200 px-4 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60"
                             >
                                 {deletingId === reservation.id ? 'Cancelling…' : 'Cancel trip'}
                             </button>
@@ -73,6 +83,7 @@ const TripsClient: React.FC<TripsClientProps> = ({
             <PageHeader title="My trips" subtitle="Your upcoming and past stays with us." />
             {section('Upcoming', upcoming, true)}
             {section('Past', past, false)}
+            {popup}
         </Container>
     )
 }

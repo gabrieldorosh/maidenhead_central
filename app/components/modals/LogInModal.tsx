@@ -15,16 +15,8 @@ import Input from '../inputs/Input';
 import toast from 'react-hot-toast';
 import Button from '../Button';
 import { useRouter } from 'next/navigation';
+import { shake } from '@/app/libs/shake';
 import { VERIFICATION_ERRORS, WRONG_LOGIN_ERROR } from '@/app/libs/emailVerificationMessages';
-
-// A small shake, so a wrong password is hard to miss
-const shake = (field: HTMLElement | null) => {
-    if (!field || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    field.animate(
-        [0, -7, 6, -4, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })),
-        { duration: 360, easing: 'ease-in-out' }
-    );
-};
 
 const LogInModal = () => {
     const router = useRouter();

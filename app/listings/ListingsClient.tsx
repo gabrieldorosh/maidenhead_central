@@ -8,6 +8,7 @@ import { useCallback, useState } from "react";
 import Container from "../components/Container";
 import PageHeader from "../components/account/PageHeader";
 import useRentModal from "../hooks/useRentModal";
+import { collapseRow } from "../libs/collapseRow";
 import ManageListingCard from "../components/listings/ManageListingCard";
 import Modal from "../components/modals/Modal";
 
@@ -45,8 +46,9 @@ const ListingsClient: React.FC<ListingsClientProps> = ({
         setShowConfirmModal(false);
 
         axios.delete(`/api/listings/${listingToDelete.id}`)
-        .then(() => {
+        .then(async () => {
             toast.success("Listing deleted successfully.");
+            await collapseRow(document.getElementById(`home-${listingToDelete.id}`));
             // Ensure data is up to date
             router.refresh();
         })

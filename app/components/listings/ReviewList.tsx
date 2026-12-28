@@ -49,7 +49,7 @@ const ReviewList: React.FC<{ reviews: PublicReview[] }> = ({ reviews }) => {
                 {(all ? reviews : reviews.slice(0, FIRST)).map((review) => <Review key={review.id} review={review} />)}
             </ul>
             {!all && reviews.length > FIRST && (
-                <button type="button" onClick={() => setAll(true)} className="press mt-5 min-h-[48px] rounded-xl border border-line px-5 font-semibold text-ink hover:bg-band">
+                <button type="button" onClick={() => setAll(true)} className="press mt-5 min-h-[48px] rounded-xl border border-line px-5 font-semibold text-ink transition hover:bg-band">
                     Show all {reviews.length} reviews
                 </button>
             )}

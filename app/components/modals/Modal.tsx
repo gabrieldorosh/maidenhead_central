@@ -34,7 +34,9 @@ const Modal: React.FC<ModalProps> = ({
     danger,
     narrow,
 }) => {
-    const [showModal, setShowModal] = useState(isOpen);
+    // Starts hidden even when it's mounted already open (popups whose code is
+    // fetched on demand), or the first opening wouldn't animate
+    const [showModal, setShowModal] = useState(false);
 
     useEffect(() => {
         setShowModal(isOpen);
@@ -97,16 +99,17 @@ const Modal: React.FC<ModalProps> = ({
             return;
         }
 
-        onSubmit();
-    }, [disabled, onSubmit]);
+        // A main button that only closes (Done) fades out like the cross
+        (onSubmit === onClose ? handleClose : onSubmit)();
+    }, [disabled, onSubmit, onClose, handleClose]);
 
     const handleSecondaryAction = useCallback(() => {
         if (disabled || !secondaryAction) {
             return;
         }
 
-        secondaryAction();
-    }, [disabled, secondaryAction]);
+        (secondaryAction === onClose ? handleClose : secondaryAction)();
+    }, [disabled, secondaryAction, onClose, handleClose]);
 
     if (!isOpen) {
         return null;
@@ -116,7 +119,7 @@ const Modal: React.FC<ModalProps> = ({
         <>
             <div
                 onClick={handleClose}
-                className="
+                className={`
                     flex
                     flex-col
                     justify-start
@@ -129,10 +132,13 @@ const Modal: React.FC<ModalProps> = ({
                     z-50
                     outline-none
                     focus:outline-none
-                    bg-[#0d1b3a]/50
-                    backdrop-blur-[2px]
+                    transition-[background-color,backdrop-filter]
+                    duration-200
+                    ease-out
+                    motion-reduce:transition-none
+                    ${showModal ? 'bg-[#0d1b3a]/50 backdrop-blur-[2px]' : 'bg-[#0d1b3a]/0 backdrop-blur-0'}
                     min-h-[100dvh]
-                "
+                `}
             >
                 <div
                     ref={dialogRef}

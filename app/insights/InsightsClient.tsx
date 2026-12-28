@@ -1,10 +1,12 @@
 'use client';
 
 import Link from 'next/link';
+import { useRef } from 'react';
 
 import Container from '../components/Container';
 import PageHeader from '../components/account/PageHeader';
 import YearHomePicker from '../components/account/YearHomePicker';
+import { useEdgeFade } from '../hooks/useEdgeFade';
 import { VIEW_DAYS } from '../libs/listingViews';
 import { formatPounds } from '../libs/money';
 import { InsightsYear, monthName, nightsOf, percent } from './figures';
@@ -20,6 +22,8 @@ interface InsightsClientProps {
 }
 
 const InsightsClient: React.FC<InsightsClientProps> = ({ current, previous, views, homes, selectedHome, thisYear }) => {
+    const tableRef = useRef<HTMLDivElement>(null);
+    useEdgeFade(tableRef);
     const { earnings, requests } = current;
     const { year, months } = earnings;
 
@@ -68,30 +72,32 @@ const InsightsClient: React.FC<InsightsClientProps> = ({ current, previous, view
 
             <details className="mt-8">
                 <summary className="min-h-[44px] cursor-pointer py-2.5 font-semibold text-primary">Show the numbers</summary>
-                <div className="mt-2 overflow-x-auto rounded-2xl border border-line">
-                    <table className="w-full min-w-[560px] text-sm">
-                        <caption className="sr-only">Analytics by month in {year}</caption>
-                        <thead className="bg-band text-slate-700">
-                            <tr>
-                                <th scope="col" className="px-4 py-3 text-left font-semibold">Month</th>
-                                {['Revenue', 'Nights', 'Occupancy', 'Requests', 'Accepted'].map((label) => (
-                                    <th key={label} scope="col" className="px-4 py-3 text-right font-semibold">{label}</th>
-                                ))}
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-line tabular-nums">
-                            {months.map((m) => (
-                                <tr key={m.month}>
-                                    <th scope="row" className="px-4 py-2.5 text-left font-semibold text-ink">{monthName(m.month, 'short')}</th>
-                                    <td className="px-4 py-2.5 text-right">{formatPounds(m.revenue.total)}</td>
-                                    <td className="px-4 py-2.5 text-right">{nightsOf(m)}</td>
-                                    <td className="px-4 py-2.5 text-right">{percent(m.occupancy)}</td>
-                                    <td className="px-4 py-2.5 text-right">{requests.months[m.month].total}</td>
-                                    <td className="px-4 py-2.5 text-right">{requests.months[m.month].accepted}</td>
+                <div className="mt-2 overflow-hidden rounded-2xl border border-line">
+                    <div ref={tableRef} className="overflow-x-auto">
+                        <table className="w-full min-w-[560px] text-sm">
+                            <caption className="sr-only">Analytics by month in {year}</caption>
+                            <thead className="bg-band text-slate-700">
+                                <tr>
+                                    <th scope="col" className="px-4 py-3 text-left font-semibold">Month</th>
+                                    {['Revenue', 'Nights', 'Occupancy', 'Requests', 'Accepted'].map((label) => (
+                                        <th key={label} scope="col" className="px-4 py-3 text-right font-semibold">{label}</th>
+                                    ))}
                                 </tr>
-                            ))}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody className="divide-y divide-line tabular-nums">
+                                {months.map((m) => (
+                                    <tr key={m.month}>
+                                        <th scope="row" className="px-4 py-2.5 text-left font-semibold text-ink">{monthName(m.month, 'short')}</th>
+                                        <td className="px-4 py-2.5 text-right">{formatPounds(m.revenue.total)}</td>
+                                        <td className="px-4 py-2.5 text-right">{nightsOf(m)}</td>
+                                        <td className="px-4 py-2.5 text-right">{percent(m.occupancy)}</td>
+                                        <td className="px-4 py-2.5 text-right">{requests.months[m.month].total}</td>
+                                        <td className="px-4 py-2.5 text-right">{requests.months[m.month].accepted}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </details>
 

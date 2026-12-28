@@ -58,6 +58,7 @@ const Search = () => {
             type="button"
             onClick={searchModal.onOpen}
             className="
+                group
                 flex
                 min-h-[44px]
                 items-center
@@ -81,7 +82,7 @@ const Search = () => {
             <span className="hidden text-slate-600 sm:block">{durationLabel}</span>
             <span aria-hidden="true" className="hidden h-4 w-px bg-line sm:block" />
             <span className="hidden text-slate-600 sm:block">{guestLabel}</span>
-            <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 font-semibold text-white">
+            <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 font-semibold text-white transition-transform group-active:scale-[0.96] motion-reduce:transform-none">
                 <BiSearch size={16} aria-hidden="true" />
                 {/* Dates and guests are hidden on small screens; keep them in the button's name */}
                 <span className="sr-only sm:hidden">{durationLabel}, {guestLabel}, </span>

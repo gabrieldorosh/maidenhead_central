@@ -19,6 +19,8 @@ import {
 import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
+import { collapseRow } from "@/app/libs/collapseRow";
+
 interface PhotoManagerProps {
     listingId: string;
     imageSrc: string;
@@ -144,7 +146,12 @@ const PhotoManager: React.FC<PhotoManagerProps> = ({ listingId, imageSrc, images
                                         shown ? onHomepage.filter((p) => p !== src) : [...onHomepage, src]);
                                 }}
                                 onMakeCover={() => move(i, 0)}
-                                onRemove={() => save(photos.filter((_, j) => j !== i), 'Photo removed')}
+                                onRemove={async (tile) => {
+                                    // Nothing else can change while the row closes up
+                                    setSaving(true);
+                                    await collapseRow(tile);
+                                    save(photos.filter((_, j) => j !== i), 'Photo removed');
+                                }}
                             />
                         ))}
                     </ul>
@@ -163,7 +170,7 @@ interface PhotoTileProps {
     onHomepage: boolean;
     onToggleHomepage: () => void;
     onMakeCover: () => void;
-    onRemove: () => void;
+    onRemove: (tile: HTMLElement | null) => void;
 }
 
 const iconButton = "flex h-10 w-10 items-center justify-center rounded-lg bg-white/95 text-ink hover:bg-band disabled:opacity-50 md:h-8 md:w-8 md:shadow";
@@ -240,7 +247,7 @@ const PhotoTile: React.FC<PhotoTileProps> = ({ src, index, disabled, droppedAt, 
                 >
                     <IoStarOutline size={17} aria-hidden="true" />
                 </button>
-                <button type="button" disabled={disabled || !canRemove} onClick={onRemove} className={`${iconButton} text-red-700`} aria-label={`Remove photo ${index + 1}`} title="Remove">
+                <button type="button" disabled={disabled || !canRemove} onClick={() => onRemove(tileRef.current)} className={`${iconButton} text-red-700`} aria-label={`Remove photo ${index + 1}`} title="Remove">
                     <IoTrashOutline size={17} aria-hidden="true" />
                 </button>
             </div>

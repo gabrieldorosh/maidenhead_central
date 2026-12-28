@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "react-hot-toast";
 import { useForm, FieldValues, SubmitHandler } from "react-hook-form";
 import { useEdgeFade } from "@/app/hooks/useEdgeFade";
+import { useGlideToTab } from "@/app/hooks/useGlideToTab";
 import { useUnsavedChangesWarning } from "@/app/hooks/useUnsavedChangesWarning";
 import { IoChevronBack, IoEyeOutline } from "react-icons/io5";
 
@@ -17,6 +18,7 @@ import IcalExportManager from "@/app/components/IcalExportManager";
 import ListingVisibilityControl from "@/app/components/listings/ListingVisibilityControl";
 import GuestInfoManager from "@/app/components/GuestInfoManager";
 import BlockedDatesManager from "@/app/components/BlockedDatesManager";
+import SlidingMark from "@/app/components/SlidingMark";
 import SyncStatusNote from "@/app/components/SyncStatusNote";
 import CalendarFeedsManager from "@/app/components/CalendarFeedsManager";
 import Input from "@/app/components/inputs/Input";
@@ -120,7 +122,6 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
     };
 
     const sectionsRef = useRef<HTMLDivElement>(null);
-    useEdgeFade(sectionsRef);
 
     // Highlight the section nearest the top of the screen
     const [activeSection, setActiveSection] = useState<string>(SECTIONS[0].id);
@@ -137,6 +138,9 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
         window.addEventListener('scroll', onScroll, { passive: true });
         return () => window.removeEventListener('scroll', onScroll);
     }, []);
+
+    useEdgeFade(sectionsRef);
+    useGlideToTab(sectionsRef, activeSection);
 
     // Once the heading has scrolled away, the sticky bar says which home this is.
     // 78px is when the bar (24px below) reaches the place it sticks with a name.
@@ -165,7 +169,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                         Manage &quot;{listing.title}&quot;: price, visibility, calendar sync and what guests get on arrival day.
                     </p>
                 </div>
-                <Link href={listingPath(listing)} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-line px-4 text-sm font-semibold text-ink hover:bg-band">
+                <Link href={listingPath(listing)} className="press inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-line px-4 text-sm font-semibold text-ink transition hover:bg-band">
                     <IoEyeOutline size={18} aria-hidden="true" />
                     View public page
                 </Link>
@@ -176,13 +180,14 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                 {headingGone && (
                     <p aria-hidden="true" data-testid="editing-home" className="absolute inset-x-0 bottom-full h-[34px] truncate bg-white px-4 pt-2.5 font-bold leading-6 text-ink sm:px-0">{listing.title}</p>
                 )}
-                <div ref={sectionsRef} className="flex gap-2 overflow-x-auto px-4 py-2.5 [scrollbar-width:none] sm:px-0">
+                <div ref={sectionsRef} className="group/tabs relative flex gap-2 overflow-x-auto px-4 py-2.5 [scrollbar-width:none] sm:px-0">
+                    <SlidingMark className="inset-y-2.5 rounded-full bg-primary" />
                     {SECTIONS.map((section) => (
                         <a
                             key={section.id}
                             href={`#${section.id}`}
                             aria-current={activeSection === section.id ? 'true' : undefined}
-                            className={`flex min-h-[40px] shrink-0 items-center rounded-full border px-4 text-sm font-semibold transition ${activeSection === section.id ? 'border-primary bg-primary text-white' : 'border-line text-slate-700 hover:border-primary/40 hover:text-primary'}`}
+                            className={`relative flex min-h-[40px] shrink-0 items-center rounded-full border px-4 text-sm font-semibold transition-colors duration-200 ${activeSection === section.id ? 'border-primary bg-primary text-white group-data-[sliding]/tabs:border-transparent group-data-[sliding]/tabs:bg-transparent' : 'border-line text-slate-700 hover:border-primary/40 hover:text-primary'}`}
                         >
                             {section.label}
                         </a>

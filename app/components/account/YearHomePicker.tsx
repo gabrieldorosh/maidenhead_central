@@ -12,7 +12,7 @@ interface YearHomePickerProps {
     selectedHome: string | null;
 }
 
-const navButton = 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-line bg-white text-ink hover:bg-band';
+const navButton = 'press inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-line bg-white text-ink transition hover:bg-band';
 
 // Year and home filters above the earnings and analytics figures
 const YearHomePicker: React.FC<YearHomePickerProps> = ({ path, year, thisYear, homes, selectedHome }) => {

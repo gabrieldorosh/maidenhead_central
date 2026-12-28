@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 
 import { InsideFrame } from "../Container";
 import Avatar from "../Avatar";
@@ -10,6 +10,7 @@ import SlidingMark from "../SlidingMark";
 import AccountNavIcon from "./AccountNavIcon";
 import { accountNavFor, isAccountPath, isActiveAccountPath } from "@/app/libs/accountNav";
 import { useEdgeFade } from "@/app/hooks/useEdgeFade";
+import { useGlideToTab } from "@/app/hooks/useGlideToTab";
 import { SafeUser } from "@/app/types";
 
 interface AccountFrameProps {
@@ -29,17 +30,7 @@ const AccountFrame: React.FC<AccountFrameProps> = ({ currentUser, pendingCount =
     const show = !!currentUser && isAccountPath(pathname);
     useEdgeFade(tabsRef, show);
 
-    // Keep the current tab in view on mobile, gliding there once the row is on screen
-    const placedRowRef = useRef<HTMLDivElement>(null);
-    useEffect(() => {
-        const row = tabsRef.current;
-        const tab = row?.querySelector<HTMLElement>('[aria-current="page"]');
-        if (row && tab) {
-            const glide = placedRowRef.current === row && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            row.scrollTo({ left: tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2, behavior: glide ? 'smooth' : 'auto' });
-        }
-        placedRowRef.current = row;
-    }, [pathname]);
+    useGlideToTab(tabsRef, pathname);
 
     if (!show) {
         return <>{children}</>;
@@ -81,7 +72,7 @@ const AccountFrame: React.FC<AccountFrameProps> = ({ currentUser, pendingCount =
             <div className="lg:grid lg:grid-cols-[232px_minmax(0,1fr)] lg:gap-10">
                 {/* Desktop: sidebar */}
                 <aside className="hidden lg:block">
-                    <nav aria-label="Your account" className="sticky top-[93px] py-8">
+                    <nav aria-label="Your account" className="sticky top-[69px] py-8">
                         <div className="mb-6 flex items-center gap-3 px-3">
                             <Avatar large src={currentUser?.image} name={currentUser?.name} />
                             <div className="min-w-0">
@@ -89,21 +80,24 @@ const AccountFrame: React.FC<AccountFrameProps> = ({ currentUser, pendingCount =
                                 <p className="truncate text-sm text-slate-600">{currentUser?.email}</p>
                             </div>
                         </div>
-                        <ul className="space-y-0.5">
-                            {items.map((item) => (
-                                <li key={item.href}>
-                                    <Link
-                                        href={item.href}
-                                        aria-current={isActiveAccountPath(pathname, item.href) ? 'page' : undefined}
-                                        className="group flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[0.95rem] font-medium text-slate-700 transition hover:bg-band hover:text-ink aria-[current=page]:bg-band aria-[current=page]:font-bold aria-[current=page]:text-primary"
-                                    >
-                                        <AccountNavIcon icon={item.icon} className="h-5 w-5 shrink-0 text-slate-500 group-aria-[current=page]:text-primary" />
-                                        {item.label}
-                                        {badge(item.href)}
-                                    </Link>
-                                </li>
-                            ))}
-                        </ul>
+                        <div className="group/side relative">
+                        <SlidingMark updown className="rounded-xl bg-band" />
+                            <ul className="space-y-0.5">
+                                {items.map((item) => (
+                                    <li key={item.href}>
+                                        <Link
+                                            href={item.href}
+                                            aria-current={isActiveAccountPath(pathname, item.href) ? 'page' : undefined}
+                                            className="group relative flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[0.95rem] font-medium text-slate-700 transition hover:bg-band hover:text-ink aria-[current=page]:bg-band aria-[current=page]:font-bold aria-[current=page]:text-primary group-data-[sliding]/side:aria-[current=page]:bg-transparent"
+                                        >
+                                            <AccountNavIcon icon={item.icon} className="h-5 w-5 shrink-0 text-slate-500 group-aria-[current=page]:text-primary" />
+                                            {item.label}
+                                            {badge(item.href)}
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
                     </nav>
                 </aside>
 

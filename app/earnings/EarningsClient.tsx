@@ -1,10 +1,13 @@
 'use client';
 
+import { useRef } from 'react';
+
 import { formatPounds } from '@/app/libs/money';
 
 import Container from '../components/Container';
 import PageHeader from '../components/account/PageHeader';
 import YearHomePicker from '../components/account/YearHomePicker';
+import { useEdgeFade } from '../hooks/useEdgeFade';
 import type { YearEarnings } from '../libs/earnings';
 
 interface EarningsClientProps {
@@ -22,6 +25,8 @@ const monthName = (month: number) =>
     new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2000, month, 1)));
 
 const EarningsClient: React.FC<EarningsClientProps> = ({ earnings, homes, selectedHome, thisYear, serviceFeeRate }) => {
+    const tableRef = useRef<HTMLDivElement>(null);
+    useEdgeFade(tableRef);
     const { year, months, totals } = earnings;
     const bookedNights = totals.nights.website + totals.nights.airbnb + totals.nights.manual;
 
@@ -51,54 +56,56 @@ const EarningsClient: React.FC<EarningsClientProps> = ({ earnings, homes, select
                 ))}
             </div>
 
-            <div tabIndex={0} role="group" aria-label="Earnings by month" className="overflow-x-auto rounded-2xl border border-line bg-white">
-                <table className="w-full min-w-[760px] text-sm">
-                    <caption className="sr-only">Earnings by month in {year}</caption>
-                    <thead className="bg-band text-left text-slate-700">
-                        <tr>
-                            <th scope="col" className="px-4 py-3 font-semibold">Month</th>
-                            <th scope="col" className="px-3 py-3 text-right font-semibold">Website</th>
-                            <th scope="col" className="px-3 py-3 text-right font-semibold">Direct</th>
-                            <th scope="col" className="px-3 py-3 text-right font-semibold">Total</th>
-                            <th scope="col" className="px-3 py-3 text-right font-semibold">Awaiting</th>
-                            <th scope="col" className="px-3 py-3 text-right font-semibold">Nights</th>
-                            <th scope="col" className="px-3 py-3 text-right font-semibold">Occupancy</th>
-                            <th scope="col" className="px-3 py-3 text-right font-semibold">Cleans</th>
-                            <th scope="col" className="px-4 py-3 text-right font-semibold">Service fee*</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-line">
-                        {months.map((m) => {
-                            const nights = m.nights.website + m.nights.airbnb + m.nights.manual;
-                            return (
-                                <tr key={m.month}>
-                                    <th scope="row" className="px-4 py-2.5 text-left font-semibold text-ink">{monthName(m.month)}</th>
-                                    <td className="px-3 py-2.5 text-right">{pounds(m.revenue.website)}</td>
-                                    <td className="px-3 py-2.5 text-right">{pounds(m.revenue.manual)}</td>
-                                    <td className="px-3 py-2.5 text-right font-semibold text-ink">{pounds(m.revenue.total)}</td>
-                                    <td className={`px-3 py-2.5 text-right ${m.awaiting ? 'text-amber-800' : 'text-slate-500'}`}>{pounds(m.awaiting)}</td>
-                                    <td className="px-3 py-2.5 text-right" title={`Website ${m.nights.website}, Airbnb ${m.nights.airbnb}, direct ${m.nights.manual}`}>{nights}</td>
-                                    <td className="px-3 py-2.5 text-right">{percent(m.occupancy)}</td>
-                                    <td className="px-3 py-2.5 text-right">{m.cleans}</td>
-                                    <td className="px-4 py-2.5 text-right text-slate-600">{pounds(m.serviceFee)}</td>
-                                </tr>
-                            );
-                        })}
-                    </tbody>
-                    <tfoot className="border-t-2 border-line bg-band font-bold text-ink">
-                        <tr>
-                            <th scope="row" className="px-4 py-3 text-left">{year}</th>
-                            <td className="px-3 py-3 text-right">{pounds(totals.revenue.website)}</td>
-                            <td className="px-3 py-3 text-right">{pounds(totals.revenue.manual)}</td>
-                            <td className="px-3 py-3 text-right">{pounds(totals.revenue.total)}</td>
-                            <td className="px-3 py-3 text-right">{pounds(totals.awaiting)}</td>
-                            <td className="px-3 py-3 text-right">{bookedNights}</td>
-                            <td className="px-3 py-3 text-right">{percent(totals.occupancy)}</td>
-                            <td className="px-3 py-3 text-right">{totals.cleans}</td>
-                            <td className="px-4 py-3 text-right">{pounds(totals.serviceFee)}</td>
-                        </tr>
-                    </tfoot>
-                </table>
+            <div className="overflow-hidden rounded-2xl border border-line bg-white has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/30">
+                <div ref={tableRef} tabIndex={0} role="group" aria-label="Earnings by month" className="overflow-x-auto outline-none">
+                    <table className="w-full min-w-[760px] text-sm">
+                        <caption className="sr-only">Earnings by month in {year}</caption>
+                        <thead className="bg-band text-left text-slate-700">
+                            <tr>
+                                <th scope="col" className="px-4 py-3 font-semibold">Month</th>
+                                <th scope="col" className="px-3 py-3 text-right font-semibold">Website</th>
+                                <th scope="col" className="px-3 py-3 text-right font-semibold">Direct</th>
+                                <th scope="col" className="px-3 py-3 text-right font-semibold">Total</th>
+                                <th scope="col" className="px-3 py-3 text-right font-semibold">Awaiting</th>
+                                <th scope="col" className="px-3 py-3 text-right font-semibold">Nights</th>
+                                <th scope="col" className="px-3 py-3 text-right font-semibold">Occupancy</th>
+                                <th scope="col" className="px-3 py-3 text-right font-semibold">Cleans</th>
+                                <th scope="col" className="px-4 py-3 text-right font-semibold">Service fee*</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-line">
+                            {months.map((m) => {
+                                const nights = m.nights.website + m.nights.airbnb + m.nights.manual;
+                                return (
+                                    <tr key={m.month}>
+                                        <th scope="row" className="px-4 py-2.5 text-left font-semibold text-ink">{monthName(m.month)}</th>
+                                        <td className="px-3 py-2.5 text-right">{pounds(m.revenue.website)}</td>
+                                        <td className="px-3 py-2.5 text-right">{pounds(m.revenue.manual)}</td>
+                                        <td className="px-3 py-2.5 text-right font-semibold text-ink">{pounds(m.revenue.total)}</td>
+                                        <td className={`px-3 py-2.5 text-right ${m.awaiting ? 'text-amber-800' : 'text-slate-500'}`}>{pounds(m.awaiting)}</td>
+                                        <td className="px-3 py-2.5 text-right" title={`Website ${m.nights.website}, Airbnb ${m.nights.airbnb}, direct ${m.nights.manual}`}>{nights}</td>
+                                        <td className="px-3 py-2.5 text-right">{percent(m.occupancy)}</td>
+                                        <td className="px-3 py-2.5 text-right">{m.cleans}</td>
+                                        <td className="px-4 py-2.5 text-right text-slate-600">{pounds(m.serviceFee)}</td>
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                        <tfoot className="border-t-2 border-line bg-band font-bold text-ink">
+                            <tr>
+                                <th scope="row" className="px-4 py-3 text-left">{year}</th>
+                                <td className="px-3 py-3 text-right">{pounds(totals.revenue.website)}</td>
+                                <td className="px-3 py-3 text-right">{pounds(totals.revenue.manual)}</td>
+                                <td className="px-3 py-3 text-right">{pounds(totals.revenue.total)}</td>
+                                <td className="px-3 py-3 text-right">{pounds(totals.awaiting)}</td>
+                                <td className="px-3 py-3 text-right">{bookedNights}</td>
+                                <td className="px-3 py-3 text-right">{percent(totals.occupancy)}</td>
+                                <td className="px-3 py-3 text-right">{totals.cleans}</td>
+                                <td className="px-4 py-3 text-right">{pounds(totals.serviceFee)}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
             </div>
 
             <div className="mt-4 space-y-1 text-sm text-slate-600">

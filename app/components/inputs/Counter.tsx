@@ -81,6 +81,7 @@ const Counter: React.FC<CounterProps> = ({
                     aria-label={`Fewer ${title.toLowerCase()}`}
                     disabled={value === 1}
                     className={`
+                        press
                         h-11
                         w-11
                         rounded-full
@@ -124,6 +125,7 @@ const Counter: React.FC<CounterProps> = ({
                     aria-label={`More ${title.toLowerCase()}`}
                     disabled={value >= max}
                     className={`
+                        press
                         h-11
                         w-11
                         rounded-full

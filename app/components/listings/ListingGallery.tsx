@@ -28,9 +28,15 @@ const ListingGallery: React.FC<ListingGalleryProps> = ({ title, photos }) => {
         openerRef.current = document.activeElement as HTMLElement;
         setViewerIndex(index);
     }, []);
+    // Fades out first (styles: .photo-viewer in globals.css)
+    const [closing, setClosing] = useState(false);
     const close = useCallback(() => {
-        setViewerIndex(null);
-        openerRef.current?.focus();
+        setClosing(true);
+        window.setTimeout(() => {
+            setClosing(false);
+            setViewerIndex(null);
+            openerRef.current?.focus();
+        }, 180);
     }, []);
 
     const scrollViewerTo = useCallback((index: number) => {
@@ -113,14 +119,14 @@ const ListingGallery: React.FC<ListingGalleryProps> = ({ title, photos }) => {
                     </button>
                 ))}
                 {photos.length > 1 && (
-                    <button type="button" onClick={() => open(0)} className="absolute bottom-4 right-4 min-h-[44px] rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink shadow hover:bg-band">
+                    <button type="button" onClick={() => open(0)} className="press absolute bottom-4 right-4 min-h-[44px] rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink shadow transition hover:bg-band">
                         Show all {photos.length} photos
                     </button>
                 )}
             </div>
 
             {viewerIndex !== null && (
-                <div role="dialog" aria-modal="true" aria-label={`${title} photos`} className="fixed inset-0 z-[60] flex flex-col bg-white">
+                <div role="dialog" aria-modal="true" aria-label={`${title} photos`} className={`photo-viewer fixed inset-0 z-[60] flex flex-col bg-white ${closing ? 'is-closing' : ''}`}>
                     <div className="flex items-center justify-between border-b border-line px-4 py-3 md:px-6">
                         <span className="font-semibold text-ink">{viewerIndex + 1} of {photos.length}</span>
                         <button type="button" onClick={close} aria-label="Close photos" className="grid h-11 w-11 place-items-center rounded-full text-ink hover:bg-band">

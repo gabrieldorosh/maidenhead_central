@@ -7,6 +7,8 @@ import { toast } from 'react-hot-toast';
 import { format } from 'date-fns';
 
 import type { SafeBookingRequest } from '@/app/actions/getBookingRequests';
+import CopyTick from '@/app/components/CopyTick';
+import { useCopied } from '@/app/hooks/useCopied';
 import { formatPounds } from '@/app/libs/money';
 
 const checkInStatus: Record<string, string> = {
@@ -67,13 +69,9 @@ const BookingPaymentPanel: React.FC<BookingPaymentPanelProps> = ({ request, deta
         }
     });
 
+    const { copied, copy } = useCopied();
     const copyPayLink = async () => {
-        try {
-            await navigator.clipboard.writeText(request.payLink!);
-            toast.success('Payment link copied');
-        } catch {
-            toast.error('Could not copy the link');
-        }
+        if (!await copy(request.payLink!)) toast.error('Could not copy the link');
     };
 
     const saveCode = (body: { generate: true } | { code: string }) => run(async () => {
@@ -129,7 +127,7 @@ const BookingPaymentPanel: React.FC<BookingPaymentPanelProps> = ({ request, deta
             ),
             action: paid
                 ? !request.paidByCard && <button type="button" onClick={togglePaid} disabled={busy} className={link}>Mark as not paid</button>
-                : request.payLink && <button type="button" onClick={copyPayLink} className={link}>Copy payment link</button>,
+                : request.payLink && <button type="button" onClick={copyPayLink} className={`${link} inline-flex items-center gap-1.5`}>Copy payment link<CopyTick copied={copied} /></button>,
         },
         {
             label: 'Door code',

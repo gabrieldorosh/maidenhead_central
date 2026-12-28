@@ -23,6 +23,9 @@ import { formatPounds } from '../libs/money';
 import { guestCancellationRefund } from '../libs/cancellation';
 import { toCalendarDay } from '../libs/stayDates';
 import { bookingTodo, groupHostBookings, HostBooking, stayDayKey, ukToday } from '../libs/hostBookings';
+import { collapseRow } from '../libs/collapseRow';
+import { shake } from '../libs/shake';
+import { statusChip } from '../libs/statusChip';
 import { RESERVATION_KIND_LABEL } from '../libs/reservationSource';
 
 type Booking = HostBooking<SafeBookingRequest, SafeReservation>;
@@ -67,23 +70,21 @@ const dateRange = (start: string, end: string) => {
     return `${dayFmt(start, sameYear ? 'EEE d MMM' : 'EEE d MMM yyyy')} – ${dayFmt(end, 'EEE d MMM yyyy')}`;
 };
 
-// Status as coloured text with a dot, not a filled tag
-const chip = "inline-flex items-center gap-1.5 text-xs font-semibold before:h-1.5 before:w-1.5 before:shrink-0 before:rounded-full before:bg-current before:content-['']";
 const chipStyles = {
-    website: `${chip} text-primary`,
-    airbnb: `${chip} text-rose-700`,
-    manual: `${chip} text-emerald-700`,
-    blocked: `${chip} text-slate-500`,
-    todo: `${chip} text-amber-700`,
-    ready: `${chip} text-emerald-700`,
-    now: `${chip} text-primary`,
-    closed: `${chip} text-slate-500`,
-    cancelled: `${chip} text-red-700`,
+    website: `${statusChip} text-primary`,
+    airbnb: `${statusChip} text-rose-700`,
+    manual: `${statusChip} text-emerald-700`,
+    blocked: `${statusChip} text-slate-500`,
+    todo: `${statusChip} text-amber-700`,
+    ready: `${statusChip} text-emerald-700`,
+    now: `${statusChip} text-primary`,
+    closed: `${statusChip} text-slate-500`,
+    cancelled: `${statusChip} text-red-700`,
 };
 
 const buttonPrimary = 'press inline-flex min-h-[44px] items-center justify-center rounded-xl bg-primary px-5 text-sm font-bold text-white transition hover:bg-primary-deep disabled:opacity-60';
-const buttonSecondary = 'inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line bg-white px-5 text-sm font-semibold text-ink transition hover:bg-band disabled:opacity-60';
-const buttonDanger = 'inline-flex min-h-[44px] items-center justify-center rounded-xl border border-red-200 bg-white px-5 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60';
+const buttonSecondary = 'press inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line bg-white px-5 text-sm font-semibold text-ink transition hover:bg-band disabled:opacity-60';
+const buttonDanger = 'press inline-flex min-h-[44px] items-center justify-center rounded-xl border border-red-200 bg-white px-5 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60';
 
 interface BookingsClientProps {
     requests: SafeBookingRequest[];
@@ -111,6 +112,7 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations,
     const [pending, setPending] = useState<{ request: SafeBookingRequest; action: RequestAction } | null>(null);
     const [hostMessage, setHostMessage] = useState('');
     const [cancelledBy, setCancelledBy] = useState<CancelledBy | null>(null);
+    const [whoMissing, setWhoMissing] = useState(false);
     const [requestedOn, setRequestedOn] = useState(today);
     const [calendarUnchecked, setCalendarUnchecked] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
@@ -118,6 +120,7 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations,
     const openAction = useCallback((request: SafeBookingRequest, action: RequestAction) => {
         setHostMessage('');
         setCancelledBy(null);
+        setWhoMissing(false);
         setRequestedOn(today);
         setCalendarUnchecked(false);
         setPending({ request, action });
@@ -127,7 +130,8 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations,
         if (!pending) return;
         const isPaidCancel = pending.action === 'cancel' && !!pending.request.paidAt;
         if (isPaidCancel && !cancelledBy) {
-            toast.error('Choose who is cancelling');
+            setWhoMissing(true);
+            shake(document.getElementById('who-is-cancelling'));
             return;
         }
         setIsLoading(true);
@@ -144,6 +148,7 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations,
             // Keep an accepted booking open so payment and the door code are right there
             if (pending.action === 'accept') setOpen((current) => new Set(current).add(pending.request.id));
             setPending(null);
+            await collapseRow(document.getElementById(`stay-${pending.request.id}`));
             router.refresh();
         } catch (error) {
             const data = axios.isAxiosError<{ error?: string; code?: string }>(error) ? error.response?.data : undefined;
@@ -164,6 +169,7 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations,
             await axios.delete(`/api/reservations/${removing.id}`);
             toast.success('Booking cancelled');
             setRemoving(null);
+            await collapseRow(document.getElementById(`stay-${removing.id}`));
             router.refresh();
         } catch (error) {
             const message = axios.isAxiosError<{ error?: string }>(error) ? error.response?.data?.error : undefined;
@@ -172,6 +178,8 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations,
             setIsRemoving(false);
         }
     }, [removing, router]);
+
+    const keepBooking = () => { if (!isRemoving) setRemoving(null); };
 
     const views: { value: View; label: string; short?: string; count: number }[] = [
         { value: 'upcoming', label: 'Upcoming', count: groups.upcoming.length },
@@ -252,7 +260,7 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations,
                 onClose={closeAction}
                 onSubmit={confirmAction}
                 title={pending ? actionCopy[pending.action].title : ''}
-                body={pending ? <ActionBody request={pending.request} action={pending.action} message={hostMessage} onMessage={setHostMessage} disabled={isLoading} cancelledBy={cancelledBy} onCancelledBy={setCancelledBy} requestedOn={requestedOn} onRequestedOn={setRequestedOn} today={today} calendarUnchecked={calendarUnchecked} /> : undefined}
+                body={pending ? <ActionBody request={pending.request} action={pending.action} message={hostMessage} onMessage={setHostMessage} disabled={isLoading} cancelledBy={cancelledBy} onCancelledBy={setCancelledBy} whoMissing={whoMissing && !cancelledBy} requestedOn={requestedOn} onRequestedOn={setRequestedOn} today={today} calendarUnchecked={calendarUnchecked} /> : undefined}
                 actionLabel={isLoading ? 'Saving…' : calendarUnchecked ? 'Accept anyway' : pending ? actionCopy[pending.action].label : ''}
                 secondaryAction={closeAction}
                 secondaryActionLabel="Back"
@@ -262,7 +270,7 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations,
 
             <Modal
                 isOpen={!!removing}
-                onClose={() => !isRemoving && setRemoving(null)}
+                onClose={keepBooking}
                 onSubmit={confirmRemove}
                 title="Cancel this booking?"
                 body={
@@ -271,7 +279,7 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations,
                     </p>
                 }
                 actionLabel={isRemoving ? 'Cancelling…' : 'Cancel booking'}
-                secondaryAction={() => setRemoving(null)}
+                secondaryAction={keepBooking}
                 secondaryActionLabel="Keep booking"
                 disabled={isRemoving}
                 danger
@@ -336,7 +344,7 @@ const MonthGroups: React.FC<{ bookings: Booking[]; render: (booking: Booking) =>
 
 // A request waiting for an answer: everything needed to decide, and the buttons
 const RequestCard: React.FC<{ request: SafeBookingRequest; onAction: (r: SafeBookingRequest, a: RequestAction) => void }> = ({ request, onAction }) => (
-    <li className="py-5">
+    <li id={`stay-${request.id}`} className="py-5">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
             <div className="min-w-0">
                 <p className="text-lg font-bold text-ink">{request.guestName}</p>
@@ -401,7 +409,7 @@ const BookingRow: React.FC<BookingRowProps> = ({ booking, today, isPast, expande
     const hasDetails = kind !== 'airbnb';
 
     return (
-        <li data-testid="booking-row">
+        <li id={`stay-${booking.id}`} data-testid="booking-row">
             <div className="flex items-stretch">
                 {/* Check-in day, easy to scan down the list */}
                 <div className="flex w-14 shrink-0 flex-col items-center justify-center py-3 text-center sm:w-16">
@@ -509,11 +517,12 @@ const ActionBody: React.FC<{
     disabled: boolean;
     cancelledBy: CancelledBy | null;
     onCancelledBy: (value: CancelledBy) => void;
+    whoMissing: boolean;
     requestedOn: string;
     onRequestedOn: (value: string) => void;
     today: string;
     calendarUnchecked: boolean;
-}> = ({ request: r, action, message, onMessage, disabled, cancelledBy, onCancelledBy, requestedOn, onRequestedOn, today, calendarUnchecked }) => {
+}> = ({ request: r, action, message, onMessage, disabled, cancelledBy, onCancelledBy, whoMissing, requestedOn, onRequestedOn, today, calendarUnchecked }) => {
     const rows: [string, React.ReactNode][] = [
         ['Home', r.listing.title],
         ['Check-in', dayFmt(r.startDate, 'EEE d MMM yyyy')],
@@ -544,7 +553,7 @@ const ActionBody: React.FC<{
                 </p>
             )}
             {action === 'cancel' && r.paidAt && (
-                <fieldset className="flex flex-col gap-3">
+                <fieldset id="who-is-cancelling" className="flex flex-col gap-3">
                     <legend className="mb-1.5 text-sm font-semibold text-ink">Who is cancelling?</legend>
                     {([['guest', 'The guest asked to cancel'], ['host', 'We are cancelling']] as const).map(([value, label]) => (
                         <label key={value} className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-line px-3 text-sm text-ink">
@@ -552,6 +561,7 @@ const ActionBody: React.FC<{
                             {label}
                         </label>
                     ))}
+                    {whoMissing && <p role="alert" className="text-sm font-medium text-rose-700">Choose who is cancelling, so the guest gets the right refund.</p>}
                     {cancelledBy === 'guest' && (
                         <label className="flex items-center justify-between gap-3 text-sm text-slate-700">
                             Day they asked

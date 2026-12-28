@@ -11,6 +11,7 @@ interface ButtonProps {
     danger?: boolean;
     small?: boolean;
     icon?: IconType;
+    mark?: React.ReactNode; // in place of an icon, for one that changes
 }
 
 const Button: React.FC<ButtonProps> = ({
@@ -21,6 +22,7 @@ const Button: React.FC<ButtonProps> = ({
     danger,
     small,
     icon: Icon,
+    mark,
     type = 'button',
 }) => {
     return (
@@ -53,6 +55,7 @@ const Button: React.FC<ButtonProps> = ({
                     className="shrink-0"
                 />
             )}
+            {mark}
             {label}
         </button>
     )

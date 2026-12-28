@@ -14,6 +14,7 @@ import Input from '../inputs/Input';
 import toast from 'react-hot-toast';
 import Button from '../Button';
 import { emailRules, newPasswordRules } from '@/app/libs/formRules';
+import { shake } from '@/app/libs/shake';
 import { MIN_PASSWORD_LENGTH } from '@/app/libs/passwordRules';
 import { signIn } from 'next-auth/react';
 
@@ -25,6 +26,7 @@ const RegisterModal = () => {
     const {
         register,
         handleSubmit,
+        setError,
         formState: { errors },
     } = useForm<FieldValues>({
         defaultValues: {
@@ -56,6 +58,12 @@ const RegisterModal = () => {
             .catch((error) => {
                 console.error(error);
                 const message = axios.isAxiosError(error) ? error.response?.data?.error : null;
+                // The email already has an account: say so under the box
+                if (message && axios.isAxiosError(error) && error.response?.status === 409) {
+                    setError('email', { message: `${message}. Log in instead, or use another email.` });
+                    shake(document.getElementById('email'));
+                    return;
+                }
                 toast.error(message || "An error occurred. Please try again later.");
             })
             .finally(() => {
