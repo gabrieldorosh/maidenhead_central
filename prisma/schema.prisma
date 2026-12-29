@@ -201,6 +201,7 @@ type ListingDiscount {
   minNights Int?
   startDate String? // check-in on or after, YYYY-MM-DD
   endDate String? // check-in on or before, YYYY-MM-DD
+  onNights Boolean? // the dates are nights of the stay, not check-in days
 }
 
 // Extra a home offers, e.g. a cot or an extra room

@@ -7,7 +7,7 @@ import { ListingDiscount, describeDiscount } from '@/app/libs/discounts';
 
 const inputClass = 'w-full min-h-[48px] rounded-xl border border-field bg-white px-4 py-3 text-base outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-70';
 
-const emptyForm = { label: '', kind: 'percent', value: '', minNights: '', startDate: '', endDate: '' };
+const emptyForm = { label: '', kind: 'percent', value: '', minNights: '', startDate: '', endDate: '', dates: 'check-in' };
 // Quick starts for the usual length-of-stay discounts; the host can change the numbers
 const presets = [
     { name: 'Weekly', form: { ...emptyForm, label: 'Weekly stay', value: '8', minNights: '7' } },
@@ -22,7 +22,8 @@ interface DiscountsManagerProps {
 // Special offers for one home (e.g. 10% off a week, £50 off in January).
 // They show as separate lines on the price and come off before the 5%
 // direct booking discount. Offers don't stack: a stay gets the one that
-// takes the most off. Saved straight away.
+// takes the most off, or the best one for each night when an offer is only
+// for certain nights. Saved straight away.
 const DiscountsManager: React.FC<DiscountsManagerProps> = ({ listingId, discounts: initial }) => {
     const { items, form, setForm, formId, editing, saving, startEdit, cancelEdit, update, remove, submit } = useListEditor({
         listingId, initial, emptyForm,
@@ -35,13 +36,17 @@ const DiscountsManager: React.FC<DiscountsManagerProps> = ({ listingId, discount
             minNights: String(discount.minNights || ''),
             startDate: discount.startDate ?? '',
             endDate: discount.endDate ?? '',
+            dates: discount.onNights ? 'nights' : 'check-in',
         }),
-        fromForm: ({ kind, value, ...rest }) => ({
+        fromForm: ({ kind, value, dates, ...rest }) => ({
             ...rest,
+            onNights: kind === 'percent' && dates === 'nights',
             percent: kind === 'percent' ? value : null,
             amount: kind === 'amount' ? value : null,
         }),
     });
+
+    const onNights = form.kind === 'percent' && form.dates === 'nights';
 
     return (
         <div>
@@ -87,18 +92,27 @@ const DiscountsManager: React.FC<DiscountsManagerProps> = ({ listingId, discount
                         <input required type="number" inputMode="decimal" min={0.01} max={form.kind === 'percent' ? 80 : undefined} step="0.01" value={form.value} onChange={update('value')} disabled={saving} className={inputClass} />
                     </label>
                 </div>
+                {form.kind === 'percent' && (
+                    <label className="block text-sm">
+                        <span className="mb-1.5 block font-semibold text-ink">What it covers</span>
+                        <select value={form.dates} onChange={update('dates')} disabled={saving} className={inputClass}>
+                            <option value="check-in">The whole stay</option>
+                            <option value="nights">Certain nights only</option>
+                        </select>
+                    </label>
+                )}
                 <div className="grid gap-4 sm:grid-cols-3">
                     <label className="block text-sm">
                         <span className="mb-1.5 block font-semibold text-ink">Minimum nights <span className="font-normal text-slate-500">(optional)</span></span>
                         <input type="number" inputMode="numeric" min={1} step={1} value={form.minNights} onChange={update('minNights')} disabled={saving} className={inputClass} />
                     </label>
                     <label className="block text-sm">
-                        <span className="mb-1.5 block font-semibold text-ink">Check-in from <span className="font-normal text-slate-500">(optional)</span></span>
-                        <input type="date" value={form.startDate} onChange={update('startDate')} disabled={saving} className={inputClass} />
+                        <span className="mb-1.5 block font-semibold text-ink">{onNights ? 'First night' : <>Check-in from <span className="font-normal text-slate-500">(optional)</span></>}</span>
+                        <input type="date" required={onNights} value={form.startDate} onChange={update('startDate')} disabled={saving} className={inputClass} />
                     </label>
                     <label className="block text-sm">
-                        <span className="mb-1.5 block font-semibold text-ink">Check-in until <span className="font-normal text-slate-500">(optional)</span></span>
-                        <input type="date" value={form.endDate} onChange={update('endDate')} disabled={saving} className={inputClass} />
+                        <span className="mb-1.5 block font-semibold text-ink">{onNights ? 'Last night' : <>Check-in until <span className="font-normal text-slate-500">(optional)</span></>}</span>
+                        <input type="date" required={onNights} value={form.endDate} onChange={update('endDate')} disabled={saving} className={inputClass} />
                     </label>
                 </div>
                 <div className="flex gap-2">

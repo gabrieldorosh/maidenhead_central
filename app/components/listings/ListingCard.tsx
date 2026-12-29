@@ -17,7 +17,7 @@ import FavouriteButton from "../FavouriteButton";
 import { BADGES_ENABLED, FAVOURITES_ENABLED } from "@/app/libs/features";
 import Button from "../Button";
 import { isSyncedReservation } from "@/app/libs/reservationSource";
-import { currentOffers, discountConditions, discountHeadline } from "@/app/libs/discounts";
+import { currentOffers, discountConditions, discountHeadline, offersByName } from "@/app/libs/discounts";
 
 interface ListingCardProps {
     data: SafeListing;
@@ -67,8 +67,10 @@ const ListingCard: React.FC<ListingCardProps> = ({
     // Until dates are chosen the home's other offers are named too; after that only the
     // one those dates get, so a card never promises more.
     const appliedOffer = reservation ? null : offers.find((o) => o.id === stay.offerId) ?? null;
-    const appliedDates = appliedOffer ? discountConditions({ ...appliedOffer, minNights: null }) : null;
-    const otherOffers = reservation || stay.datesSearched ? [] : offers.filter((o) => o !== appliedOffer);
+    const appliedDates = appliedOffer && !(appliedOffer.onNights && stay.datesSearched) ? discountConditions({ ...appliedOffer, minNights: null }) : null;
+    const otherOffers = reservation || stay.datesSearched ? [] : offersByName(offers.filter((o) => o.label !== appliedOffer?.label));
+    // An offer for certain nights may cover only part of the stay, so say what it saves
+    const appliedHeadline = appliedOffer?.onNights && stay.was ? `£${Math.floor(stay.was - stay.total)} off` : appliedOffer && discountHeadline(appliedOffer);
 
     const [wanted, setWanted] = useState(false);
     useEffect(() => {
@@ -122,7 +124,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
                 )}
                 {appliedOffer && !tooShort && (
                     <span className="absolute bottom-3 left-3 inline-flex h-8 items-center rounded-lg bg-gold px-2.5 text-sm font-extrabold text-ink shadow-[0_6px_16px_-8px_rgba(0,30,80,0.5)]">
-                        {discountHeadline(appliedOffer)}
+                        {appliedHeadline}
                     </span>
                 )}
                 {FAVOURITES_ENABLED && (
@@ -177,7 +179,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
                             {appliedDates && <span className="block">{appliedDates}</span>}
                             {otherOffers.map((other) => (
                                 <span key={other.id} className="mt-0.5 block first:mt-0">
-                                    <span className="font-bold text-ink">{other.label}</span> · {discountHeadline(other)}
+                                    <span className="font-bold text-ink">{other.label}</span> · {other.headline}
                                 </span>
                             ))}
                         </p>
