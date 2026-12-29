@@ -330,7 +330,7 @@ const doorCodeComes = () =>
 
 // The guest's way to reach us: the hosts' number if they've added one
 const helpLine = (question: string, phone?: string | null) => (phone
-  ? `${question} Call <a href="tel:${escapeHtml(phone.replace(/[^+\d]/g, ''))}" style="color: #0047ab;">${escapeHtml(phone)}</a> or reply to this email.`
+  ? `${question} Call <a href="tel:${escapeHtml(phone.replace(/[^+\d]/g, ''))}" style="color: #0047ab; white-space: nowrap;">${escapeHtml(phone)}</a> or reply to this email.`
   : `${question} Reply to this email.`);
 
 const codeBox = (doorCode: string) => `
