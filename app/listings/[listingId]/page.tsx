@@ -99,7 +99,7 @@ const ListingPage = async ({ params, searchParams }: { params: Promise<IParams>;
         // Only the public parts of the check-in details: never the address, Wi-Fi or arrival notes
         prisma.listingGuestInfo.findUnique({
             where: { listingId: listing.id },
-            select: { houseRules: true, checkInTime: true, checkOutTime: true },
+            select: { houseRules: true, charges: true, petsAllowed: true, checkInTime: true, checkOutTime: true },
         }),
         getPublicReviews(listing.id),
         getPublicWhatsAppSettings(),

@@ -15,6 +15,8 @@ export const AMENITIES = [
     { key: 'iron', label: 'Iron and board' },
     { key: 'hair-dryer', label: 'Hair dryer' },
     { key: 'ground-floor-bedroom', label: 'Ground-floor bedroom' },
+    { key: 'smoke-alarm', label: 'Smoke alarm' },
+    { key: 'carbon-monoxide-alarm', label: 'Carbon monoxide alarm' },
 ] as const;
 
 export type AmenityKey = (typeof AMENITIES)[number]['key'];

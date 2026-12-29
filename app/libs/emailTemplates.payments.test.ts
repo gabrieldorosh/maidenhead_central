@@ -55,6 +55,17 @@ describe('check-in email', () => {
         }
     });
 
+    it('groups the house rules and lists pets and charges', () => {
+        const html = createCheckInEmail({
+            ...decision, doorCode: '4827', reference: null,
+            info: { ...info, houseRules: '## Noise\nQuiet after 11pm', petsAllowed: false, charges: [{ item: 'Early <check-in>', cost: '£20 an hour' }] },
+        });
+        for (const text of ['No pets', '<strong>Noise</strong>\nQuiet after 11pm', 'Early &lt;check-in&gt;: £20 an hour']) {
+            expect(html).toContain(text);
+        }
+        expect(html).not.toContain('##');
+    });
+
     it('works without guest info', () => {
         const html = createCheckInEmail({ ...decision, doorCode: '4827', info: null });
         expect(html).toContain('4827');

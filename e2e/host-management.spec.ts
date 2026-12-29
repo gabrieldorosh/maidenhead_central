@@ -294,6 +294,48 @@ test.describe('host management journey', () => {
         await expect(card).not.toContainText('2+ nights'); // minimum nights aren't spelled out on cards
     });
 
+    test('rooms, access, pets and charges show on the listing page', async ({ page }) => {
+        await logIn(page, HOST);
+        await page.goto('/listings/stonefield-park/manage');
+        const rooms = page.getByRole('form', { name: 'Rooms and access' });
+        await rooms.getByRole('button', { name: 'Add a room' }).click();
+        await rooms.getByRole('group', { name: 'Bedroom 1' }).getByLabel("What's in it").fill('King bed');
+        await rooms.getByRole('button', { name: 'Add a room' }).click();
+        const second = rooms.getByRole('group', { name: 'Bedroom 2' });
+        await second.getByLabel("What's in it").fill('Double bed');
+        await second.getByLabel('Costs extra').check();
+        await rooms.getByLabel(/^Guests who get a made-up bed/).fill('3');
+        await rooms.getByLabel(/^Access/).fill('One step at the door\nA ramp is provided');
+        await rooms.getByRole('button', { name: 'Save rooms' }).click();
+        await expect(page.getByText('Rooms saved')).toBeVisible();
+
+        const checkIn = page.locator('#check-in');
+        await expect(checkIn.getByLabel(/^House rules/)).toHaveValue(/Quiet hours/);
+        await checkIn.getByLabel(/^House rules/).fill('## Noise\nQuiet hours 23:00 to 07:00');
+        await checkIn.getByLabel('Pets').selectOption('No pets');
+        await checkIn.getByRole('button', { name: 'Add a charge' }).click();
+        await checkIn.getByLabel('What for').fill('Early check-in');
+        await checkIn.getByRole('button', { name: 'Save check-in details' }).click();
+        await expect(page.getByText('Fill in both boxes for the charge "Early check-in"')).toBeVisible();
+        await checkIn.getByLabel('Cost', { exact: true }).fill('£20 an hour');
+        await checkIn.getByRole('button', { name: 'Save check-in details' }).click();
+        await expect(page.getByText('Check-in details saved')).toBeVisible();
+
+        await page.goto('/listings/stonefield-park');
+        await expect(page.getByText('Sleeps 3, plus 1 on a sofa bed')).toBeVisible();
+        await expect(page.getByText('2 bedrooms, plus 1 optional')).toBeVisible();
+        const list = page.getByRole('region', { name: 'Beds and bathrooms' });
+        await expect(list.getByRole('listitem').filter({ hasText: 'Bedroom 1' })).toHaveText('Bedroom 1King bed');
+        await expect(list.getByRole('listitem').filter({ hasText: 'Bedroom 2' })).toContainText('Not included in the price');
+        await expect(page.getByRole('region', { name: 'Access' }).getByRole('listitem')).toHaveCount(2);
+        await expect(page.getByRole('link', { name: "Read Stonefield Park's reviews on Airbnb" })).toHaveAttribute('href', /airbnb\.co\.uk\/rooms/);
+        await page.getByRole('button', { name: /^House rules/ }).click();
+        const dialog = page.getByRole('dialog', { name: 'House rules' });
+        await expect(dialog.getByRole('heading', { name: 'Noise' })).toBeVisible();
+        await expect(dialog.getByText('No pets')).toBeVisible();
+        await expect(dialog.getByRole('table', { name: 'Charges' }).getByRole('row', { name: 'Early check-in £20 an hour' })).toBeVisible();
+    });
+
     test('the manage page keeps the name of the home in view', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 664 });
         await logIn(page, HOST);

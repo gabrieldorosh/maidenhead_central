@@ -5,6 +5,7 @@ import { formatPounds } from '@/app/libs/money';
 import { DIRECT_BOOKING_DISCOUNT_PERCENT, nightlyPriceFor, quoteStay } from '@/app/libs/pricing';
 import { ListingDiscount } from '@/app/libs/discounts';
 import { CANCELLATION_POLICY_SHORT } from '@/app/libs/cancellation';
+import { sofaBedGuests } from '@/app/libs/homeRooms';
 import { ListingExtra, chooseExtras, extraPriceLabel } from '@/app/libs/extras';
 import { useState, useCallback, useEffect } from 'react';
 import { FieldValues, SubmitHandler, useForm } from 'react-hook-form';
@@ -28,6 +29,7 @@ interface BookingRequestModalProps {
         title: string;
         price: number;
         guestCount: number;
+        madeUpBeds?: number | null;
         minStay?: number;
         includedGuests?: number | null;
         extraGuestFee?: number | null;
@@ -232,7 +234,7 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
 
             <Counter
                 title="Guests"
-                subtitle={`Up to ${listing.guestCount}`}
+                subtitle={sofaBedGuests(listing.guestCount, listing.madeUpBeds) ? `Up to ${listing.guestCount}. Beds are made up for ${listing.madeUpBeds}; please bring bedding for the sofa bed.` : `Up to ${listing.guestCount}`}
                 value={guestCount}
                 onChange={onChangeGuestCount}
                 max={listing.guestCount}

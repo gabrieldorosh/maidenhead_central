@@ -164,7 +164,8 @@ export const GUIDE: { title: string; blocks: Block[] }[] = [
                 rows: [
                     ['**Photos**', 'Add, remove and reorder photos'],
                     ['**Details and price**', 'Name, description, price, minimum stay, cleaning fee and extra guest fee'],
-                    ['**What it has**', 'Wi-Fi, parking, washing machine and so on'],
+                    ['**Rooms and access**', 'Beds and bathrooms, how many beds are made up, and steps or ramps'],
+                    ['**What it has**', 'Wi-Fi, parking, washing machine, alarms and so on'],
                     ['**Extras**', 'Things guests can add, such as a cot'],
                     ['**Discounts**', 'Offers, such as money off a week'],
                     ['**Reviews**', 'What guests wrote'],
@@ -182,7 +183,10 @@ export const GUIDE: { title: string; blocks: Block[] }[] = [
             "Don't use **Delete listing**. It removes the home and its bookings for good.",
             { heading: 'Check-in details' },
             { pictures: [{ image: checkIn, caption: 'Check-in details' }] },
-            "These go into the emails guests get, so keep them up to date, especially if the Wi-Fi password changes. House rules also show on the home's page. The address and Wi-Fi never do.",
+            "These go into the emails guests get, so keep them up to date, especially if the Wi-Fi password changes. House rules, pets and charges also show on the home's page. The address and Wi-Fi never do.",
+            'In **House rules**, write one rule per line. Start a line with ## to make it a heading. Anything that costs money goes under **Charges**, which guests see as a table.',
+            { heading: 'A room that costs extra' },
+            "Under **Rooms and access**, tick **Costs extra** on the room. Then add it under **Extras** with the same name and its price, so guests can choose it when they book. Don't count it in **Bedrooms** or **Bathrooms**.",
         ],
     },
     {

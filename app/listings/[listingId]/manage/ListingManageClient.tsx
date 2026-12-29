@@ -26,6 +26,7 @@ import Input from "@/app/components/inputs/Input";
 import PhotoManager from "@/app/components/listings/PhotoManager";
 import DiscountsManager from "@/app/components/DiscountsManager";
 import AmenitiesManager from "@/app/components/AmenitiesManager";
+import RoomsManager from "@/app/components/RoomsManager";
 import ExtrasManager from "@/app/components/ExtrasManager";
 import ReviewsManager from "@/app/components/ReviewsManager";
 import { HostReview } from "@/app/libs/reviews";
@@ -43,6 +44,7 @@ interface ListingManageClientProps {
 const SECTIONS = [
     { id: 'photos', label: 'Photos' },
     { id: 'basics', label: 'Details and price' },
+    { id: 'rooms', label: 'Rooms and access' },
     { id: 'amenities', label: 'What it has' },
     { id: 'extras', label: 'Extras' },
     { id: 'discounts', label: 'Discounts' },
@@ -231,9 +233,9 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                                 rules={atLeast(1, 'The minimum stay is at least 1 night')} register={register} errors={errors} disabled={isLoading} />
                             <Input id="guestCount" label="Maximum guests" type="number" required requiredMessage="Enter how many guests can stay"
                                 rules={atLeast(1, 'At least 1 guest')} register={register} errors={errors} disabled={isLoading} />
-                            <Input id="roomCount" label="Bedrooms" type="number" required requiredMessage="Enter the number of bedrooms"
+                            <Input id="roomCount" label="Bedrooms" type="number" hint="Leave out any that cost extra" required requiredMessage="Enter the number of bedrooms"
                                 rules={atLeast(1, 'At least 1 bedroom')} register={register} errors={errors} disabled={isLoading} />
-                            <Input id="bathroomCount" label="Bathrooms" type="number" required requiredMessage="Enter the number of bathrooms"
+                            <Input id="bathroomCount" label="Bathrooms" type="number" hint="Leave out any that cost extra" required requiredMessage="Enter the number of bathrooms"
                                 rules={atLeast(1, 'At least 1 bathroom')} register={register} errors={errors} disabled={isLoading} />
                         </div>
                         <div className="mt-4 max-w-md">
@@ -279,6 +281,18 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                             </button>
                         </div>
                     </form>
+                </section>
+
+                <section id="rooms" className={card} aria-labelledby="rooms-heading">
+                    <h2 id="rooms-heading" className="text-xl font-bold text-ink">Rooms and access</h2>
+                    <p className="mt-1 text-sm text-slate-600">The beds and bathrooms, so guests can work out who sleeps where. It shows on the listing page.</p>
+                    <RoomsManager
+                        listingId={listing.id}
+                        guestCount={listing.guestCount}
+                        rooms={listing.rooms ?? []}
+                        madeUpBeds={listing.madeUpBeds ?? null}
+                        accessNotes={listing.accessNotes ?? null}
+                    />
                 </section>
 
                 <section id="amenities" className={card} aria-labelledby="amenities-heading">

@@ -209,6 +209,20 @@ type ListingExtra {
   per String // "stay" or "night"
 }
 
+// A room in the home and what's in it; see app/libs/homeRooms.ts
+type HomeRoom {
+  kind String // "bedroom", "bathroom" or "living"
+  name String
+  details String
+  optional Boolean // not included in the price
+}
+
+// What a house rule can cost, shown as a table; see app/libs/houseRules.ts
+type HouseCharge {
+  item String
+  cost String // as the host words it, e.g. "£20 an hour"
+}
+
 // An extra the guest chose, priced for their stay
 type BookingExtra {
   id String
@@ -254,6 +268,9 @@ model Listing {
   cleaningFee Float? // charged to guests once per stay
   extras ListingExtra[]
   amenities String[] @default([]) // keys from app/libs/amenities.ts
+  rooms HomeRoom[]
+  madeUpBeds Int? // guests who get a made-up bed, when fewer than guestCount; the rest bring bedding for a sofa bed
+  accessNotes String? // steps, ramps and so on; one point per line
   icsUrl String?
   lastIcsSyncAt DateTime? // last successful sync
   lastIcsSyncSummary String? // e.g. "2 new, 1 changed, 0 removed" (#51)
@@ -306,7 +323,9 @@ model ListingGuestInfo {
   checkInTime String? // e.g. "15:00"
   checkOutTime String? // e.g. "10:00"
   arrivalInstructions String? // directions, parking, lockbox location, house notes
-  houseRules String? // shown on the listing page and in the check-in email
+  houseRules String? // shown on the listing page and in the check-in email; lines starting ## are headings
+  charges HouseCharge[] // shown with the house rules
+  petsAllowed Boolean? // missing: the host hasn't said
   wifiName String?
   wifiPassword String?
   checkoutNotes String? // in the reminder the evening before check-out

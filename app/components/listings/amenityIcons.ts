@@ -1,6 +1,6 @@
 import { IconType } from 'react-icons';
 import {
-    PiBedBold, PiCarBold, PiCoffeeBold, PiCookingPotBold, PiDeskBold, PiForkKnifeBold, PiHairDryerBold,
+    PiBedBold, PiBellRingingBold, PiCarBold, PiCoffeeBold, PiCookingPotBold, PiDeskBold, PiFireBold, PiForkKnifeBold, PiHairDryerBold,
     PiPlantBold, PiTelevisionBold, PiTowelBold, PiTShirtBold, PiWashingMachineBold, PiWifiHighBold, PiWindBold,
 } from 'react-icons/pi';
 
@@ -21,4 +21,6 @@ export const AMENITY_ICONS: Record<AmenityKey, IconType> = {
     iron: PiTShirtBold,
     'hair-dryer': PiHairDryerBold,
     'ground-floor-bedroom': PiBedBold,
+    'smoke-alarm': PiFireBold,
+    'carbon-monoxide-alarm': PiBellRingingBold,
 };

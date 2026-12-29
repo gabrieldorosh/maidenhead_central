@@ -5,6 +5,7 @@ import { manageableListingWhere } from '@/app/libs/admin';
 import getCurrentUser from '@/app/actions/getCurrentUser';
 import { refreshScheduledCheckInEmails } from '@/app/libs/checkInEmail';
 import { lookupArea } from '@/app/libs/approxArea';
+import { HouseCharge, validateCharges } from '@/app/libs/houseRules';
 
 const FIELDS = {
     address: 500,
@@ -58,10 +59,24 @@ export async function PUT(request: Request, { params }: { params: Promise<{ list
         data[field] = typeof value === 'string' ? value.trim().slice(0, max) || null : null;
     }
 
+    // Left alone when not sent, unlike the text above
+    const rules: { charges?: HouseCharge[]; petsAllowed?: boolean | null } = {};
+    if (body?.charges !== undefined) {
+        const result = validateCharges(body.charges);
+        if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 });
+        rules.charges = result.charges;
+    }
+    if (body?.petsAllowed !== undefined) {
+        if (body.petsAllowed !== null && typeof body.petsAllowed !== 'boolean') {
+            return NextResponse.json({ error: 'Choose whether pets are allowed' }, { status: 400 });
+        }
+        rules.petsAllowed = body.petsAllowed;
+    }
+
     const info = await prisma.listingGuestInfo.upsert({
         where: { listingId: listing.id },
-        create: { listingId: listing.id, ...data },
-        update: data,
+        create: { listingId: listing.id, ...data, ...rules },
+        update: { ...data, ...rules },
     });
 
     // Today's queued check-in emails were written with the old details

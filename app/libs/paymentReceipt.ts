@@ -19,7 +19,7 @@ export type ReceiptResult =
 export async function sendPaymentReceipt(requestId: string, now = new Date()): Promise<ReceiptResult> {
     const request = await prisma.bookingRequest.findUnique({
         where: { id: requestId },
-        include: { listing: { select: { title: true, imageSrc: true, guestInfo: { select: { address: true, checkInTime: true, checkOutTime: true, arrivalInstructions: true, houseRules: true } }, user: { select: { email: true } } } } },
+        include: { listing: { select: { title: true, imageSrc: true, guestInfo: { select: { address: true, checkInTime: true, checkOutTime: true, arrivalInstructions: true, houseRules: true, charges: true, petsAllowed: true } }, user: { select: { email: true } } } } },
     });
     if (!request) return { sent: false, reason: 'not-found' };
     if (request.status !== 'ACCEPTED' || !isPaid(request)) return { sent: false, reason: 'not-paid' };

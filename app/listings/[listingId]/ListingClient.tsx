@@ -4,6 +4,8 @@ import { includedGuestsNote, nightlyPriceLabel } from '@/app/libs/pricing';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { checkInHasPassed, emptyRange, isRealDate } from "@/app/libs/dateRange";
 import { listingHost } from "@/app/libs/host";
+import { airbnbUrl } from "@/app/libs/airbnbReviews";
+import { listingSlug } from "@/app/libs/listingAddress";
 
 import { PublicUser, SafeListing, BookedDates, SafeUser } from "@/app/types";
 import Container from "@/app/components/Container";
@@ -115,7 +117,13 @@ const ListingClient: React.FC<ListingClientProps> = ({
                         <ListingInfo
                             host={listingHost(listing)}
                             minStay={minStay}
+                            title={listing.title}
                             amenities={listing.amenities}
+                            rooms={listing.rooms}
+                            extras={listing.extras}
+                            madeUpBeds={listing.madeUpBeds}
+                            accessNotes={listing.accessNotes}
+                            airbnbReviews={airbnbUrl(listingSlug(listing))}
                             description={about}
                             roomCount={listing.roomCount}
                             guestCount={listing.guestCount}
@@ -187,6 +195,7 @@ const ListingClient: React.FC<ListingClientProps> = ({
                             title: listing.title,
                             price: listing.price,
                             guestCount: listing.guestCount,
+                            madeUpBeds: listing.madeUpBeds,
                             minStay: listing.minStay,
                             includedGuests: listing.includedGuests,
                             extraGuestFee: listing.extraGuestFee,

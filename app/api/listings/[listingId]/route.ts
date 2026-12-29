@@ -7,6 +7,7 @@ import { parseMoney } from "@/app/libs/money";
 import { validateDiscounts } from "@/app/libs/discounts";
 import { validAmenities } from "@/app/libs/amenities";
 import { validateExtras } from "@/app/libs/extras";
+import { MAX_ACCESS_NOTES, validateRooms } from "@/app/libs/homeRooms";
 import { MAX_SLUG_LENGTH, findBySlug, freeSlug, listingSlug, slugify } from "@/app/libs/listingAddress";
 import { randomUUID } from "crypto";
 
@@ -107,6 +108,28 @@ export async function PATCH(
             return NextResponse.json({ error: "Choose from the list of what the home has" }, { status: 400 });
         }
         data.amenities = amenities;
+    }
+
+    // Beds and bathrooms: the whole list is replaced each time
+    if (body.rooms !== undefined) {
+        const result = validateRooms(body.rooms);
+        if (!result.ok) {
+            return NextResponse.json({ error: result.error }, { status: 400 });
+        }
+        data.rooms = result.rooms;
+    }
+    if (body.madeUpBeds !== undefined) {
+        const value = isEmpty(body.madeUpBeds) ? null : Number(body.madeUpBeds);
+        if (value !== null && (!Number.isInteger(value) || value < 1)) {
+            return NextResponse.json({ error: "Guests who get a made-up bed must be 1 or more, or empty" }, { status: 400 });
+        }
+        data.madeUpBeds = value;
+    }
+    if (body.accessNotes !== undefined) {
+        if (!isEmpty(body.accessNotes) && (typeof body.accessNotes !== "string" || body.accessNotes.length > MAX_ACCESS_NOTES)) {
+            return NextResponse.json({ error: `Keep the access notes to ${MAX_ACCESS_NOTES} characters or fewer` }, { status: 400 });
+        }
+        data.accessNotes = (body.accessNotes ?? "").trim() || null;
     }
 
     // Host discounts: the whole list is replaced each time

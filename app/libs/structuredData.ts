@@ -42,7 +42,7 @@ interface Home {
     areaLng?: number | null;
 }
 
-export function homeData(home: Home, times: { checkInTime: string | null; checkOutTime: string | null } | null, site: string) {
+export function homeData(home: Home, times: { checkInTime: string | null; checkOutTime: string | null; petsAllowed?: boolean | null } | null, site: string) {
     const hasArea = typeof home.areaLat === 'number' && typeof home.areaLng === 'number';
     return {
         '@context': 'https://schema.org',
@@ -56,6 +56,7 @@ export function homeData(home: Home, times: { checkInTime: string | null; checkO
         ...(hasArea && { latitude: home.areaLat, longitude: home.areaLng }),
         ...(times?.checkInTime && { checkinTime: times.checkInTime }),
         ...(times?.checkOutTime && { checkoutTime: times.checkOutTime }),
+        ...(typeof times?.petsAllowed === 'boolean' && { petsAllowed: times.petsAllowed }),
         containsPlace: {
             '@type': 'Accommodation',
             additionalType: 'EntirePlace',

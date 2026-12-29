@@ -2,6 +2,7 @@ import { emailLogoUrl, siteUrl } from './siteUrl';
 import { formatPounds } from './money';
 import { CANCELLATION_POLICY_SHORT } from './cancellation';
 import { escapeHtml } from './bookingRules';
+import { HouseCharge, petsLabel, ruleGroups } from './houseRules';
 
 // ---- The shared look: small and plain, so the main thing fits on one phone screen ----
 
@@ -64,9 +65,11 @@ export const button = (href: string, content: string, style = 'background: #0047
 export const smallPrint = (html: string) => `<p style="margin: 18px 0 0 0; font-size: 13px; color: #5b6475;">${html}</p>`;
 
 // Longer text the host wrote, such as directions, after the main details
-const textSection = (title: string, text: string | null | undefined) => (text ? `
+const textSection = (title: string, text: string | null | undefined) => (text ? htmlSection(title, escapeHtml(text)) : '');
+
+const htmlSection = (title: string, html: string) => `
                     <h2 style="margin: 22px 0 4px 0; font-size: 15px; font-weight: 700; color: #0d1b3a;">${title}</h2>
-                    <div style="font-size: 14px; color: #2b3550; white-space: pre-line;">${escapeHtml(text)}</div>` : '');
+                    <div style="font-size: 14px; color: #2b3550; white-space: pre-line;">${html}</div>`;
 
 export const inBox = (html: string) =>
   `<div style="margin-top: 16px; padding: 14px 16px; background: #f3f7fd; border-radius: 12px; color: #2b3550; white-space: pre-line;">${html}</div>`;
@@ -286,6 +289,8 @@ interface StayInfo {
   checkOutTime?: string | null;
   arrivalInstructions?: string | null;
   houseRules?: string | null;
+  charges?: HouseCharge[] | null;
+  petsAllowed?: boolean | null;
 }
 
 interface StayEmailBase {
@@ -302,8 +307,20 @@ const whereAndWhen = ({ checkInDate, checkOutDate }: Pick<StayEmailBase, 'checkI
   ['Check-out', at(checkOutDate, 'by', info?.checkOutTime)],
 ];
 
+// The same rules, headings and charges as on the home's page
+function rulesSection(info?: StayInfo | null): string {
+  const pets = petsLabel(info?.petsAllowed);
+  const groups = ruleGroups(info?.houseRules).map(({ heading, rules }) =>
+    `${heading ? `<strong>${escapeHtml(heading)}</strong>\n` : ''}${rules.map(escapeHtml).join('\n')}`);
+  const charges = info?.charges?.length
+    ? `<strong>Charges</strong>\n${info.charges.map(({ item, cost }) => `${escapeHtml(item)}: ${escapeHtml(cost)}`).join('\n')}`
+    : null;
+  const parts = [pets, ...groups, charges].filter(Boolean);
+  return parts.length ? htmlSection('House rules', parts.join('\n\n')) : '';
+}
+
 const arrivalSections = (info?: StayInfo | null) =>
-  `${textSection('Getting there and arriving', info?.arrivalInstructions)}${textSection('House rules', info?.houseRules)}`;
+  `${textSection('Getting there and arriving', info?.arrivalInstructions)}${rulesSection(info)}`;
 
 const codeBox = (doorCode: string) => `
                     <div style="margin-top: 16px; padding: 14px 16px; background: #f3f7fd; border-radius: 12px; text-align: center;">
