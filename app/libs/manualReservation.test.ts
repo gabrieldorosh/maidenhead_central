@@ -24,6 +24,7 @@ describe('validateManualEntry', () => {
             totalPrice: 0,
             guestName: null,
             note: null,
+            websiteOnly: false,
         });
     });
 

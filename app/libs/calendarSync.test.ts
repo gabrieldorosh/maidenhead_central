@@ -128,6 +128,18 @@ describe('calendarSync', () => {
         expect(mocks.notifyHosts).not.toHaveBeenCalled();
     });
 
+    it("imports Airbnb's own blocks inside dates blocked on this website only", async () => {
+        mocks.get.mockImplementation(async () => ({ data: feed([
+            { uid: 'z', start: future(10), end: future(12), summary: 'Airbnb (Not available)' },
+        ]) }));
+        const block = { startDate: at(5), endDate: at(30), source: 'blocked' };
+        mocks.findMany.mockImplementationOnce(async () => []).mockImplementationOnce(async () => [block]);
+        expect(await calendarSync({ icsUrl: URL, listingId: LISTING })).toMatchObject({ created: 0 });
+
+        mocks.findMany.mockImplementationOnce(async () => []).mockImplementationOnce(async () => [{ ...block, websiteOnly: true }]);
+        expect(await calendarSync({ icsUrl: URL, listingId: LISTING })).toMatchObject({ created: 1 });
+    });
+
     it('a forced resync clears and re-imports in the same transaction', async () => {
         mocks.get.mockImplementation(async () => ({ data: feed([{ uid: 'a', start: future(3), end: future(5) }]) }));
         const result = await calendarSync({ icsUrl: URL, listingId: LISTING, forceResync: true });

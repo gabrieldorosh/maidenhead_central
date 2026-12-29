@@ -44,11 +44,14 @@ export async function GET(
             // bookings and blocked dates are exported, even at £0.
             ...notSyncedReservationWhere,
         },
-        select: { id: true, startDate: true, endDate: true },
+        select: { id: true, startDate: true, endDate: true, websiteOnly: true },
         orderBy: { startDate: 'asc' }
     });
 
-    return new Response(buildIcalFeed(listing, reservations), {
+    // Dates blocked on this website only stay open on Airbnb
+    const shared = reservations.filter((r) => !r.websiteOnly);
+
+    return new Response(buildIcalFeed(listing, shared), {
         headers: {
             'Content-Type': 'text/calendar; charset=utf-8',
             'Content-Disposition': 'inline; filename="bookings.ics"',

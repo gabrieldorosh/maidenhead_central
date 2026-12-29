@@ -23,6 +23,7 @@ vi.mock('@/app/libs/prismadb', () => {
     };
 });
 
+import { notSyncedReservationWhere } from '@/app/libs/reservationSource';
 import { GET, POST } from './route';
 
 const LISTING = 'b'.repeat(24);
@@ -62,7 +63,22 @@ describe('POST /api/listings/[id]/blocked-dates', () => {
             source: 'blocked',
             guestName: null,
             note: 'Boiler',
+            websiteOnly: false,
         });
+    });
+
+    it('can block dates on this website only', async () => {
+        await post({ kind: 'blocked', startDate: '2027-02-01', endDate: '2027-02-03', websiteOnly: true });
+        expect(mocks.create.mock.calls[0][0].data).toMatchObject({ source: 'blocked', websiteOnly: true });
+        // It may cover dates taken on Airbnb, but not bookings made here
+        expect(mocks.findFirst.mock.calls[0][0].where).toMatchObject(notSyncedReservationWhere);
+        await post({ kind: 'blocked', startDate: '2027-02-01', endDate: '2027-02-03' });
+        expect(mocks.findFirst.mock.calls[1][0].where).not.toHaveProperty('OR');
+    });
+
+    it('never keeps a booking from Airbnb', async () => {
+        await post({ kind: 'manual', startDate: '2027-02-01', endDate: '2027-02-03', guestName: 'Sam', websiteOnly: true });
+        expect(mocks.create.mock.calls[0][0].data).toMatchObject({ source: 'manual', websiteOnly: false });
     });
 
     it('adds a manual booking with guest and price', async () => {

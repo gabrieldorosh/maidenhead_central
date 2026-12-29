@@ -19,6 +19,7 @@ export interface ValidManualEntry {
     totalPrice: number;
     guestName: string | null;
     note: string | null;
+    websiteOnly: boolean; // blocked here, but left out of the calendar sent to Airbnb
 }
 
 type Result = { ok: true; entry: ValidManualEntry } | { ok: false; error: string };
@@ -60,7 +61,7 @@ export function validateManualEntry(input: Record<string, unknown>, now = new Da
     if (kind === RESERVATION_SOURCE.BLOCKED) {
         return {
             ok: true,
-            entry: { source: kind, startDate, endDate, nights, totalPrice: 0, guestName: null, note },
+            entry: { source: kind, startDate, endDate, nights, totalPrice: 0, guestName: null, note, websiteOnly: input.websiteOnly === true },
         };
     }
 
@@ -75,6 +76,6 @@ export function validateManualEntry(input: Record<string, unknown>, now = new Da
 
     return {
         ok: true,
-        entry: { source: kind, startDate, endDate, nights, totalPrice: rawPrice, guestName, note },
+        entry: { source: kind, startDate, endDate, nights, totalPrice: rawPrice, guestName, note, websiteOnly: false },
     };
 }

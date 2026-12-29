@@ -124,10 +124,11 @@ export default async function calendarSync(options: CalendarSyncOptions) {
             // This site's own bookings and blocked dates
             const own = await tx.reservation.findMany({
                 where: { listingId, endDate: { gte: windowStart }, ...notSyncedReservationWhere },
-                select: { startDate: true, endDate: true, source: true },
+                select: { startDate: true, endDate: true, source: true, websiteOnly: true },
             });
 
-            const plan = planSync(dropEchoes(events, own), existing, now);
+            // Website-only blocks are never sent to Airbnb, so can't echo back
+            const plan = planSync(dropEchoes(events, own.filter((r) => !r.websiteOnly)), existing, now);
 
             const forceDeleted = forceResync ? (await tx.reservation.deleteMany({ where: scope })).count : 0;
 

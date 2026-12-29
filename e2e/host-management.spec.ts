@@ -178,6 +178,15 @@ test.describe('host management journey', () => {
         await expect(page.getByText('Dates blocked')).toBeVisible();
         await expect(page.getByText('Boiler service')).toBeVisible();
 
+        // A block can be kept off the calendar Airbnb reads
+        await page.getByLabel('First night').fill(day(15));
+        await page.getByLabel('Open again on').fill(day(17));
+        await page.getByLabel('Only block on this website, and leave Airbnb open').check();
+        await page.getByRole('button', { name: 'Block these dates' }).click();
+        await expect(page.getByText('Blocked on this website only')).toBeVisible();
+        await expect(page.getByLabel('Only block on this website, and leave Airbnb open')).not.toBeChecked();
+        if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true });
+
         // Overlapping dates are refused
         await page.getByLabel('First night').fill(day(22));
         await page.getByLabel('Open again on').fill(day(24));

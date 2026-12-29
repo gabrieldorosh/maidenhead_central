@@ -2,14 +2,14 @@ import { NextResponse } from 'next/server';
 
 import prisma from '@/app/libs/prismadb';
 import { requireAdmin } from '@/app/libs/admin';
-import { HAND_ADDED_SOURCES } from '@/app/libs/reservationSource';
+import { HAND_ADDED_SOURCES, notSyncedReservationWhere } from '@/app/libs/reservationSource';
 import { overlappingReservations } from '@/app/libs/bookingRules';
 import { validateManualEntry } from '@/app/libs/manualReservation';
 
 class ClashError extends Error {}
 class NotFoundError extends Error {}
 
-const SELECT = { id: true, source: true, startDate: true, endDate: true, totalPrice: true, guestName: true, note: true } as const;
+const SELECT = { id: true, source: true, startDate: true, endDate: true, totalPrice: true, guestName: true, note: true, websiteOnly: true } as const;
 
 /** Admins change the dates or details of a manual booking or blocked dates. */
 export async function PATCH(
@@ -43,7 +43,12 @@ export async function PATCH(
             await tx.listing.update({ where: { id: listingId }, data: { bookingLockedAt: new Date() }, select: { id: true } });
 
             const clash = await tx.reservation.findFirst({
-                where: { ...overlappingReservations(listingId!, entry.startDate, entry.endDate), NOT: { id: reservationId } },
+                where: {
+                    ...overlappingReservations(listingId!, entry.startDate, entry.endDate),
+                    // A website-only block may cover dates taken on Airbnb
+                    ...(entry.websiteOnly ? notSyncedReservationWhere : {}),
+                    NOT: { id: reservationId },
+                },
                 select: { id: true },
             });
             if (clash) throw new ClashError();
@@ -57,6 +62,7 @@ export async function PATCH(
                     source: entry.source,
                     guestName: entry.guestName,
                     note: entry.note,
+                    websiteOnly: entry.websiteOnly,
                 },
                 select: SELECT,
             });

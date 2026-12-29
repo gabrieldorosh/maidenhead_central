@@ -19,6 +19,7 @@ type Entry = {
     totalPrice: number;
     guestName: string | null;
     note: string | null;
+    websiteOnly?: boolean | null;
 };
 
 type Kind = Entry['source'];
@@ -29,7 +30,7 @@ const inputClass = 'w-full min-h-[48px] rounded-xl border border-field bg-white 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const dayInput = (value: string) => new Date(Math.round(new Date(value).getTime() / DAY_MS) * DAY_MS).toISOString().slice(0, 10);
 
-const emptyForm = { startDate: '', endDate: '', guestName: '', totalPrice: '', note: '' };
+const emptyForm = { startDate: '', endDate: '', guestName: '', totalPrice: '', note: '', websiteOnly: false };
 
 interface BlockedDatesManagerProps {
     listingId: string;
@@ -39,7 +40,8 @@ const errorMessage = (error: unknown, fallback: string) =>
     (axios.isAxiosError<{ error?: string }>(error) && error.response?.data?.error) || fallback;
 
 // Close dates by hand (#46) or record a booking taken by phone or email (#49).
-// Both block the dates on the website and in the calendar exported to Airbnb.
+// Both close the dates on the website and in the calendar exported to Airbnb,
+// unless the block is for this website only.
 const BlockedDatesManager: React.FC<BlockedDatesManagerProps> = ({ listingId }) => {
     const router = useRouter();
     const [entries, setEntries] = useState<Entry[]>([]);
@@ -59,6 +61,7 @@ const BlockedDatesManager: React.FC<BlockedDatesManagerProps> = ({ listingId }) 
             guestName: entry.guestName ?? '',
             totalPrice: entry.source === 'manual' && entry.totalPrice > 0 ? String(entry.totalPrice) : '',
             note: entry.note ?? '',
+            websiteOnly: entry.websiteOnly === true,
         });
         document.getElementById(`blocked-form-${listingId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
@@ -82,7 +85,7 @@ const BlockedDatesManager: React.FC<BlockedDatesManagerProps> = ({ listingId }) 
         return () => { cancelled = true; };
     }, [fetchEntries]);
 
-    const update = (field: keyof typeof emptyForm) =>
+    const update = (field: Exclude<keyof typeof emptyForm, 'websiteOnly'>) =>
         (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
             setForm((current) => ({ ...current, [field]: event.target.value }));
 
@@ -144,7 +147,7 @@ const BlockedDatesManager: React.FC<BlockedDatesManagerProps> = ({ listingId }) 
                 <h2 className="mb-1 text-xl font-bold text-ink">Block dates</h2>
                 <p className="text-sm text-slate-600">
                     Close dates for maintenance or your own use, or add a booking you took by phone or email.
-                    Guests can&apos;t book these dates here, and they close on Airbnb at its next calendar sync.
+                    Guests can&apos;t book these dates here, and they close on Airbnb at its next calendar sync, unless you block them on this website only.
                 </p>
             </div>
 
@@ -180,6 +183,17 @@ const BlockedDatesManager: React.FC<BlockedDatesManagerProps> = ({ listingId }) 
                     </div>
                 )}
 
+                {kind === 'blocked' && (
+                    <label className="flex min-h-[44px] items-center gap-3 text-sm text-ink">
+                        <input
+                            type="checkbox" checked={form.websiteOnly} disabled={disabled}
+                            onChange={(event) => setForm((current) => ({ ...current, websiteOnly: event.target.checked }))}
+                            className="h-5 w-5 shrink-0 accent-primary"
+                        />
+                        Only block on this website, and leave Airbnb open
+                    </label>
+                )}
+
                 <label className="block text-sm">
                     <span className="mb-1.5 block font-semibold text-ink">Note (optional, only admins see it)</span>
                     <input maxLength={500} value={form.note} onChange={update('note')}
@@ -210,7 +224,7 @@ const BlockedDatesManager: React.FC<BlockedDatesManagerProps> = ({ listingId }) 
                                 <li key={entry.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                                     <div className="min-w-0">
                                         <p className="font-semibold text-ink">
-                                            {entry.source === 'blocked' ? 'Blocked' : entry.guestName}
+                                            {entry.source === 'blocked' ? (entry.websiteOnly ? 'Blocked on this website only' : 'Blocked') : entry.guestName}
                                             <span className="font-normal text-slate-600"> · {nights} night{nights === 1 ? '' : 's'}</span>
                                             {entry.source === 'manual' && entry.totalPrice > 0 && (
                                                 <span className="font-normal text-slate-600"> · {formatPounds(entry.totalPrice)}</span>

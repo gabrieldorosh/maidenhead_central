@@ -330,6 +330,8 @@ model Reservation {
   source String?
   // iCal event UID for calendar-synced reservations
   icalUid String?
+  // Blocked dates only: closed on this website, but left open on Airbnb
+  websiteOnly Boolean?
   // Manual bookings and blocks only; shown to admins, never to guests
   guestName String?
   note String?

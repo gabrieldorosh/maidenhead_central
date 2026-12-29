@@ -4,7 +4,7 @@ import prisma from '@/app/libs/prismadb';
 import { requireAdmin } from '@/app/libs/admin';
 import { overlappingReservations } from '@/app/libs/bookingRules';
 import { validateManualEntry } from '@/app/libs/manualReservation';
-import { HAND_ADDED_SOURCES } from '@/app/libs/reservationSource';
+import { HAND_ADDED_SOURCES, notSyncedReservationWhere } from '@/app/libs/reservationSource';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +28,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ lis
             source: { in: HAND_ADDED_SOURCES },
             endDate: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
         },
-        select: { id: true, source: true, startDate: true, endDate: true, totalPrice: true, guestName: true, note: true },
+        select: { id: true, source: true, startDate: true, endDate: true, totalPrice: true, guestName: true, note: true, websiteOnly: true },
         orderBy: { startDate: 'asc' },
     });
 
@@ -63,7 +63,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ lis
             });
 
             const clash = await tx.reservation.findFirst({
-                where: overlappingReservations(listing.id, entry.startDate, entry.endDate),
+                where: {
+                    ...overlappingReservations(listing.id, entry.startDate, entry.endDate),
+                    // A website-only block may cover dates taken on Airbnb
+                    ...(entry.websiteOnly ? notSyncedReservationWhere : {}),
+                },
                 select: { id: true },
             });
             if (clash) throw new ClashError();
@@ -79,8 +83,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ lis
                     source: entry.source,
                     guestName: entry.guestName,
                     note: entry.note,
+                    websiteOnly: entry.websiteOnly,
                 },
-                select: { id: true, source: true, startDate: true, endDate: true, totalPrice: true, guestName: true, note: true },
+                select: { id: true, source: true, startDate: true, endDate: true, totalPrice: true, guestName: true, note: true, websiteOnly: true },
             });
         });
 
