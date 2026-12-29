@@ -59,7 +59,7 @@ const HostManager: React.FC<HostManagerProps> = ({ listingId, hostName, hostImag
         }
     };
 
-    const field = "w-full rounded-xl border border-line p-3 outline-none transition focus:border-primary disabled:opacity-70";
+    const field = "w-full rounded-xl border border-field p-3 outline-none transition focus:border-primary disabled:opacity-70";
 
     return (
         <div className="mt-5 flex flex-col gap-5">

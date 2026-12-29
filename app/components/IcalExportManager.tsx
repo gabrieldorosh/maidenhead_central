@@ -95,7 +95,7 @@ const IcalExportManager: React.FC<IcalExportManagerProps> = ({
                         readOnly
                         value={exportUrl}
                         onFocus={(e) => e.target.select()}
-                        className="w-full rounded-xl border border-line bg-band p-3 font-mono text-sm"
+                        className="w-full rounded-xl border border-field bg-band p-3 font-mono text-sm"
                     />
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                         <div className="col-span-2 sm:col-span-1">

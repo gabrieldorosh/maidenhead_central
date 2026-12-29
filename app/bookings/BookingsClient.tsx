@@ -588,7 +588,7 @@ const ActionBody: React.FC<{
                                 max={today}
                                 onChange={(event) => onRequestedOn(event.target.value)}
                                 disabled={disabled}
-                                className="min-h-[44px] rounded-xl border border-line px-3 text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
+                                className="min-h-[44px] rounded-xl border border-field px-3 text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
                             />
                         </label>
                     )}
@@ -610,7 +610,7 @@ const ActionBody: React.FC<{
                     disabled={disabled}
                     rows={3}
                     maxLength={2000}
-                    className="w-full resize-none rounded-xl border border-line p-3 text-base outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-70"
+                    className="w-full resize-none rounded-xl border border-field p-3 text-base outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-70"
                 />
             </div>
         </div>

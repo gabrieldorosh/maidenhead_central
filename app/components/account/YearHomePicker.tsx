@@ -33,7 +33,7 @@ const YearHomePicker: React.FC<YearHomePickerProps> = ({ path, year, thisYear, h
                 <select
                     value={selectedHome ?? ''}
                     onChange={(e) => router.push(query(year, e.target.value || null))}
-                    className="min-h-[44px] rounded-xl border border-line bg-white px-3 font-normal outline-none focus:border-primary"
+                    className="min-h-[44px] rounded-xl border border-field bg-white px-3 font-normal outline-none focus:border-primary"
                 >
                     <option value="">All homes</option>
                     {homes.map((h) => (

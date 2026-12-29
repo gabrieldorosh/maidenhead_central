@@ -9,7 +9,7 @@ import Button from './Button';
 import { collapseRow } from '@/app/libs/collapseRow';
 import { ListingDiscount, describeDiscount } from '@/app/libs/discounts';
 
-const inputClass = 'w-full min-h-[48px] rounded-xl border border-line bg-white px-4 py-3 text-base outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-70';
+const inputClass = 'w-full min-h-[48px] rounded-xl border border-field bg-white px-4 py-3 text-base outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-70';
 
 type Kind = 'percent' | 'amount';
 const emptyForm = { label: '', kind: 'percent' as Kind, value: '', minNights: '', startDate: '', endDate: '' };

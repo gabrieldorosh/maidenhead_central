@@ -86,7 +86,7 @@ const Input: React.FC<InputProps> = ({
                         focus:ring-4
                         ${formatPrice ? 'pl-9' : ''}
                         focus-visible:outline-none
-                        ${error ? 'border-rose-600 focus:border-rose-600 focus:ring-rose-500/30' : 'border-line focus:border-primary focus:ring-primary/20'}
+                        ${error ? 'border-rose-600 focus:border-rose-600 focus:ring-rose-500/30' : 'border-field focus:border-primary focus:ring-primary/20'}
                     `}
                 />
             </div>

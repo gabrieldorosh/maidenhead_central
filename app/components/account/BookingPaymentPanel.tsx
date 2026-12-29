@@ -148,7 +148,7 @@ const BookingPaymentPanel: React.FC<BookingPaymentPanelProps> = ({ request, deta
                         inputMode="numeric"
                         maxLength={16}
                         autoFocus
-                        className="min-h-[40px] w-28 rounded-lg border border-line bg-white px-3 text-right font-mono text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
+                        className="min-h-[40px] w-28 rounded-lg border border-field bg-white px-3 text-right font-mono text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
                     />
                     <button type="submit" disabled={busy || !codeInput.trim()} className="press min-h-[40px] rounded-lg bg-primary px-3 text-sm font-bold text-white transition disabled:opacity-60">Save</button>
                 </form>

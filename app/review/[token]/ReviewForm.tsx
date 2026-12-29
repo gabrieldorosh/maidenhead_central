@@ -7,7 +7,7 @@ import { IoStar } from 'react-icons/io5';
 import Button from '@/app/components/Button';
 import { REVIEW_LIMITS, validateReview } from '@/app/libs/reviews';
 
-const field = 'w-full rounded-xl border border-line bg-white px-4 py-3 text-base text-ink outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/20';
+const field = 'w-full rounded-xl border border-field bg-white px-4 py-3 text-base text-ink outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/20';
 
 const ReviewForm: React.FC<{ token: string; defaultName: string }> = ({ token, defaultName }) => {
     const [rating, setRating] = useState(0);

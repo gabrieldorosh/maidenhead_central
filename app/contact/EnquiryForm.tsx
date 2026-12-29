@@ -8,7 +8,7 @@ import Button from '../components/Button';
 import Input from '../components/inputs/Input';
 import { ENQUIRY_LIMITS } from '../libs/enquiries';
 
-const field = 'w-full rounded-xl border border-line bg-white px-4 py-3 text-base text-ink outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/20';
+const field = 'w-full rounded-xl border border-field bg-white px-4 py-3 text-base text-ink outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/20';
 
 const EnquiryForm: React.FC<{ homes: { id: string; title: string }[]; defaultListingId?: string }> = ({ homes, defaultListingId }) => {
     const [isLoading, setIsLoading] = useState(false);

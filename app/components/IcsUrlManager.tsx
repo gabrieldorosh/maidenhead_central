@@ -133,7 +133,7 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
                         transition
                         disabled:opacity-70
                         disabled:cursor-not-allowed
-                        border-[#e3e8f1]
+                        border-field
                         bg-white/90
                         focus:border-primary
                     "

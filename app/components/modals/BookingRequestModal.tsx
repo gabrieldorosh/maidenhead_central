@@ -291,7 +291,7 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
                         {...register('message')}
                         disabled={isLoading}
                         placeholder="Who's coming and what brings you to Maidenhead?"
-                        className="w-full resize-none rounded-xl border border-line p-3 outline-none transition focus:border-primary disabled:cursor-not-allowed disabled:opacity-70"
+                        className="w-full resize-none rounded-xl border border-field p-3 outline-none transition focus:border-primary disabled:cursor-not-allowed disabled:opacity-70"
                         rows={4}
                     />
                 </div>

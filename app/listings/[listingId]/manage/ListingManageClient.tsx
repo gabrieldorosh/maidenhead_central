@@ -219,7 +219,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                                     {...register('description', { required: 'Enter a description' })}
                                     aria-invalid={errors.description ? true : undefined}
                                     aria-describedby={errors.description ? 'description-error' : undefined}
-                                    className="w-full rounded-xl border border-line p-3 outline-none transition focus:border-primary disabled:cursor-not-allowed disabled:opacity-70" />
+                                    className="w-full rounded-xl border border-field p-3 outline-none transition focus:border-primary disabled:cursor-not-allowed disabled:opacity-70" />
                                 {errors.description && <p id="description-error" role="alert" className="mt-1.5 text-sm font-medium text-rose-700">{String(errors.description.message)}</p>}
                             </div>
                         </div>

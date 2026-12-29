@@ -28,7 +28,7 @@ const TONE_TEXT: Record<SyncTone, string> = {
     error: 'text-red-700',
 };
 
-const inputClass = 'w-full min-h-[44px] rounded-xl border border-line bg-white px-3 py-2 text-base outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-70';
+const inputClass = 'w-full min-h-[44px] rounded-xl border border-field bg-white px-3 py-2 text-base outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-70';
 
 const errorMessage = (error: unknown, fallback: string) =>
     (axios.isAxiosError<{ error?: string }>(error) && error.response?.data?.error) || fallback;

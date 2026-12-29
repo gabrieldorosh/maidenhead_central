@@ -14,6 +14,7 @@ module.exports = {
         'ink': '#0d1b3a',
         'band': '#f3f7fd',
         'line': '#e3e8f1',
+        'field': '#7f8ba3', // edges of boxes you type in: 3:1 on white
         'gold': '#f2b33d',
         'secondary': {
           100: '#e8decf',

@@ -23,7 +23,7 @@ type Entry = {
 
 type Kind = Entry['source'];
 
-const inputClass = 'w-full min-h-[48px] rounded-xl border border-line bg-white px-4 py-3 text-base outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-70';
+const inputClass = 'w-full min-h-[48px] rounded-xl border border-field bg-white px-4 py-3 text-base outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-70';
 
 // Stay dates are stored as midnight UTC; round in case an old one is a little off
 const DAY_MS = 24 * 60 * 60 * 1000;

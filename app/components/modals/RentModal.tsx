@@ -153,7 +153,7 @@ const RentModal = () => {
                         disabled={isLoading}
                         {...register('description', { required: 'Write a short description for guests' })}
                         aria-invalid={errors.description ? true : undefined}
-                        className={`w-full rounded-xl border p-4 text-base outline-none transition focus:ring-4 ${errors.description ? 'border-rose-600 focus:ring-rose-100' : 'border-line focus:border-primary focus:ring-primary/15'}`}
+                        className={`w-full rounded-xl border p-4 text-base outline-none transition focus:ring-4 ${errors.description ? 'border-rose-600 focus:ring-rose-100' : 'border-field focus:border-primary focus:ring-primary/15'}`}
                     />
                     {errors.description && <p className="mt-1.5 text-sm font-medium text-rose-700">{String(errors.description.message)}</p>}
                 </div>

@@ -10,7 +10,7 @@ import { collapseRow } from '@/app/libs/collapseRow';
 import { ListingExtra, extraPriceLabel } from '@/app/libs/extras';
 import { formatPounds } from '@/app/libs/money';
 
-const inputClass = 'w-full min-h-[48px] rounded-xl border border-line bg-white px-4 py-3 text-base outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-70';
+const inputClass = 'w-full min-h-[48px] rounded-xl border border-field bg-white px-4 py-3 text-base outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-70';
 const emptyForm = { name: '', price: '', per: 'stay' };
 
 interface ExtrasManagerProps {

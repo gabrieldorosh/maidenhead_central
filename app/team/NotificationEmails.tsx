@@ -7,7 +7,7 @@ import { toast } from 'react-hot-toast';
 import { collapseRow } from '../libs/collapseRow';
 import { shake } from '../libs/shake';
 
-const inputClass = 'w-full min-h-[48px] rounded-xl border border-line bg-white px-4 text-base outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-70';
+const inputClass = 'w-full min-h-[48px] rounded-xl border border-field bg-white px-4 text-base outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-70';
 
 const errorMessage = (error: unknown, fallback: string): string =>
     (axios.isAxiosError(error) && error.response?.data?.error) || fallback;
