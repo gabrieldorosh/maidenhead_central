@@ -149,7 +149,7 @@ export const GUIDE: { title: string; blocks: Block[] }[] = [
         blocks: [
             '**Calendar** shows every home, month by month. Blue is a website booking, red is Airbnb, green is a booking you added, and grey is blocked.',
             { pictures: [{ image: calendar, caption: 'The calendar' }] },
-            'To close dates, for example for repairs, open **Homes**, tap **Manage listing** on the home, then **Block dates**. Fill in the first night and the day it opens again.',
+            'To close dates, for example for repairs, open **Homes**, tap **Manage listing** on the home, then **Block dates**. Fill in the first night and the day it opens again. To keep the dates open on Airbnb, tick **Only block on this website**.',
             "To add a booking someone made by phone, use **Add a booking** in the same place. The website doesn't email these guests, so send them the details yourself.",
             { pictures: [{ image: blockDates, caption: 'Blocking dates' }, { image: addBooking, caption: 'Adding a phone booking' }] },
         ],
