@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { IoChevronBack, IoChevronForward } from 'react-icons/io5';
 
+import { BADGES_ENABLED } from '@/app/libs/features';
 import { listingPath } from '@/app/libs/listingAddress';
 import { SafeListing } from '@/app/types';
 
@@ -152,7 +153,7 @@ const HeroSlideshow: React.FC<{ slides: HeroSlide[] }> = ({ slides }) => {
                 </Link>
             ))}
 
-            {current.badge && (
+            {BADGES_ENABLED && current.badge && (
                 <span className="pointer-events-none absolute left-4 top-4 inline-flex max-w-[calc(100%-2rem)] items-center gap-1.5 overflow-hidden rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-ink">
                     <Sparkle className="h-3.5 w-3.5 shrink-0 text-primary" />
                     <span className="truncate">{current.badge}</span>

@@ -23,6 +23,7 @@ async function chooseTenthToThirteenth(page: Page) {
     await page.locator('button.rdrNextButton').click();
     await day(page, 10).click();
     await day(page, 13).click();
+    await page.getByLabel('Guests', { exact: true }).selectOption('2');
     await expect(page.getByRole('button', { name: 'Reserve' })).toBeEnabled();
     return checkIn;
 }

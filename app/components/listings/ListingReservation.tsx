@@ -7,6 +7,7 @@ import Calendar from '../inputs/Calendar';
 import Button from '../Button';
 import { differenceInCalendarDays, format } from 'date-fns';
 import { ListingDiscount } from '@/app/libs/discounts';
+import GuestSelect from './GuestSelect';
 import { DIRECT_BOOKING_DISCOUNT_PERCENT, quoteStay } from '@/app/libs/pricing';
 
 interface ListingReservationProps {
@@ -21,7 +22,9 @@ interface ListingReservationProps {
     minStay?: number;
     discounts?: ListingDiscount[] | null; // host offers
     cleaningFee?: number | null;
-    priceFrom?: boolean; // price depends on guests and none were searched for
+    guests: number | null; // null until the guest says how many are coming
+    maxGuests: number;
+    onChangeGuests: (guests: number | null) => void;
     priceForGuests?: number | null; // price shown is for this many guests
     guestsNote?: string | null; // e.g. "for up to 6 guests"
 }
@@ -37,7 +40,9 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
     tooShortDates,
     minStay = 2, // default minimum stay
     guestsNote,
-    priceFrom,
+    guests,
+    maxGuests,
+    onChangeGuests,
     priceForGuests,
     discounts,
     cleaningFee,
@@ -77,6 +82,8 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
                 />
             </div>
 
+            <GuestSelect value={guests} max={maxGuests} onChange={onChangeGuests} />
+
             <div className="flex min-h-[74px] items-center px-5 py-3" aria-live="polite">
                 {datesPassed && (
                     <p className="w-full text-center text-sm font-semibold text-ink">{CHECK_IN_PASSED}</p>
@@ -101,7 +108,12 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
                     </div>
                 )}
 
-                {hasValidSelection && (
+                {/* The price can depend on the party size, so no total until it's known */}
+                {hasValidSelection && !guests && (
+                    <p className="w-full text-center text-sm text-slate-600">Choose how many guests to see the total</p>
+                )}
+
+                {hasValidSelection && guests && (
                     <dl className="w-full rounded-xl bg-band px-4 py-3 text-sm">
                         <div className="flex justify-between py-0.5">
                             <dt className="text-slate-700">
@@ -128,7 +140,7 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
                             </div>
                         )}
                         <div className="mt-1 flex items-baseline justify-between border-t border-line pt-2">
-                            <dt className="font-bold text-ink">{priceFrom && forGuests ? `Total for ${forGuests}` : 'Total'}</dt>
+                            <dt className="font-bold text-ink">Total</dt>
                             <dd className="text-xl font-extrabold text-ink" data-testid="stay-total">{formatPounds(quote.total)}</dd>
                         </div>
                     </dl>
@@ -137,7 +149,7 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
 
             <div className="px-5 pb-5">
                 <Button
-                    disabled={disabled || !hasValidSelection}
+                    disabled={disabled || !hasValidSelection || !guests}
                     label={hasSelectedDates && !meetsMinStay ? `Choose at least ${minStay} nights` : 'Reserve'}
                     onClick={onSubmit}
                 />

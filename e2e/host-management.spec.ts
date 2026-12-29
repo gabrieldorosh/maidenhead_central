@@ -86,7 +86,6 @@ test.describe('host management journey', () => {
         // Change the price
         const price = page.getByRole('spinbutton', { name: 'Price per night' });
         await price.fill('175.50');
-        await page.getByRole('textbox', { name: /^Badge/ }).fill('Most popular');
         // Extra guest pricing (#89): £20 a night per guest over 2
         await page.getByRole('spinbutton', { name: /Guests included/ }).fill('2');
         await page.getByRole('spinbutton', { name: /Extra guest fee/ }).fill('20');
@@ -153,7 +152,6 @@ test.describe('host management journey', () => {
         await expect(listingCards(page)).toHaveCount(1);
         // Cards show the minimum stay's total: 2 × £175.50 less the 10% offer, + £160 cleaning, less 5%
         await expect(page.getByText('£452.10').first()).toBeVisible();
-        await expect(page.getByText('Most popular').first()).toBeVisible();
     });
 
     test('host blocks dates and adds a direct booking (#46, #49)', async ({ page }) => {
@@ -266,6 +264,7 @@ test.describe('host management journey', () => {
         const freeDays = page.locator('button.rdrDay:not(.rdrDayPassive):not(.rdrDayDisabled)');
         await freeDays.filter({ has: page.locator('span.rdrDayNumber', { hasText: /^2$/ }) }).first().click();
         await freeDays.filter({ has: page.locator('span.rdrDayNumber', { hasText: /^4$/ }) }).first().click();
+        await page.getByLabel('Guests', { exact: true }).selectOption('2');
         // 2 × £175.50 = £351, less 10% (£35.10) = £315.90, + £160 cleaning, less 5% (£23.80)
         await expect(page.getByText('Test offer')).toBeVisible();
         await expect(page.getByText('−£35.10')).toBeVisible();

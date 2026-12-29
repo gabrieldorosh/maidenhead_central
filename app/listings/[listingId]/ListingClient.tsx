@@ -59,8 +59,11 @@ const ListingClient: React.FC<ListingClientProps> = ({
     // Days that are booked, or free but in a gap too short for the minimum stay
     const unbookable = useMemo(() => unbookableDays(reservations, minStay, today), [reservations, minStay, today]);
 
-    // Price for the searched number of guests, or "from" the base price
-    const nightly = nightlyPriceLabel(listing, initialGuests);
+    // How many are coming: from the search, else empty until the guest says.
+    // Shared by the booking box and the request form, so they always agree.
+    const [guests, setGuests] = useState<number | null>(initialGuests ?? null);
+    // Price for that many guests, or the base price until it's known
+    const nightly = nightlyPriceLabel(listing, guests);
 
     // States
     const [ dateRange, setDateRange ] = useState<Range>(() => {
@@ -136,7 +139,9 @@ const ListingClient: React.FC<ListingClientProps> = ({
                         >
                             <ListingReservation
                                 price={nightly.amount}
-                                priceFrom={nightly.from}
+                                guests={guests}
+                                maxGuests={listing.guestCount}
+                                onChangeGuests={setGuests}
                                 discounts={listing.discounts}
                                 cleaningFee={listing.cleaningFee}
                                 priceForGuests={nightly.forGuests}
@@ -163,6 +168,7 @@ const ListingClient: React.FC<ListingClientProps> = ({
                 bookingBox={bookingBox}
                 price={nightly.amount}
                 minStay={minStay}
+                guests={guests}
                 dateRange={selectableRange}
                 discounts={listing.discounts}
                 cleaningFee={listing.cleaningFee}
@@ -190,7 +196,8 @@ const ListingClient: React.FC<ListingClientProps> = ({
                         }}
                         dateRange={dateRange}
                         datesPassed={datesPassed}
-                        initialGuestCount={initialGuests}
+                        guestCount={guests ?? 1}
+                        onChangeGuestCount={setGuests}
                     />
                 </Suspense>
             )}

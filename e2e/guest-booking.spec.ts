@@ -56,6 +56,12 @@ test.describe('guest booking journey', () => {
         expect(html).not.toContain('test-wifi-pass');
         expect(html).not.toContain('1 Test Street');
 
+        // No total until the guest says how many are coming
+        await expect(page.getByText('Choose how many guests to see the total')).toBeVisible();
+        await expect(page.getByTestId('stay-total')).toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'Reserve' })).toBeDisabled();
+        await page.getByLabel('Guests', { exact: true }).selectOption('2');
+
         // 3 × £150 = £450, less the 5% direct booking discount (£22.50) = £427.50
         await expect(page.getByText('£450').first()).toBeVisible();
         await expect(page.getByText('−£22.50').first()).toBeVisible();

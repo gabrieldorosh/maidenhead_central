@@ -59,6 +59,7 @@ test('guests see how long we usually take, without practice bookings', async ({ 
     const days = page.locator('button.rdrDay:not(.rdrDayPassive):not(.rdrDayDisabled)');
     await days.filter({ has: page.locator('span.rdrDayNumber', { hasText: /^5$/ }) }).first().click();
     await days.filter({ has: page.locator('span.rdrDayNumber', { hasText: /^8$/ }) }).first().click();
+    await page.getByLabel('Guests', { exact: true }).selectOption('2');
     await page.getByRole('button', { name: 'Reserve' }).click();
     await expect(page.getByRole('dialog').getByText(THREE_HOURS)).toBeVisible();
 });

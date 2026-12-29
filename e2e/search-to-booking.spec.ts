@@ -1,6 +1,7 @@
+import { PrismaClient } from '@prisma/client';
 import { devices, expect, test } from '@playwright/test';
 
-import { HOST } from './env';
+import { E2E_DATABASE_URL, HOST } from './env';
 import { logIn } from './helpers';
 
 // What a guest searched for follows them to the home, on a phone as well
@@ -59,6 +60,13 @@ test('phones keep the price and next step in reach', async ({ browser }) => {
 
     await page.goto(`/listings/stonefield-park?startDate=${checkIn}&endDate=${checkOut}`);
     await page.getByRole('heading', { name: "Where you'll be" }).scrollIntoViewIfNeeded();
+    // Dates but no guests yet: the button leads to the question, not to a total
+    await bar.getByRole('button', { name: 'Add guests' }).click();
+    const guests = page.getByLabel('Guests', { exact: true });
+    await expect(guests).toBeFocused();
+    await expect(guests).toBeInViewport();
+    await guests.selectOption('2');
+    await page.getByRole('heading', { name: "Where you'll be" }).scrollIntoViewIfNeeded();
     await expect(bar).toContainText(`${await page.getByTestId('stay-total').textContent()} total`);
     await bar.getByRole('button', { name: 'Reserve' }).click();
     await expect(page.getByRole('button', { name: 'Send request' })).toBeVisible();
@@ -88,4 +96,38 @@ test('search engines get a sitemap without hidden homes', async ({ request }) =>
     expect(sitemap).toContain('/listings/stonefield-park</loc>');
     expect(sitemap).not.toContain('high-town-road');
     expect(await (await request.get('/robots.txt')).text()).toContain('/sitemap.xml');
+});
+
+test('cards mention other offers, then only the one the chosen dates get', async ({ page }) => {
+    const prisma = new PrismaClient({ datasources: { db: { url: E2E_DATABASE_URL } } });
+    const home = await prisma.listing.findFirstOrThrow({ where: { title: 'Stonefield Park' } });
+    try {
+        await prisma.listing.update({
+            where: { id: home.id },
+            data: {
+                discounts: [
+                    { id: 'winter', label: 'Winter offer', percent: 40, startDate: day(0), endDate: day(30) },
+                    { id: 'weekly', label: 'Weekly stay', percent: 8, minNights: 7 },
+                    { id: 'monthly', label: 'Monthly stay', percent: 20, minNights: 28 },
+                ],
+            },
+        });
+        const card = page.getByRole('article').filter({ hasText: 'Stonefield Park' });
+        const search = (from: number, to: number) => `/?startDate=${day(from)}T00:00:00Z&endDate=${day(to)}T00:00:00Z`;
+
+        await page.goto('/?guestCount=2');
+        await expect(card).toContainText('Winter offer');
+        await expect(card).toContainText('+2 more offers');
+
+        await page.goto(search(200, 203));
+        await expect(card).toContainText('for 3 nights');
+        await expect(card).not.toContainText(/offer|% off/);
+
+        await page.goto(search(200, 207));
+        await expect(card).toContainText('Weekly stay');
+        await expect(card).not.toContainText(/Winter offer|20% off/);
+    } finally {
+        await prisma.listing.update({ where: { id: home.id }, data: { discounts: home.discounts as never } });
+        await prisma.$disconnect();
+    }
 });

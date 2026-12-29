@@ -1,5 +1,6 @@
 'use client';
 
+import { BADGES_ENABLED } from '@/app/libs/features';
 import axios from "axios";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -202,7 +203,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
 
                 <section id="basics" className={card} aria-labelledby="basics-heading">
                     <h2 id="basics-heading" className="text-xl font-bold text-ink">Details and price</h2>
-                    <p className="mt-1 text-sm text-slate-600">The name, description, price and rooms guests see, and an optional badge.</p>
+                    <p className="mt-1 text-sm text-slate-600">The name, description, price and rooms guests see.</p>
                     <form onSubmit={handleSubmit(onSubmit)} className="mt-5">
                         <div className="mb-4 flex flex-col gap-4">
                             <Input id="title" label="Name" hint='Keep it short, like "Stonefield Park". It shows on cards, the listing page and emails.'
@@ -257,11 +258,13 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                                     register={register} errors={errors} disabled={isLoading} />
                             </div>
                         </div>
+                        {BADGES_ENABLED && (
                         <div className="mt-4 max-w-md">
-                            <Input id="badge" label="Badge" hint='A short label on the photo, like "Most popular" or "New". Leave empty for none.'
+                            <Input id="badge" label="Badge" hint='A short fact shown on the photo, like "Our largest home". Leave empty for none.'
                                 rules={{ maxLength: { value: 24, message: 'Keep the badge to 24 characters or fewer' } }}
                                 register={register} errors={errors} disabled={isLoading} />
                         </div>
+                        )}
                         {/* Sticks to the bottom of the screen while there are unsaved changes, so Save stays in reach */}
                         <div className={`mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${isDirty ? 'sticky bottom-0 z-10 -mx-5 border-t border-line bg-white px-5 py-3 md:-mx-6 md:px-6 shadow-[0_-12px_24px_-20px_rgba(0,40,110,0.5)]' : ''}`}>
                             <p className={`text-sm ${isDirty ? 'font-semibold text-ink' : 'text-slate-600'}`} role="status">

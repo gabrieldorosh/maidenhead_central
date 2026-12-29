@@ -37,8 +37,9 @@ interface BookingRequestModalProps {
     };
     dateRange: Range;
     datesPassed?: boolean; // check-in has gone by while the page was open
-    initialGuestCount?: number | null; // from a search
     replyTime: string;
+    guestCount: number; // chosen in the booking box, and can be changed here
+    onChangeGuestCount: (guests: number) => void;
 }
 
 const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
@@ -47,11 +48,11 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
     listing,
     dateRange,
     datesPassed,
-    initialGuestCount,
     replyTime,
+    guestCount,
+    onChangeGuestCount,
 }) => {
     const [isLoading, setIsLoading] = useState(false);
-    const [guestCount, setGuestCount] = useState(initialGuestCount ?? Math.min(2, listing.guestCount));
     const [extraIds, setExtraIds] = useState<string[]>([]);
     const toggleExtra = (id: string) =>
         setExtraIds((current) => (current.includes(id) ? current.filter((x) => x !== id) : [...current, id]));
@@ -233,7 +234,7 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
                 title="Guests"
                 subtitle={`Up to ${listing.guestCount}`}
                 value={guestCount}
-                onChange={setGuestCount}
+                onChange={onChangeGuestCount}
                 max={listing.guestCount}
             />
 

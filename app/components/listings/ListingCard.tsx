@@ -14,7 +14,7 @@ import { format} from "date-fns";
 import { toCalendarDay } from "@/app/libs/stayDates";
 import Image from "next/image";
 import FavouriteButton from "../FavouriteButton";
-import { FAVOURITES_ENABLED } from "@/app/libs/features";
+import { BADGES_ENABLED, FAVOURITES_ENABLED } from "@/app/libs/features";
 import Button from "../Button";
 import { isSyncedReservation } from "@/app/libs/reservationSource";
 import { currentOffers, discountConditions, discountHeadline, featuredOffer } from "@/app/libs/discounts";
@@ -63,9 +63,12 @@ const ListingCard: React.FC<ListingCardProps> = ({
     const price = reservation ? reservation.totalPrice : stay.total;
     const wasPrice = reservation ? null : stay.was;
     const offers = useMemo(() => currentOffers(data.discounts), [data.discounts]);
-    // The offer in the price gets the badge; otherwise the best offer is only described below
+    // The offer in the price gets the label on the photo. Until dates are chosen the
+    // best other offer is described too; after that only the one those dates get,
+    // so a card never promises more.
     const appliedOffer = reservation ? null : offers.find((o) => o.id === stay.offerId) ?? null;
-    const offer = reservation ? null : appliedOffer ?? featuredOffer(offers);
+    const offer = appliedOffer ?? (reservation || stay.datesSearched ? null : featuredOffer(offers));
+    const moreOffers = stay.datesSearched ? 0 : offers.length - 1;
     // Applied offer: its check-in dates, if any. Not applied: just how much off.
     // Minimum nights aren't spelled out on cards.
     const offerConditions = appliedOffer
@@ -109,7 +112,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
                     sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
                     className={`object-cover transition duration-700 group-hover:scale-[1.03] ${tooShort ? 'opacity-60 grayscale' : ''}`}
                 />
-                {data.badge && (
+                {BADGES_ENABLED && data.badge && (
                     <span className="absolute left-3 top-3 inline-flex h-9 max-w-[calc(100%-1.5rem)] items-center gap-1.5 overflow-hidden rounded-lg bg-white/95 px-3 text-sm shadow-[0_6px_16px_-8px_rgba(0,30,80,0.5)] font-semibold text-ink">
                         <svg viewBox="0 0 24 24" aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-primary">
                             <path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z" fill="currentColor" />
@@ -177,7 +180,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
                         <p className="text-sm leading-snug text-slate-700">
                             <span className="font-bold text-ink">{offer.label}</span>
                             {offerConditions && (appliedOffer ? <span className="block">{offerConditions}</span> : <> · {offerConditions}</>)}
-                            {offers.length > 1 && <span className="mt-0.5 block font-semibold text-primary">+{offers.length - 1} more offer{offers.length > 2 ? 's' : ''}</span>}
+                            {moreOffers > 0 && <span className="mt-0.5 block font-semibold text-primary">+{moreOffers} more offer{moreOffers > 1 ? 's' : ''}</span>}
                         </p>
                     </div>
                     </div>

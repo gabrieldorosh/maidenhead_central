@@ -59,6 +59,7 @@ test.describe('gaps shorter than the minimum stay', () => {
         // Two nights fit exactly
         await day(page, 13).click();
         await day(page, 15).click();
+        await page.getByLabel('Guests', { exact: true }).selectOption('2');
         await expect(page.getByRole('button', { name: 'Reserve' })).toBeEnabled();
         await expect(page.getByText(/^2 nights ×/)).toBeVisible();
     });

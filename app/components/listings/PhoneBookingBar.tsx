@@ -6,6 +6,7 @@ import { Range } from 'react-date-range';
 
 import { isRealDate } from '@/app/libs/dateRange';
 import { ListingDiscount } from '@/app/libs/discounts';
+import { GUEST_SELECT_ID } from './GuestSelect';
 import { formatPounds } from '@/app/libs/money';
 import { quoteStay } from '@/app/libs/pricing';
 
@@ -13,6 +14,7 @@ interface PhoneBookingBarProps {
     bookingBox: RefObject<HTMLElement | null>;
     price: number;
     minStay: number;
+    guests: number | null; // null until chosen
     dateRange: Range;
     discounts?: ListingDiscount[] | null;
     cleaningFee?: number | null;
@@ -22,7 +24,7 @@ interface PhoneBookingBarProps {
 // On phones the calendar is above the description, so guests who read on lose
 // it. Once it's off the top of the screen, this keeps the price and the next
 // step in reach. It sticks within the page, so it never covers the footer.
-const PhoneBookingBar: React.FC<PhoneBookingBarProps> = ({ bookingBox, price, minStay, dateRange, discounts, cleaningFee, onReserve }) => {
+const PhoneBookingBar: React.FC<PhoneBookingBarProps> = ({ bookingBox, price, minStay, guests, dateRange, discounts, cleaningFee, onReserve }) => {
     const [show, setShow] = useState(false);
 
     useEffect(() => {
@@ -36,14 +38,19 @@ const PhoneBookingBar: React.FC<PhoneBookingBarProps> = ({ bookingBox, price, mi
 
     const { startDate, endDate } = dateRange;
     const nights = isRealDate(startDate) && isRealDate(endDate) ? differenceInCalendarDays(endDate, startDate) : 0;
-    const ready = nights >= minStay;
+    const datesChosen = nights >= minStay;
+    const ready = datesChosen && !!guests;
     const total = ready
         ? quoteStay(nights, price, { discounts, cleaningFee, checkIn: format(startDate!, 'yyyy-MM-dd') }).total
         : null;
 
-    const toCalendar = () => bookingBox.current?.scrollIntoView({
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-    });
+    const behavior = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+    const toCalendar = () => bookingBox.current?.scrollIntoView({ behavior: behavior() });
+    const toGuests = () => {
+        const select = document.getElementById(GUEST_SELECT_ID);
+        select?.focus({ preventScroll: true });
+        select?.scrollIntoView({ behavior: behavior(), block: 'center' });
+    };
 
     return (
         <div
@@ -53,16 +60,16 @@ const PhoneBookingBar: React.FC<PhoneBookingBarProps> = ({ bookingBox, price, mi
             <p className="min-w-0 leading-tight text-slate-600">
                 <span className="text-lg font-extrabold text-ink">{formatPounds(total ?? price)}</span>
                 {total === null ? ' / night' : ' total'}
-                {ready && (
+                {datesChosen && (
                     <span className="mt-0.5 block text-sm">{format(startDate!, 'd MMM')} to {format(endDate!, 'd MMM')}</span>
                 )}
             </p>
             <button
                 type="button"
-                onClick={ready ? onReserve : toCalendar}
+                onClick={ready ? onReserve : datesChosen ? toGuests : toCalendar}
                 className="press min-h-[48px] shrink-0 rounded-xl bg-primary px-6 font-bold text-white transition hover:bg-primary-deep"
             >
-                {ready ? 'Reserve' : 'Choose dates'}
+                {ready ? 'Reserve' : datesChosen ? 'Add guests' : 'Choose dates'}
             </button>
         </div>
     );

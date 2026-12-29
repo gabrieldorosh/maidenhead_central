@@ -11,15 +11,15 @@ interface SearchResultsHeaderProps {
     shortestStay?: number | null;
 }
 
-function subtitleFor(resultCount: number, needLongerCount: number, shortestStay: number | null): string {
-    const homes = (n: number) => `${n} home${n === 1 ? '' : 's'}`;
+export function subtitleFor(resultCount: number, needLongerCount: number, shortestStay: number | null): string {
+    const matches = `${resultCount} ${resultCount === 1 ? 'home matches' : 'homes match'} your search`;
     if (!needLongerCount) {
-        return `${homes(resultCount)} match your search`;
+        return matches;
     }
     if (!resultCount) {
         return `No homes for that many nights. Stays start at ${shortestStay} nights.`;
     }
-    return `${homes(resultCount)} match your search. ${homes(needLongerCount)} more need a longer stay.`;
+    return `${matches}. ${needLongerCount} more ${needLongerCount === 1 ? 'home needs' : 'homes need'} a longer stay.`;
 }
 
 // Shown above filtered results on the home page, so guests can change or clear
