@@ -115,16 +115,16 @@ const ListingReservation: React.FC<ListingReservationProps> = ({
                                 <dd className="font-semibold text-emerald-700">−{formatPounds(offer.amount)}</dd>
                             </div>
                         ))}
-                        {quote.discount > 0 && (
-                            <div className="flex justify-between py-0.5">
-                                <dt className="text-slate-700">{DIRECT_BOOKING_DISCOUNT_PERCENT}% direct booking discount</dt>
-                                <dd className="font-semibold text-emerald-700">−{formatPounds(quote.discount)}</dd>
-                            </div>
-                        )}
                         {quote.cleaningFee > 0 && (
                             <div className="flex justify-between py-0.5">
                                 <dt className="text-slate-700">Cleaning fee</dt>
                                 <dd className="text-slate-700">{formatPounds(quote.cleaningFee)}</dd>
+                            </div>
+                        )}
+                        {quote.discount > 0 && (
+                            <div className="flex justify-between py-0.5">
+                                <dt className="text-slate-700">{DIRECT_BOOKING_DISCOUNT_PERCENT}% direct booking discount</dt>
+                                <dd className="font-semibold text-emerald-700">−{formatPounds(quote.discount)}</dd>
                             </div>
                         )}
                         <div className="mt-1 flex items-baseline justify-between border-t border-line pt-2">

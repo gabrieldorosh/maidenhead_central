@@ -237,7 +237,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                         </div>
                         <div className="mt-4 max-w-md">
                             <Input id="cleaningFee" label="Cleaning fee" type="number" formatPrice
-                                hint="Added once to every stay booked on the website. Not discounted."
+                                hint="Added once to every stay booked on the website. The 5% direct booking discount applies, but special offers don't."
                                 rules={{ validate: (v) => v === '' || (/^\d+(\.\d{1,2})?$/.test(String(v))) || 'Enter an amount like 160 or 159.99, or leave empty' }}
                                 register={register} errors={errors} disabled={isLoading} />
                         </div>
@@ -295,7 +295,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                 <section id="discounts" className={card} aria-labelledby="discounts-heading">
                     <h2 id="discounts-heading" className="text-xl font-bold text-ink">Discounts</h2>
                     <p className="mt-1 text-sm text-slate-600">
-                        Special offers, like Airbnb&apos;s. If more than one fits a stay, the guest gets the best one. The 5% direct booking discount then comes off what&apos;s left.
+                        Special offers, like Airbnb&apos;s. If more than one fits a stay, the guest gets the best one. The 5% direct booking discount then comes off what&apos;s left and the cleaning fee.
                     </p>
                     <DiscountsManager listingId={listing.id} discounts={listing.discounts ?? []} />
                 </section>

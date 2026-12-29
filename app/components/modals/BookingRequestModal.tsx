@@ -170,17 +170,17 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
                             <dd className="font-semibold text-emerald-700">−{formatPounds(offer.amount)}</dd>
                         </div>
                     ))}
+                    {quote.cleaningFee > 0 && (
+                        <div className="flex justify-between py-1">
+                            <dt className="text-neutral-600">Cleaning fee</dt>
+                            <dd className="font-semibold text-ink">{formatPounds(quote.cleaningFee)}</dd>
+                        </div>
+                    )}
                     <div className="flex justify-between py-1">
                         <dt className="text-neutral-600">{DIRECT_BOOKING_DISCOUNT_PERCENT}% direct booking discount</dt>
                         <dd className="font-semibold text-emerald-700">−{formatPounds(quote.discount)}</dd>
                     </div>
                 </>
-            )}
-            {quote.cleaningFee > 0 && (
-                <div className="flex justify-between py-1">
-                    <dt className="text-neutral-600">Cleaning fee</dt>
-                    <dd className="font-semibold text-ink">{formatPounds(quote.cleaningFee)}</dd>
-                </div>
             )}
             {quote.extras.map((extra) => (
                 <div key={extra.id} className="flex justify-between py-1">

@@ -103,11 +103,18 @@ describe('quoteStay with host offers', () => {
 });
 
 describe('quoteStay with cleaning fee and extras', () => {
-    it('adds them after the discounts, undiscounted', () => {
+    it('takes 5% off cleaning, but not extras', () => {
         const extras = [{ id: 'cot', name: 'Cot', price: 15, per: 'stay' as const, amount: 15 }];
         const q = quoteStay(2, 100, { cleaningFee: 160, extras });
-        // £200 less 5% = £190, + £160 cleaning + £15 cot = £365
-        expect(q).toMatchObject({ discount: 10, cleaningFee: 160, extrasTotal: 15, total: 365 });
+        // £200 + £160 cleaning = £360, less 5% = £342, + £15 cot = £357
+        expect(q).toMatchObject({ discount: 18, cleaningFee: 160, extrasTotal: 15, total: 357 });
+    });
+
+    it("is 5% under Airbnb's total for the same prices", () => {
+        // Edith Road, February 2027: Airbnb charged £1,433 for 3 nights and £2,683.70 for 7
+        const discounts = [{ id: 'w', label: 'Weekly stay', percent: 10, minNights: 7 }];
+        expect(quoteStay(3, 379, { cleaningFee: 296, discounts }).total).toBe(1361.35);
+        expect(quoteStay(7, 379, { cleaningFee: 296, discounts }).total).toBe(2549.51);
     });
 
     it('charges nothing for no nights', () => {
@@ -119,14 +126,14 @@ describe('cardPrice', () => {
     const stonefield = { price: 150, minStay: 2, cleaningFee: 160, includedGuests: 2, extraGuestFee: 20 };
 
     it('totals the minimum stay with cleaning and the direct discount', () => {
-        // 2 × 150 = 300, less 5% = 285, plus 160 cleaning
-        expect(cardPrice(stonefield)).toEqual({ total: 445, was: null, offerId: null, nights: 2, datesSearched: false, from: true, forGuests: null, minStay: 2, tooShort: false });
+        // 2 × 150 = 300, plus 160 cleaning, less 5%
+        expect(cardPrice(stonefield)).toEqual({ total: 437, was: null, offerId: null, nights: 2, datesSearched: false, from: true, forGuests: null, minStay: 2, tooShort: false });
     });
 
     it('uses the searched dates and guests', () => {
         const p = cardPrice(stonefield, { guests: 4, startDate: '2027-03-15T00:00:00+00:00', endDate: '2027-03-18T00:00:00+00:00' });
-        // 3 × 190 = 570, less 5% = 541.5, plus 160
-        expect(p).toEqual({ total: 701.5, was: null, offerId: null, nights: 3, datesSearched: true, from: false, forGuests: 4, minStay: 2, tooShort: false });
+        // 3 × 190 = 570, plus 160, less 5%
+        expect(p).toEqual({ total: 693.5, was: null, offerId: null, nights: 3, datesSearched: true, from: false, forGuests: 4, minStay: 2, tooShort: false });
     });
 
     it('keeps the picked day across clock changes', () => {
@@ -135,24 +142,24 @@ describe('cardPrice', () => {
 
     it('shows the price before an offer that applies', () => {
         const p = cardPrice({ ...stonefield, discounts: [{ id: 'a', label: 'Winter', percent: 10 }] });
-        // 300 less 30 = 270, less 5% = 256.5, plus 160; was 285 + 160
-        expect(p).toMatchObject({ total: 416.5, was: 445 });
+        // 300 less 30 = 270, plus 160, less 5%; was 460 less 5%
+        expect(p).toMatchObject({ total: 408.5, was: 437 });
     });
 
     it('prices the featured offer when no dates are searched', () => {
         const edith = { price: 493.2, minStay: 3, cleaningFee: 250, includedGuests: 6, extraGuestFee: 30,
             discounts: [{ id: 'x', label: 'Christmas discount!', percent: 40, startDate: '2026-12-18', endDate: '2027-01-05' }] };
-        // 3 × 493.20 = 1479.60, less 40% = 887.76, less 5% = 843.37, plus 250
-        expect(cardPrice(edith, { today: '2026-12-20' })).toMatchObject({ total: 1093.37, was: 1655.62, nights: 3 });
+        // 3 × 493.20 = 1479.60, less 40% = 887.76, plus 250, less 5%
+        expect(cardPrice(edith, { today: '2026-12-20' })).toMatchObject({ total: 1080.87, was: 1643.12, nights: 3 });
         // Before the window opens, priced from its first check-in day
-        expect(cardPrice(edith, { today: '2026-12-01' })).toMatchObject({ total: 1093.37 });
+        expect(cardPrice(edith, { today: '2026-12-01' })).toMatchObject({ total: 1080.87 });
         // Once it ends, the full price
-        expect(cardPrice(edith, { today: '2027-01-06' })).toMatchObject({ total: 1655.62, was: null });
+        expect(cardPrice(edith, { today: '2027-01-06' })).toMatchObject({ total: 1643.12, was: null });
     });
 
     it('leaves out an offer the minimum stay is too short for', () => {
         const p = cardPrice({ ...stonefield, discounts: [{ id: 'w', label: 'Week', percent: 8, minNights: 7 }] }, { today: '2027-02-01' });
-        expect(p).toMatchObject({ nights: 2, total: 445, was: null, offerId: null });
+        expect(p).toMatchObject({ nights: 2, total: 437, was: null, offerId: null });
     });
 
     it('ignores a broken date range', () => {

@@ -2,7 +2,7 @@
 // or a fixed amount off the stay, optionally only for stays of a minimum
 // length or with check-in between two dates. Every discount that applies is
 // taken off (like Airbnb's stacked special offers), up to MAX_OFFER_SHARE of
-// the stay; the 5% direct booking discount then comes off what is left.
+// the stay; the 5% direct booking discount then comes off what is left and cleaning.
 import { roundMoney, parseMoney } from './money';
 
 export interface ListingDiscount {

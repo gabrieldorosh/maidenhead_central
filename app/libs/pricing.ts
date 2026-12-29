@@ -3,7 +3,8 @@ import { AppliedOffer, ListingDiscount, applyOffers, currentOffers, featuredOffe
 import { ChosenExtra } from './extras';
 
 // Website prices (#52): guests booking direct get a discount on the nightly
-// price, so the site is always cheaper than Airbnb. Shared by the listing
+// price and the cleaning fee. With the same prices as Airbnb, whose totals
+// include cleaning, that makes the site 5% cheaper. Shared by the listing
 // page, the booking request API and emails, so the total is the same
 // everywhere. Pounds and pence, rounded to the penny.
 
@@ -77,7 +78,7 @@ export interface QuoteOptions {
     discountPercent?: number; // direct booking discount, default 5
     discounts?: ListingDiscount[] | null; // host's offers
     checkIn?: string | null; // YYYY-MM-DD, for date-limited offers
-    cleaningFee?: number | null; // once per stay, not discounted
+    cleaningFee?: number | null; // once per stay; the direct discount applies, host offers don't
     extras?: ChosenExtra[]; // already priced for the stay, not discounted
 }
 
@@ -88,8 +89,8 @@ export function quoteStay(nights: number, nightlyPrice: number, options: QuoteOp
     const offers = applyOffers(subtotal, safeNights, discounts, checkIn);
     const offersTotal = roundMoney(offers.reduce((sum, offer) => sum + offer.amount, 0));
     const afterOffers = roundMoney(subtotal - offersTotal);
-    const discount = roundMoney((afterOffers * discountPercent) / 100);
     const cleaningFee = safeNights > 0 ? roundMoney(options.cleaningFee ?? 0) : 0;
+    const discount = roundMoney(((afterOffers + cleaningFee) * discountPercent) / 100);
     const extrasTotal = safeNights > 0 ? roundMoney(extras.reduce((sum, extra) => sum + extra.amount, 0)) : 0;
     const total = roundMoney(afterOffers - discount + cleaningFee + extrasTotal);
     return { nights: safeNights, nightlyPrice, subtotal, offers, offersTotal, discount, cleaningFee, extras: safeNights > 0 ? extras : [], extrasTotal, total };

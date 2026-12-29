@@ -61,8 +61,8 @@ describe('validateBooking', () => {
     it('adds the cleaning fee and ticked extras, ignoring unknown ones', () => {
         const withExtras = { ...listing, cleaningFee: 160, extras: [{ id: 'cot', name: 'Cot', price: 15, per: 'stay' as const }, { id: 'room', name: 'Room', price: 40, per: 'night' as const }] };
         const result = validateBooking(input({ extraIds: ['room', 'made-up'] }), withExtras);
-        // 3 × £150 = £450 less 5% = £427.50, + £160 + 3 × £40 = £707.50
-        expect(result.ok && result.booking).toMatchObject({ totalPrice: 707.5, cleaningFee: 160, extras: [{ id: 'room', amount: 120 }] });
+        // 3 × £150 = £450, + £160 cleaning, less 5% = £579.50, + 3 × £40 = £699.50
+        expect(result.ok && result.booking).toMatchObject({ totalPrice: 699.5, cleaningFee: 160, extras: [{ id: 'room', amount: 120 }] });
     });
 
     it('never trusts a price sent by the client', () => {

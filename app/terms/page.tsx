@@ -34,7 +34,7 @@ const TermsPage = () => {
                     'Please pay within 3 days of us accepting, or sooner if your stay is close: the date is in our acceptance email. Your booking is confirmed once your payment has reached us. If it has not arrived by then, we may cancel the booking and release the dates.',
                     'Prices shown on the website are per night for the whole property, including VAT where it applies. Some properties charge extra per guest per night above a set number of guests.',
                     'The total you see before sending a request includes the nightly price, any extra guest charges, a one-off cleaning fee for the property, any extras you add (where the property offers them) and any discounts. It is shown again when we accept.',
-                    'Booking directly with us is 5% cheaper than our listings on other sites. The discount is applied automatically to the total.',
+                    'You get 5% off our normal price when you book directly with us, including the cleaning fee but not extras. The discount is applied automatically to the total.',
                     'We do not take a security deposit.',
                     'The lead guest must be at least 18 and stay at the property for the whole booking.',
                 ]}

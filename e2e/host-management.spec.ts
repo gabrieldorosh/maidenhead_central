@@ -151,8 +151,8 @@ test.describe('host management journey', () => {
         await expect(page.getByText('Listing is now published')).toBeVisible();
         await page.goto('/');
         await expect(listingCards(page)).toHaveCount(1);
-        // Cards show the minimum stay's total: 2 × £175.50 less the 10% offer and 5%, + £160 cleaning
-        await expect(page.getByText('£460.10').first()).toBeVisible();
+        // Cards show the minimum stay's total: 2 × £175.50 less the 10% offer, + £160 cleaning, less 5%
+        await expect(page.getByText('£452.10').first()).toBeVisible();
         await expect(page.getByText('Most popular').first()).toBeVisible();
     });
 
@@ -266,11 +266,11 @@ test.describe('host management journey', () => {
         const freeDays = page.locator('button.rdrDay:not(.rdrDayPassive):not(.rdrDayDisabled)');
         await freeDays.filter({ has: page.locator('span.rdrDayNumber', { hasText: /^2$/ }) }).first().click();
         await freeDays.filter({ has: page.locator('span.rdrDayNumber', { hasText: /^4$/ }) }).first().click();
-        // 2 × £175.50 = £351, less 10% (£35.10) = £315.90, less 5% (£15.80) = £300.10, + £160 cleaning
+        // 2 × £175.50 = £351, less 10% (£35.10) = £315.90, + £160 cleaning, less 5% (£23.80)
         await expect(page.getByText('Test offer')).toBeVisible();
         await expect(page.getByText('−£35.10')).toBeVisible();
         await expect(page.getByText('Cleaning fee').first()).toBeVisible();
-        await expect(page.getByTestId('stay-total')).toHaveText('£460.10');
+        await expect(page.getByTestId('stay-total')).toHaveText('£452.10');
         // The cancellation policy is a small box that opens the full policy
         await page.getByRole('button', { name: /Cancellation policy/ }).click();
         const policy = page.getByRole('dialog', { name: 'Cancellation policy' });
@@ -282,13 +282,13 @@ test.describe('host management journey', () => {
         await page.getByRole('button', { name: 'Reserve' }).click();
         const dialog = page.getByRole('dialog');
         await dialog.getByRole('checkbox', { name: /Cot/ }).check();
-        await expect(dialog.getByText('£475.10')).toBeVisible();
+        await expect(dialog.getByText('£467.10')).toBeVisible();
 
         // Searching for 4 guests shows the 4-guest price (2 extra × £20)
         await page.goto('/?guestCount=4');
         const card = listingCards(page).first();
         // The 2-night total before the 10% offer is struck through, cleaning included
-        await expect(card).toContainText('Was £569.45, now £528.50 for 2 nights, 4 guests');
+        await expect(card).toContainText('Was £561.45, now £520.50 for 2 nights, 4 guests');
         // The host's offer shows on the card
         await expect(card).toContainText('10% off');
         await expect(card).toContainText('Test offer');
