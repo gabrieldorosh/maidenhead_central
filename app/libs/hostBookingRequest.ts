@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import getCurrentUser from '@/app/actions/getCurrentUser';
+import { isObjectId } from './objectId';
 import prisma from './prismadb';
 import { manageableListingWhere } from './admin';
 
@@ -23,7 +24,7 @@ export async function requireHostRequest(
     if (!currentUser) {
         return { response: NextResponse.json({ error: 'Unauthorised' }, { status: 401 }) };
     }
-    if (!requestId || !/^[a-f0-9]{24}$/i.test(requestId)) {
+    if (!isObjectId(requestId)) {
         return { response: NextResponse.json({ error: 'Request not found' }, { status: 404 }) };
     }
     const request = await findRequest(requestId, currentUser);

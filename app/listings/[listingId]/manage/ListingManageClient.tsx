@@ -31,7 +31,8 @@ import ExtrasManager from "@/app/components/ExtrasManager";
 import ReviewsManager from "@/app/components/ReviewsManager";
 import { HostReview } from "@/app/libs/reviews";
 import HostManager from "@/app/components/listings/HostManager";
-import { MAX_SLUG_LENGTH, isListingId, listingPath, listingSlug } from "@/app/libs/listingAddress";
+import { MAX_SLUG_LENGTH, listingPath, listingSlug } from "@/app/libs/listingAddress";
+import { isObjectId } from "@/app/libs/objectId";
 import { visibilityOf } from "@/app/libs/listingVisibility";
 
 interface ListingManageClientProps {
@@ -87,7 +88,7 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
             extraGuestFee: listing.extraGuestFee ?? '',
             cleaningFee: listing.cleaningFee ?? '',
             title: listing.title,
-            slug: isListingId(listingSlug(listing)) ? '' : listingSlug(listing),
+            slug: isObjectId(listingSlug(listing)) ? '' : listingSlug(listing),
             description: listing.description
         }
     });

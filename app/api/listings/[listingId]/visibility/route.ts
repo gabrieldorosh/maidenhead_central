@@ -1,20 +1,12 @@
 import { NextResponse } from 'next/server';
 
 import prisma from '@/app/libs/prismadb';
-import { requireAdmin } from '@/app/libs/admin';
+import { requireAdminFor } from '@/app/libs/admin';
 import { isListingVisibility, LISTING_VISIBILITY } from '@/app/libs/listingVisibility';
 
-export async function PATCH(
-    request: Request,
-    { params }: { params: Promise<{ listingId?: string }> }
-) {
-    const { response } = await requireAdmin();
+export async function PATCH(request: Request, { params }: { params: Promise<{ listingId: string }> }) {
+    const { ids, response } = await requireAdminFor(params);
     if (response) return response;
-
-    const { listingId } = await params;
-    if (!listingId || !/^[a-f0-9]{24}$/i.test(listingId)) {
-        return NextResponse.json({ error: 'Invalid ID' }, { status: 400 });
-    }
 
     const { visibility } = await request.json().catch(() => ({}));
     if (!isListingVisibility(visibility)) {
@@ -23,19 +15,7 @@ export async function PATCH(
         }, { status: 400 });
     }
 
-    const existing = await prisma.listing.findUnique({
-        where: { id: listingId },
-        select: { id: true }
-    });
-    if (!existing) {
-        return NextResponse.json({ error: 'Listing not found' }, { status: 404 });
-    }
-
-    const listing = await prisma.listing.update({
-        where: { id: listingId },
-        data: { visibility },
-        select: { id: true, visibility: true }
-    });
-
-    return NextResponse.json(listing);
+    const { count } = await prisma.listing.updateMany({ where: { id: ids.listingId }, data: { visibility } });
+    if (!count) return NextResponse.json({ error: 'Listing not found' }, { status: 404 });
+    return NextResponse.json({ id: ids.listingId, visibility });
 }

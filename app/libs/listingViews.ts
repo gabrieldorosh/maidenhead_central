@@ -1,4 +1,5 @@
-import { findBySlug, isListingId } from './listingAddress';
+import { findBySlug } from './listingAddress';
+import { isObjectId } from './objectId';
 
 // Listing page views from Vercel Web Analytics, which the site already uses.
 // https://vercel.com/docs/analytics/web-analytics-api
@@ -28,7 +29,7 @@ export function viewsByHome(rows: PathViews[], listings: ViewedListing[]): Recor
     for (const { requestPath, pageviews } of rows) {
         const address = requestPath?.match(/^\/listings\/([^/]+)\/?$/)?.[1];
         if (!address) continue;
-        const listing = isListingId(address)
+        const listing = isObjectId(address)
             ? listings.find((l) => l.id === address.toLowerCase())
             : findBySlug(listings, address);
         if (listing) views[listing.id] += pageviews ?? 0;

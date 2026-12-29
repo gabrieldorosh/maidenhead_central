@@ -1,4 +1,5 @@
 import { after, NextRequest, NextResponse } from 'next/server';
+import { isObjectId } from '@/app/libs/objectId';
 import prismadb from '@/app/libs/prismadb';
 import getCurrentUser from '@/app/actions/getCurrentUser';
 import { overlappingReservations, validateBooking } from '@/app/libs/bookingRules';
@@ -24,7 +25,7 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        if (!listingId || typeof listingId !== 'string' || !/^[a-f0-9]{24}$/i.test(listingId)) {
+        if (!isObjectId(listingId)) {
             return NextResponse.json({ error: 'Listing not found' }, { status: 404 });
         }
 

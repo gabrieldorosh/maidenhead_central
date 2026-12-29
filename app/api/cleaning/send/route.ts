@@ -2,12 +2,12 @@ import { siteUrl } from '@/app/libs/siteUrl';
 import { NextResponse } from 'next/server';
 import { sendEmail } from '@/app/libs/sendEmail';
 
+import { isObjectId } from '@/app/libs/objectId';
 import prisma from '@/app/libs/prismadb';
 import { requireAdmin } from '@/app/libs/admin';
 import { getTurnovers, withAssignments } from '@/app/libs/cleaningSchedule.server';
 import { createCleanerAllocationEmail } from '@/app/libs/cleanerEmails';
 
-const OBJECT_ID = /^[a-f0-9]{24}$/i;
 const MAX_DAYS = 120;
 
 /**
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
 
     const body = await request.json().catch(() => null);
     const cleanerId = body?.cleanerId;
-    if (typeof cleanerId !== 'string' || !OBJECT_ID.test(cleanerId)) {
+    if (!isObjectId(cleanerId)) {
         return NextResponse.json({ error: 'Choose a cleaner' }, { status: 400 });
     }
     const key = typeof body?.key === 'string' ? body.key : null;

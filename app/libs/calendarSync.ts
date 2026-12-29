@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import prisma from './prismadb';
 import * as ical from 'node-ical';
 import { assertAllowedIcsUrl } from './icsUrl';
+import { lockCalendar } from './holdDates';
 import { createDoubleBookingEmail } from './hostEmails';
 import { notifyHosts } from './notifyHosts';
 import { DEMO_SYNC_OFF_MESSAGE, isDemoMode } from './demo';
@@ -113,7 +114,7 @@ export default async function calendarSync(options: CalendarSyncOptions) {
         // calendar as it was. Touching the listing first makes two syncs, or a
         // sync and an accepted request, take turns instead of missing each other.
         const { plan, forceDeleted, clashes } = await withRetry(() => prisma.$transaction(async (tx) => {
-            await tx.listing.update({ where: { id: listingId }, data: { bookingLockedAt: new Date() }, select: { id: true } });
+            await lockCalendar(tx, listingId);
 
             // Synced reservations that overlap the feed's window. Includes stays
             // in progress, so they are matched instead of imported again.

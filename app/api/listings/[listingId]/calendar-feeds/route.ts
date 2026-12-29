@@ -1,24 +1,20 @@
 import { NextResponse } from 'next/server';
 
 import prisma from '@/app/libs/prismadb';
-import { requireAdmin } from '@/app/libs/admin';
+import { requireAdminFor } from '@/app/libs/admin';
 import { toPublicFeed, validateNewFeed } from '@/app/libs/calendarFeeds';
 
 export const dynamic = 'force-dynamic';
-
-const isObjectId = (value?: string) => !!value && /^[a-f0-9]{24}$/i.test(value);
 
 const feedSelect = {
     id: true, name: true, url: true, lastSyncAt: true, lastSyncSummary: true, lastSyncError: true, lastSyncErrorAt: true,
 } as const;
 
 /** Admins list a listing's extra calendar feeds (#43). */
-export async function GET(_request: Request, { params }: { params: Promise<{ listingId?: string }> }) {
-    const { response } = await requireAdmin();
+export async function GET(_request: Request, { params }: { params: Promise<{ listingId: string }> }) {
+    const { ids, response } = await requireAdminFor(params);
     if (response) return response;
-
-    const { listingId } = await params;
-    if (!isObjectId(listingId)) return NextResponse.json({ error: 'Listing not found' }, { status: 404 });
+    const { listingId } = ids;
 
     const feeds = await prisma.listingCalendarFeed.findMany({
         where: { listingId },
@@ -29,12 +25,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ lis
 }
 
 /** Admins connect another calendar, e.g. Booking.com. Body: { name, url } */
-export async function POST(request: Request, { params }: { params: Promise<{ listingId?: string }> }) {
-    const { response } = await requireAdmin();
+export async function POST(request: Request, { params }: { params: Promise<{ listingId: string }> }) {
+    const { ids, response } = await requireAdminFor(params);
     if (response) return response;
-
-    const { listingId } = await params;
-    if (!isObjectId(listingId)) return NextResponse.json({ error: 'Listing not found' }, { status: 404 });
+    const { listingId } = ids;
 
     const listing = await prisma.listing.findUnique({
         where: { id: listingId },

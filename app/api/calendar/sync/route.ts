@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import calendarSync from '@/app/libs/calendarSync';
 import { requireAdmin } from '@/app/libs/admin';
+import { isObjectId } from '@/app/libs/objectId';
 import prisma from '@/app/libs/prismadb';
 import { ICS_URL_ERROR, isAllowedIcsUrl } from '@/app/libs/icsUrl';
 import { recordSyncFailure, recordSyncSuccess, syncErrorText } from '@/app/libs/calendarSyncStatus.server';
@@ -15,7 +16,7 @@ export async function POST(request: Request) {
         // request body, so it has been validated by the listing ICS route.
         const { listingId, forceResync = false } = body;
 
-        if (typeof listingId !== 'string' || !/^[a-f0-9]{24}$/i.test(listingId)) {
+        if (!isObjectId(listingId)) {
             return NextResponse.json({ error: 'Missing listingId' }, { status: 400 });
         }
 

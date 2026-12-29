@@ -2,17 +2,15 @@
 // (Listing.slug); until they do it's made from the name. Links with the id, or
 // with an address the home used before, still work (getListingById).
 
-export const MAX_SLUG_LENGTH = 60;
+import { isObjectId } from './objectId';
 
-const LISTING_ID = /^[a-f0-9]{24}$/i;
+export const MAX_SLUG_LENGTH = 60;
 
 interface Addressed {
     id: string;
     title: string;
     slug?: string | null;
 }
-
-export const isListingId = (value: string) => LISTING_ID.test(value);
 
 // "Stonefield Park" -> "stonefield-park". Null when nothing usable is left.
 export function slugify(text: string): string | null {
@@ -24,7 +22,7 @@ export function slugify(text: string): string | null {
         .replace(/[^a-z0-9]+/g, '-')
         .slice(0, MAX_SLUG_LENGTH)
         .replace(/^-+|-+$/g, '');
-    return slug && !isListingId(slug) ? slug : null;
+    return slug && !isObjectId(slug) ? slug : null;
 }
 
 export const listingSlug = (listing: Addressed) => listing.slug || slugify(listing.title) || listing.id;

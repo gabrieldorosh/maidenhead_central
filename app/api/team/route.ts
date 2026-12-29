@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { NextResponse } from 'next/server';
 
+import { isObjectId } from '@/app/libs/objectId';
 import prisma from '@/app/libs/prismadb';
 import { isAdminEmail, requireAdmin } from '@/app/libs/admin';
 import { MAX_CLEANER_PAY, readCleanerPay } from '@/app/libs/cleanerPay';
@@ -49,7 +50,7 @@ export async function PUT(request: Request) {
     }
 
     const listingIds: string[] = Array.isArray(body?.listingIds)
-        ? body.listingIds.filter((id: unknown): id is string => typeof id === 'string' && /^[a-f0-9]{24}$/i.test(id))
+        ? body.listingIds.filter(isObjectId)
         : [];
 
     // Left out: their usual pay stays as it is

@@ -1,7 +1,8 @@
 import { cache } from 'react';
 
 import prisma from '../libs/prismadb';
-import { findBySlug, isListingId } from '../libs/listingAddress';
+import { findBySlug } from '../libs/listingAddress';
+import { isObjectId } from '../libs/objectId';
 
 interface IParams {
     // The id, or the readable part of the web address
@@ -29,7 +30,7 @@ const loadListing = cache(async (listingId: string | undefined, includePrivate: 
 
         // Unknown addresses show "Listing not found" instead of an error page.
         // There are only a few homes, so matching them here is cheap.
-        const id = isListingId(listingId)
+        const id = isObjectId(listingId)
             ? listingId
             : findBySlug(await prisma.listing.findMany({
                 select: { id: true, title: true, slug: true, oldSlugs: true },

@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
 
+import { isObjectId } from '@/app/libs/objectId';
 import prisma from '@/app/libs/prismadb';
 import { requireAdmin } from '@/app/libs/admin';
 import { MAX_CLEANER_PAY, readCleanerPay } from '@/app/libs/cleanerPay';
 import { turnoverKey } from '@/app/libs/cleaningSchedule';
 
-const OBJECT_ID = /^[a-f0-9]{24}$/i;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Admin allocates a clean to a cleaner (or nobody), leaves notes for them and sets its pay. */
@@ -17,7 +17,7 @@ export async function PUT(request: Request) {
     const listingId = body?.listingId;
     const date = body?.date;
     const kind = body?.kind === 'refresh' ? 'refresh' : undefined;
-    if (typeof listingId !== 'string' || !OBJECT_ID.test(listingId) || typeof date !== 'string' || !DAY.test(date)) {
+    if (!isObjectId(listingId) || typeof date !== 'string' || !DAY.test(date)) {
         return NextResponse.json({ error: 'Unknown clean' }, { status: 400 });
     }
 
@@ -27,7 +27,7 @@ export async function PUT(request: Request) {
     const cleanerId = body?.cleanerId || null;
     let usualPay: number | null = null;
     if (cleanerId !== null) {
-        if (typeof cleanerId !== 'string' || !OBJECT_ID.test(cleanerId)) {
+        if (!isObjectId(cleanerId)) {
             return NextResponse.json({ error: 'Unknown cleaner' }, { status: 400 });
         }
         const cleaner = await prisma.user.findUnique({ where: { id: cleanerId }, select: { role: true, cleanerPay: true } });

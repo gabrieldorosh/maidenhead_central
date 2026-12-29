@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import getCurrentUser from "@/app/actions/getCurrentUser";
+import { isObjectId } from "@/app/libs/objectId";
 import prisma from "@/app/libs/prismadb";
 import { manageableListingWhere } from "@/app/libs/admin";
 
@@ -21,7 +22,7 @@ export async function DELETE(
     const { reservationId } = await params;
 
     // Malformed IDs would make the ObjectId queries below throw (a 500)
-    if (!reservationId || !/^[a-f0-9]{24}$/i.test(reservationId)) {
+    if (!isObjectId(reservationId)) {
         return NextResponse.json({ error: 'Reservation not found' }, { status: 404 });
     }
 

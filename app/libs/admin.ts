@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { NextResponse } from 'next/server';
 
 import getCurrentUser from '@/app/actions/getCurrentUser';
+import { isObjectId } from './objectId';
 
 // Admins are users with role "admin" (#61), plus anyone whose email is in
 // the ADMIN_EMAILS env var (comma-separated), so there is always a way in.
@@ -49,21 +50,20 @@ export async function requireAdmin(): Promise<
     return { user };
 }
 
-// For API routes: returns the signed-in admin or cleaner, or a 401/403 response.
-export async function requireStaff(): Promise<
-    { user: CurrentUser; response?: undefined } | { user?: undefined; response: NextResponse }
-> {
-    const user = await getCurrentUser();
-
-    if (!user) {
-        return { response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
+/**
+ * For admin-only API routes about one thing, e.g. /api/listings/[listingId]:
+ * the ids from the web address, or a 401, 403 or 404 response.
+ */
+export async function requireAdminFor<Ids extends Record<string, string>>(
+    params: Promise<Ids>
+): Promise<{ ids: Ids; response?: undefined } | { ids?: undefined; response: NextResponse }> {
+    const { response } = await requireAdmin();
+    if (response) return { response };
+    const ids = await params;
+    if (!Object.values(ids).every(isObjectId)) {
+        return { response: NextResponse.json({ error: 'Not found' }, { status: 404 }) };
     }
-
-    if (!user.isAdmin && !user.isCleaner) {
-        return { response: NextResponse.json({ error: 'Staff only' }, { status: 403 }) };
-    }
-
-    return { user };
+    return { ids };
 }
 
 /**
