@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { applyOffers, currentOffers, describeDiscount, discountApplies, validateDiscounts } from './discounts';
+import { applyOffers, currentOffers, describeDiscount, discountApplies, offersByName, validateDiscounts } from './discounts';
 
 const week = { id: 'w', label: 'Week offer', percent: 10, minNights: 5 };
 const winter = { id: 'x', label: 'Winter', amount: 50, startDate: '2027-01-01', endDate: '2027-02-28' };
@@ -35,6 +35,51 @@ describe('applyOffers', () => {
     it('rounds to the penny and handles no discounts', () => {
         expect(applyOffers(2466, 5, [{ id: 'a', label: 'A', percent: 13.89 }])[0].amount).toBe(342.53);
         expect(applyOffers(500, 2, null)).toEqual([]);
+    });
+});
+
+describe('offers for certain nights', () => {
+    const january = [
+        { id: 'a', label: 'January offer', percent: 40, startDate: '2027-01-04', endDate: '2027-01-07', onNights: true },
+        { id: 'b', label: 'January offer', percent: 30, startDate: '2027-01-08', endDate: '2027-01-10', onNights: true },
+        { id: 'w', label: 'Weekly stay', percent: 10, minNights: 7 },
+    ];
+
+    it('takes each off only the nights it covers, first and last included', () => {
+        expect(applyOffers(300, 3, january, '2027-01-04')).toEqual([{ id: 'a', label: 'January offer', amount: 120 }]);
+        expect(applyOffers(300, 3, january, '2027-01-02')).toEqual([{ id: 'a', label: 'January offer', amount: 40 }]); // the night of the 4th
+        expect(applyOffers(300, 3, january, '2027-01-07')).toEqual([{ id: 'a', label: 'January offer', amount: 100 }]); // 40 + 30 + 30
+        expect(applyOffers(300, 3, january, '2027-01-01')).toEqual([]); // leaves on the 4th
+    });
+
+    it('gives the other nights the best offer for the stay, without stacking', () => {
+        expect(applyOffers(800, 8, january, '2027-01-07')).toEqual([
+            { id: 'a', label: 'January offer', amount: 130 }, // 40 + 3 × 30
+            { id: 'w', label: 'Weekly stay', amount: 40 }, // 4 × 10
+        ]);
+    });
+
+    it('gives way to an amount off that saves more, and to no dates', () => {
+        const fixed = { id: 'f', label: 'Fixed', amount: 200 };
+        expect(applyOffers(300, 3, [...january, fixed], '2027-01-04')).toEqual([{ id: 'f', label: 'Fixed', amount: 200 }]);
+        expect(applyOffers(300, 3, january, null)).toEqual([]);
+    });
+
+    it('needs a percentage and both dates', () => {
+        const night = { label: 'A', percent: 10, startDate: '2027-01-04', endDate: '2027-01-05', onNights: true };
+        const result = validateDiscounts([night], () => 'x');
+        expect(result.ok && result.discounts[0]).toMatchObject({ onNights: true });
+        expect(validateDiscounts([{ ...night, endDate: '' }], () => 'x').ok).toBe(false);
+        expect(validateDiscounts([{ ...night, percent: '', amount: 10 }], () => 'x').ok).toBe(false);
+    });
+
+    it('reads as one offer on a card', () => {
+        expect(offersByName(january)).toEqual([
+            { id: 'a', label: 'January offer', headline: 'Up to 40% off' },
+            { id: 'w', label: 'Weekly stay', headline: '10% off' },
+        ]);
+        expect(offersByName([january[0], { ...january[0], id: 'c', percent: 44, minNights: 7 }])[0].headline).toBe('40% off');
+        expect(describeDiscount(january[0])).toBe('40% off, nights from 2027-01-04 to 2027-01-07');
     });
 });
 

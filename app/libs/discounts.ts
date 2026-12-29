@@ -2,7 +2,8 @@
 // or a fixed amount off the stay, optionally only for stays of a minimum
 // length or with check-in between two dates. A stay gets the one that takes
 // the most off, up to MAX_OFFER_SHARE of the stay; the 5% direct booking
-// discount then comes off what is left and cleaning.
+// discount then comes off what is left and cleaning. A percentage can also be
+// for certain nights, like Airbnb's: each night then gets its best offer.
 import { roundMoney, parseMoney } from './money';
 import { ukDateKey } from './ukTime';
 
@@ -14,6 +15,7 @@ export interface ListingDiscount {
     minNights?: number | null;
     startDate?: string | null; // check-in on or after, YYYY-MM-DD
     endDate?: string | null; // check-in on or before, YYYY-MM-DD
+    onNights?: boolean | null; // the dates are nights of the stay, not check-in days
 }
 
 export interface AppliedOffer {
@@ -36,18 +38,41 @@ export function discountApplies(discount: ListingDiscount, nights: number, check
     return true;
 }
 
-// The offer for a stay: offers don't stack, so the guest gets the one that
-// takes the most off (a list of one, or empty). Never more than 80% off.
+// Night of the stay as YYYY-MM-DD: 0 is the first
+const nightKey = (checkIn: string, index: number) =>
+    new Date(Date.parse(`${checkIn}T00:00:00Z`) + index * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+// The offers for a stay. They don't stack: the guest gets the one that takes
+// the most off, or the best one for each night when some are for certain
+// nights. Biggest first; offers with the same name are added up as one line.
+// Never more than 80% off.
 export function applyOffers(subtotal: number, nights: number, discounts: ListingDiscount[] | null | undefined, checkIn?: string | null): AppliedOffer[] {
     const cap = roundMoney(subtotal * MAX_OFFER_SHARE);
     let best: AppliedOffer | null = null;
-    for (const discount of discounts ?? []) {
-        if (!discountApplies(discount, nights, checkIn)) continue;
+    const longEnough = (discounts ?? []).filter((d) => !d.minNights || nights >= d.minNights);
+    const wholeStay = longEnough.filter((d) => !d.onNights && discountApplies(d, nights, checkIn));
+    for (const discount of wholeStay) {
         const raw = discount.percent ? (subtotal * discount.percent) / 100 : discount.amount ?? 0;
         const amount = roundMoney(Math.min(raw, cap));
         if (amount > 0 && (!best || amount > best.amount)) best = { id: discount.id, label: discount.label, amount };
     }
-    return best ? [best] : [];
+    const single = best ? [best] : [];
+
+    const forNights = longEnough.filter((d) => d.onNights && d.percent);
+    if (!forNights.length || !checkIn || nights < 1) return single;
+    const everyNight = wholeStay.filter((d) => d.percent);
+    const lines = new Map<string, { id: string; percents: number }>();
+    for (let i = 0; i < nights; i++) {
+        const night = nightKey(checkIn, i);
+        const top = featuredOffer([...everyNight, ...forNights.filter((d) => discountApplies(d, nights, night))]);
+        if (!top) continue;
+        const line = lines.get(top.label) ?? { id: top.id, percents: 0 };
+        lines.set(top.label, { ...line, percents: line.percents + Math.min(top.percent ?? 0, MAX_OFFER_SHARE * 100) });
+    }
+    const nightly = Array.from(lines, ([label, { id, percents }]) => ({ id, label, amount: roundMoney((subtotal / nights) * (percents / 100)) }))
+        .sort((a, b) => b.amount - a.amount);
+    const total = nightly.reduce((sum, { amount }) => sum + amount, 0);
+    return total > (single[0]?.amount ?? 0) ? nightly : single;
 }
 
 // Short headline for a discount, e.g. "10% off" or "£50 off"
@@ -63,7 +88,7 @@ export function discountConditions(discount: ListingDiscount): string | null {
     };
     const parts: string[] = [];
     if (discount.minNights && discount.minNights > 1) parts.push(`${discount.minNights}+ nights`);
-    if (discount.startDate && discount.endDate) parts.push(`check-in ${day(discount.startDate)} to ${day(discount.endDate)}`);
+    if (discount.startDate && discount.endDate) parts.push(`${discount.onNights ? 'nights from' : 'check-in'} ${day(discount.startDate)} to ${day(discount.endDate)}`);
     else if (discount.startDate) parts.push(`check-in from ${day(discount.startDate)}`);
     else if (discount.endDate) parts.push(`check-in until ${day(discount.endDate)}`);
     if (!parts.length) return null;
@@ -77,6 +102,19 @@ export function featuredOffer(discounts: ListingDiscount[]): ListingDiscount | n
     const byPercent = discounts.filter((d) => d.percent).sort((a, b) => (b.percent ?? 0) - (a.percent ?? 0));
     if (byPercent.length) return byPercent[0];
     return [...discounts].sort((a, b) => (b.amount ?? 0) - (a.amount ?? 0))[0];
+}
+
+// One line per name for a card, e.g. "January offer · Up to 40% off". Of
+// several with the same name, the ones for the shortest stays count.
+export function offersByName(discounts: ListingDiscount[]): { id: string; label: string; headline: string }[] {
+    return Array.from(new Set(discounts.map(({ label }) => label)), (label) => {
+        const same = discounts.filter((d) => d.label === label);
+        const shortest = Math.min(...same.map((d) => d.minNights ?? 0));
+        const open = same.filter((d) => (d.minNights ?? 0) === shortest);
+        const top = featuredOffer(open)!;
+        const varies = open.some((d) => d.percent !== top.percent || d.amount !== top.amount);
+        return { id: top.id, label, headline: `${varies ? 'Up to ' : ''}${discountHeadline(top)}` };
+    });
 }
 
 // The nightly price once an offer is taken off, for listing cards. A percentage
@@ -97,7 +135,7 @@ export function describeDiscount(discount: ListingDiscount): string {
     const off = discount.percent ? `${discount.percent}% off` : `£${discount.amount} off`;
     const parts = [off];
     if (discount.minNights && discount.minNights > 1) parts.push(`stays of ${discount.minNights}+ nights`);
-    if (discount.startDate && discount.endDate) parts.push(`check-in ${discount.startDate} to ${discount.endDate}`);
+    if (discount.startDate && discount.endDate) parts.push(`${discount.onNights ? 'nights from' : 'check-in'} ${discount.startDate} to ${discount.endDate}`);
     else if (discount.startDate) parts.push(`check-in from ${discount.startDate}`);
     else if (discount.endDate) parts.push(`check-in until ${discount.endDate}`);
     return parts.join(', ');
@@ -141,13 +179,17 @@ export function validateDiscounts(input: unknown, makeId: () => string): Result 
         if (startDate && endDate && endDate < startDate) {
             return { ok: false, error: `"${label}": the end date is before the start date` };
         }
+        const onNights = item.onNights === true;
+        if (onNights && (percent === null || !startDate || !endDate)) {
+            return { ok: false, error: `"${label}": a discount for certain nights needs a percentage, a first night and a last night` };
+        }
         const id = typeof item.id === 'string' && /^[a-z0-9-]{1,40}$/i.test(item.id) ? item.id : makeId();
-        discounts.push({ id, label, percent, amount, minNights, startDate, endDate });
+        discounts.push({ id, label, percent, amount, minNights, startDate, endDate, ...(onNights ? { onNights } : {}) });
     }
     return { ok: true, discounts };
 }
 
-// Offers still open to new bookings (not past their last check-in date), for listing cards
+// Offers still open to new bookings (not past their last check-in date or night), for listing cards
 export function currentOffers(discounts: ListingDiscount[] | null | undefined, today = ukDateKey()): ListingDiscount[] {
     return (discounts ?? []).filter((discount) => !discount.endDate || discount.endDate >= today);
 }
