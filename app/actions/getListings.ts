@@ -1,6 +1,8 @@
+import { Prisma } from '@prisma/client';
+
 import prisma from '../libs/prismadb';
-import { ListingQuery } from '../types';
 import { publicListingWhere } from '../libs/listingVisibility';
+import { toSafeListing } from '../libs/safeListing';
 
 const TIMEZONE_SLACK_MS = 12 * 60 * 60 * 1000;
 
@@ -32,84 +34,37 @@ interface IListingOptions {
 }
 
 export default async function getListings(
-  params: IListingParams,
-  options: IListingOptions = {}
+  { guestCount, roomCount, bathroomCount, startDate, endDate, locationValue, category }: IListingParams,
+  { includePrivate = false, includeHidden = false }: IListingOptions = {}
 ) {
-  try {
-    const {
-      guestCount,
-      roomCount,
-      bathroomCount,
-      startDate,
-      endDate,
-      locationValue,
-      category
-    } = params;
+  // Prisma ignores filters that are undefined
+  const where: Prisma.ListingWhereInput = {
+    ...(!includeHidden && publicListingWhere),
+    category: text(category),
+    locationValue: text(locationValue),
+    roomCount: atLeast(roomCount),
+    guestCount: atLeast(guestCount),
+    bathroomCount: atLeast(bathroomCount),
+    NOT: startDate && endDate ? bookedBetween(new Date(startDate), new Date(endDate)) : undefined,
+  };
+  const listings = await prisma.listing.findMany({ where, orderBy: { createdAt: 'desc' } });
+  return listings.map((listing) => toSafeListing(listing, includePrivate));
+}
 
-    const query: ListingQuery = {};
-
-    if (!options.includeHidden) {
-      query.OR = publicListingWhere.OR;
-    }
-
-    // Prisma ignores filters that are undefined
-    query.category = text(category);
-    query.locationValue = text(locationValue);
-    query.roomCount = atLeast(roomCount);
-    query.guestCount = atLeast(guestCount);
-    query.bathroomCount = atLeast(bathroomCount);
-
-    if (startDate && endDate) {
-      const searchStart = new Date(startDate);
-      const searchEnd = new Date(endDate);
-
-      if (!isNaN(searchStart.getTime()) && !isNaN(searchEnd.getTime())) {
-        // Hide listings with any reservation that overlaps the stay. A stay
-        // ending on another's check-in day (or starting on its check-out day)
-        // doesn't overlap. Search dates are local midnights from the browser
-        // while imported reservations are stored at UTC midnight, so allow 12
-        // hours of slack either side.
-        query.NOT = {
-          reservations: {
-            some: {
-              OR: [
-                {
-                  startDate: { lt: new Date(searchEnd.getTime() - TIMEZONE_SLACK_MS) },
-                  endDate: { gt: new Date(searchStart.getTime() + TIMEZONE_SLACK_MS) },
-                },
-              ]
-            }
-          }
-        }
-      }
-    };
-
-    const listings = await prisma.listing.findMany({
-      where: query,
-      orderBy: {
-          createdAt: 'desc'
-      }
-    });
-
-    const safeListings = listings.map((listing) => ({
-      ...listing,
-      icsUrl: options.includePrivate ? listing.icsUrl : null,
-      icalExportToken: options.includePrivate ? listing.icalExportToken : null,
-      createdAt: listing.createdAt.toISOString(),
-      lastIcsSyncAt: listing.lastIcsSyncAt?.toISOString() || null,
-      // Sync status is for admins only
-      lastIcsSyncSummary: options.includePrivate ? listing.lastIcsSyncSummary : null,
-      lastIcsSyncError: options.includePrivate ? listing.lastIcsSyncError : null,
-      lastIcsSyncErrorAt: options.includePrivate ? listing.lastIcsSyncErrorAt?.toISOString() || null : null,
-    }));
-
-    return safeListings;
-  } catch (error: unknown) {
-    // Narrow down the type of error
-    if (error instanceof Error) {
-      throw new Error(error.message);
-    }
-    // If the error is not an instance of Error, throw a new error
-    throw new Error('An unknown error occurred')
-  }
+// Homes with a stay that overlaps the search. A stay ending on another's
+// check-in day (or starting on its check-out day) doesn't overlap. Search dates
+// are local midnights from the browser while imported reservations are stored
+// at UTC midnight, so allow 12 hours of slack either side.
+function bookedBetween(start: Date, end: Date): Prisma.ListingWhereInput | undefined {
+  if (isNaN(start.getTime()) || isNaN(end.getTime())) return undefined;
+  return {
+    reservations: {
+      some: {
+        OR: [{
+          startDate: { lt: new Date(end.getTime() - TIMEZONE_SLACK_MS) },
+          endDate: { gt: new Date(start.getTime() + TIMEZONE_SLACK_MS) },
+        }],
+      },
+    },
+  };
 }

@@ -1,4 +1,4 @@
-import { Listing, Prisma, Reservation, User } from "@prisma/client";
+import { Listing, Reservation, User } from "@prisma/client";
 
 export type SafeUser = Omit<
     User,
@@ -44,35 +44,4 @@ export type SearchQueryParams = {
     startDate?: string;
     endDate?: string;
     [key: string]: string | number | boolean | null | undefined | (string | number | boolean | null | undefined)[];
-}
-
-export type ReservationQuery = {
-    userId?: string;
-    listing?: Prisma.ListingWhereInput;
-    endDate?: { gte?: Date; lt?: Date };
-}
-
-export type RangeFilter = {
-    gte: number;
-}
-
-export type ReservationConflict = {
-    endDate?: { gt: Date };
-    startDate?: { lt: Date };
-}
-
-export type ListingQuery = {
-    OR?: Prisma.ListingWhereInput[];
-    category?: string;
-    roomCount?: RangeFilter;
-    guestCount?: RangeFilter;
-    bathroomCount?: RangeFilter;
-    locationValue?: string;
-    NOT?: {
-        reservations: {
-            some: {
-                OR: ReservationConflict[];
-            };
-        };
-    };
 }
