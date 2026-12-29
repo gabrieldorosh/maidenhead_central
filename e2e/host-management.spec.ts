@@ -324,9 +324,13 @@ test.describe('host management journey', () => {
         await page.goto('/listings/stonefield-park');
         await expect(page.getByText('Sleeps 3, plus 1 on a sofa bed')).toBeVisible();
         await expect(page.getByText('2 bedrooms, plus 1 optional')).toBeVisible();
-        const list = page.getByRole('region', { name: 'Beds and bathrooms' });
+        await expect(page.getByText('King bed')).toHaveCount(0); // hidden until it's opened
+        await page.getByRole('button', { name: /^Beds and bathrooms/ }).click();
+        const list = page.getByRole('dialog', { name: 'Beds and bathrooms' });
         await expect(list.getByRole('listitem').filter({ hasText: 'Bedroom 1' })).toHaveText('Bedroom 1King bed');
         await expect(list.getByRole('listitem').filter({ hasText: 'Bedroom 2' })).toContainText('Not included in the price');
+        await list.getByRole('button', { name: 'Close' }).click();
+        await expect(list).toHaveCount(0);
         await expect(page.getByRole('region', { name: 'Access' }).getByRole('listitem')).toHaveCount(2);
         await expect(page.getByRole('link', { name: "Read Stonefield Park's reviews on Airbnb" })).toHaveAttribute('href', /airbnb\.co\.uk\/rooms/);
         await page.getByRole('button', { name: /^House rules/ }).click();

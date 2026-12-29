@@ -3,6 +3,7 @@ import { PiBathtubBold, PiBedBold, PiCouchBold } from 'react-icons/pi';
 import { ListingExtra, extraPriceLabel } from '@/app/libs/extras';
 import { HomeRoom, sofaBedGuests } from '@/app/libs/homeRooms';
 import { formatPounds } from '@/app/libs/money';
+import InfoDialogBox from './InfoDialogBox';
 
 interface RoomListProps {
     rooms?: HomeRoom[] | null;
@@ -14,20 +15,25 @@ interface RoomListProps {
 const icons: Record<string, typeof PiBedBold> = { bedroom: PiBedBold, bathroom: PiBathtubBold, living: PiCouchBold };
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-// Hidden until the host has listed the rooms
+// A small box; the rooms open in a popup. Not shown until the host has listed them.
 const RoomList: React.FC<RoomListProps> = ({ rooms, extras, guestCount, madeUpBeds }) => {
     if (!rooms?.length) return null;
     const sofaBed = sofaBedGuests(guestCount, madeUpBeds);
+    const optional = rooms.filter((room) => room.optional).map((room) => room.name);
+    // What a guest should know without opening it
+    const summary = [
+        sofaBed > 0 && `Beds are made up for ${madeUpBeds} guests. Please bring bedding for the sofa bed.`,
+        optional.length > 0 && `${optional.join(' and ')} ${optional.length === 1 ? 'is' : 'are'} not included in the price.`,
+    ].filter(Boolean).join(' ') || 'See what is in each room.';
 
     return (
-        <section aria-labelledby="rooms-heading">
-            <h2 id="rooms-heading" className="text-xl font-bold text-ink">Beds and bathrooms</h2>
+        <InfoDialogBox id="rooms" icon={PiBedBold} title="Beds and bathrooms" summary={summary}>
             {sofaBed > 0 && (
-                <p className="mt-2 text-slate-700">
+                <p className="mt-3 text-slate-700">
                     Beds are made up for {madeUpBeds} guests. The other {sofaBed === 1 ? 'one sleeps' : `${sofaBed} sleep`} on a sofa bed: please bring pillows and bedding for it.
                 </p>
             )}
-            <ul className="mt-3 grid gap-x-6 gap-y-4 sm:grid-cols-2">
+            <ul className="mt-4 grid gap-x-6 gap-y-4 sm:grid-cols-2">
                 {rooms.map((room, index) => {
                     const Icon = icons[room.kind] ?? PiBedBold;
                     const extra = room.optional ? extras?.find(({ name }) => sameName(name, room.name)) : null;
@@ -49,7 +55,7 @@ const RoomList: React.FC<RoomListProps> = ({ rooms, extras, guestCount, madeUpBe
                     );
                 })}
             </ul>
-        </section>
+        </InfoDialogBox>
     );
 };
 
