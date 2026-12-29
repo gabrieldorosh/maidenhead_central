@@ -207,7 +207,7 @@ export async function resetDemoData(prisma: PrismaClient, now = new Date()) {
 
     await prisma.user.update({
         where: { id: cleaner.id },
-        data: { cleanerListingIds: Object.values(listings).map((l) => l.id) },
+        data: { cleanerListingIds: Object.values(listings).map((l) => l.id), cleanerPay: 60 },
     });
     await prisma.user.update({
         where: { id: guest.id },
@@ -343,6 +343,17 @@ export async function resetDemoData(prisma: PrismaClient, now = new Date()) {
             date: cleanDate,
             cleanerId: cleaner.id,
             note: 'Next guests have a baby: please set up the travel cot.',
+        },
+    });
+    // And the last one at Edith Road, a bigger home paid more than usual
+    const pastCleanDate = ukDateKey(day(-6, now));
+    await prisma.cleanAssignment.create({
+        data: {
+            key: turnoverKey({ listingId: listings.edith.id, checkOut: pastCleanDate }),
+            listingId: listings.edith.id,
+            date: pastCleanDate,
+            cleanerId: cleaner.id,
+            pay: 120,
         },
     });
 

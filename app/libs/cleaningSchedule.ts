@@ -2,21 +2,6 @@
 // check-in at that property so cleaners know how long they have. Pure logic,
 // so it can be tested without a database.
 
-// Placeholder pay per clean, to be confirmed with the client. Override with
-// CLEANING_FEE_GBP once agreed.
-export const PLACEHOLDER_CLEANING_FEE_GBP = 50;
-
-export function getCleaningFee(env: Record<string, string | undefined> = process.env): {
-    amount: number;
-    isPlaceholder: boolean;
-} {
-    const raw = env.CLEANING_FEE_GBP?.trim();
-    if (raw && /^\d+(\.\d{1,2})?$/.test(raw)) {
-        return { amount: Number(raw), isPlaceholder: false };
-    }
-    return { amount: PLACEHOLDER_CLEANING_FEE_GBP, isPlaceholder: true };
-}
-
 const ukDay = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Europe/London',
     year: 'numeric',

@@ -2,7 +2,7 @@ import { Listing, Prisma, Reservation, User } from "@prisma/client";
 
 export type SafeUser = Omit<
     User,
-    "createdAt" | "updatedAt" | "emailVerified" | "hashedPassword" | "passwordChangedAt" | "knownDevices"
+    "createdAt" | "updatedAt" | "emailVerified" | "hashedPassword" | "passwordChangedAt" | "knownDevices" | "cleanerPay"
 > & {
     createdAt: string;
     updatedAt: string;

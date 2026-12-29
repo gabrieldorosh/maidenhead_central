@@ -1,7 +1,6 @@
 import EmptyState from '../components/EmptyState';
 
 import getCurrentUser from '../actions/getCurrentUser';
-import { getCleaningFee } from '../libs/cleaningSchedule';
 import { SERVICE_FEE_RATE } from '../libs/earnings';
 import { getYearEarnings, readYearAndHome, YearHomeParams } from '../libs/earnings.server';
 import EarningsClient from './EarningsClient';
@@ -31,7 +30,6 @@ const EarningsPage = async ({ searchParams }: Props) => {
             homes={homes}
             selectedHome={selectedHome}
             thisYear={thisYear}
-            cleaningFee={getCleaningFee()}
             serviceFeeRate={SERVICE_FEE_RATE}
         />
     );

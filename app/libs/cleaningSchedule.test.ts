@@ -5,9 +5,7 @@ import {
     buildTurnovers,
     turnoverKey,
     diffSchedules,
-    getCleaningFee,
     hasChanges,
-    PLACEHOLDER_CLEANING_FEE_GBP,
     scheduleChangesSince,
     ScheduleReservation,
     Turnover,
@@ -17,22 +15,6 @@ import {
 const utc = (d: string) => new Date(`${d}T00:00:00.000Z`);
 const bst = (d: string) => new Date(new Date(`${d}T00:00:00.000Z`).getTime() - 60 * 60 * 1000); // browser midnight in summer
 const stay = (listingId: string, start: Date, end: Date): ScheduleReservation => ({ listingId, startDate: start, endDate: end });
-
-describe('getCleaningFee', () => {
-    it('defaults to the £50 placeholder', () => {
-        expect(getCleaningFee({})).toEqual({ amount: PLACEHOLDER_CLEANING_FEE_GBP, isPlaceholder: true });
-        expect(PLACEHOLDER_CLEANING_FEE_GBP).toBe(50);
-    });
-
-    it('uses CLEANING_FEE_GBP once agreed', () => {
-        expect(getCleaningFee({ CLEANING_FEE_GBP: '45' })).toEqual({ amount: 45, isPlaceholder: false });
-        expect(getCleaningFee({ CLEANING_FEE_GBP: '47.50' })).toEqual({ amount: 47.5, isPlaceholder: false });
-    });
-
-    it.each(['', 'fifty', '-5', '£50', '50.123'])('ignores invalid value %j', (value) => {
-        expect(getCleaningFee({ CLEANING_FEE_GBP: value }).isPlaceholder).toBe(true);
-    });
-});
 
 describe('date keys', () => {
     it('reads UK dates for BST and UTC midnights', () => {

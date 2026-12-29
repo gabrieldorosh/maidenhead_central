@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { computeEarnings } from './earnings';
 
 const day = (d: string) => `${d}T00:00:00.000Z`;
-const base = { year: 2027, listingIds: ['a', 'b'], cleaningFee: 50 };
+const base = { year: 2027, listingIds: ['a', 'b'] };
 
 describe('computeEarnings', () => {
     const reservations = [
@@ -52,7 +52,21 @@ describe('computeEarnings', () => {
     it('counts a clean per check-out, never for blocks', () => {
         expect(march.cleans).toBe(3); // w1, x1, m1 (w2 checks out in April)
         expect(april.cleans).toBe(1);
-        expect(march.cleaningCost).toBe(150);
+    });
+
+    it('adds up cleaner pay in the month of each clean', () => {
+        const paid = computeEarnings({
+            ...base, reservations: [], requests: [],
+            cleanPay: [
+                { date: '2027-03-13', pay: 60 },
+                { date: '2027-03-31', pay: 47.35 },
+                { date: '2027-04-02', pay: 80 },
+                { date: '2026-03-13', pay: 500 },
+            ],
+        });
+        expect(paid.months[2].cleanerPay).toBe(107.35);
+        expect(paid.months[3].cleanerPay).toBe(80);
+        expect(paid.totals.cleanerPay).toBe(187.35);
     });
 
     it('applies the 5.5% service fee to website bookings only', () => {

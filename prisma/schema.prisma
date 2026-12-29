@@ -24,6 +24,7 @@ model User {
   role String?
   // Properties a cleaner is assigned to
   cleanerListingIds String[] @db.ObjectId
+  cleanerPay Float? // usual pay for a clean, in pounds (#81); never sent to the cleaner
   passwordChangedAt DateTime? // sign-ins from before this stop working
   knownDevices String[] // hashes of browsers a host has signed in from
 
@@ -154,6 +155,7 @@ model CleanAssignment {
   date String // UK date of the clean, YYYY-MM-DD
   cleanerId String? @db.ObjectId
   note String?
+  pay Float? // pay for this clean, in pounds; missing: the cleaner's usual pay
   updatedAt DateTime @updatedAt
 
   @@index([cleanerId, date])

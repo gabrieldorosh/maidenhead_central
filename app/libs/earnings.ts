@@ -1,6 +1,5 @@
-// Earnings overview (#79), revenue side only. The service fee is 5.5% (#56) and
-// cleaner pay is a placeholder until decided; expenses (#81) aren't tracked
-// yet. Pure, so it can be tested without a database.
+// Earnings overview (#79): revenue, the 5.5% service fee (#56) and cleaner pay
+// (#81). Other expenses (#82) aren't tracked yet. Pure, so it can be tested without a database.
 import { roundMoney } from './money';
 import { monthDays, stayDayKey } from './reservationCalendar';
 import { ReservationKind, reservationKind } from './reservationSource';
@@ -44,7 +43,7 @@ export interface MonthEarnings {
     availableNights: number; // homes × days, minus blocked nights
     occupancy: number; // 0-1, booked nights / available nights
     cleans: number; // check-outs this month, not counting blocks
-    cleaningCost: number;
+    cleanerPay: number; // cleans allocated to a cleaner, in the month of the clean
     serviceFee: number; // SERVICE_FEE_RATE of website revenue
 }
 
@@ -66,7 +65,7 @@ const emptyMonth = (month: number): MonthEarnings => ({
     availableNights: 0,
     occupancy: 0,
     cleans: 0,
-    cleaningCost: 0,
+    cleanerPay: 0,
     serviceFee: 0,
 });
 
@@ -84,7 +83,7 @@ export function computeEarnings({
     reservations,
     requests,
     cancelled = [],
-    cleaningFee,
+    cleanPay = [],
     serviceFeeRate = SERVICE_FEE_RATE,
 }: {
     year: number;
@@ -92,7 +91,7 @@ export function computeEarnings({
     reservations: EarningsReservation[];
     requests: EarningsRequest[];
     cancelled?: CancelledPayment[];
-    cleaningFee: number;
+    cleanPay?: { date: string; pay: number }[]; // date: YYYY-MM-DD
     serviceFeeRate?: number;
 }): YearEarnings {
     const homes = new Set(listingIds);
@@ -162,13 +161,17 @@ export function computeEarnings({
         m.revenue.website += kept;
     }
 
+    for (const { date, pay } of cleanPay) {
+        if (date.startsWith(yearKey)) months[Number(date.slice(5, 7)) - 1].cleanerPay += pay;
+    }
+
     for (const m of months) {
         const days = monthDays(year, m.month).length;
         m.revenue.total = m.revenue.website + m.revenue.manual;
         m.availableNights = Math.max(0, days * homes.size - m.blockedNights);
         const booked = m.nights.website + m.nights.airbnb + m.nights.manual;
         m.occupancy = m.availableNights ? Math.min(1, booked / m.availableNights) : 0;
-        m.cleaningCost = roundMoney(m.cleans * cleaningFee);
+        m.cleanerPay = roundMoney(m.cleanerPay);
         m.serviceFee = roundMoney(m.revenue.website * serviceFeeRate);
     }
 
@@ -186,7 +189,7 @@ export function computeEarnings({
         sum.blockedNights += m.blockedNights;
         sum.availableNights += m.availableNights;
         sum.cleans += m.cleans;
-        sum.cleaningCost = roundMoney(sum.cleaningCost + m.cleaningCost);
+        sum.cleanerPay = roundMoney(sum.cleanerPay + m.cleanerPay);
         sum.serviceFee = roundMoney(sum.serviceFee + m.serviceFee);
         return sum;
     }, emptyMonth(0) as MonthEarnings);

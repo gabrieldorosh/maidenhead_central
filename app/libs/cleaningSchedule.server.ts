@@ -7,13 +7,22 @@ import { addDaysToKey, buildTurnovers, Turnover, turnoverKey, ukDateKey } from '
  * time). Pass `null` for all listings (admins).
  */
 export async function getTurnovers(listingIds: string[] | null, days: number, now = new Date()): Promise<Turnover[]> {
+    const today = ukDateKey(now);
+    return getTurnoversBetween(listingIds, today, addDaysToKey(today, days));
+}
+
+/** Turnovers over the last `days` days, up to yesterday, newest first. */
+export async function getPastTurnovers(days: number, now = new Date()): Promise<Turnover[]> {
+    const today = ukDateKey(now);
+    return (await getTurnoversBetween(null, addDaysToKey(today, -days), addDaysToKey(today, -1))).reverse();
+}
+
+async function getTurnoversBetween(listingIds: string[] | null, fromKey: string, toKey: string): Promise<Turnover[]> {
     if (listingIds && listingIds.length === 0) return [];
 
-    const fromKey = ukDateKey(now);
-    const toKey = addDaysToKey(fromKey, days);
     // A little slack either side for time zones; buildTurnovers trims by UK date
-    const from = new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000);
-    const to = new Date(now.getTime() + (days + 2) * 24 * 60 * 60 * 1000);
+    const from = new Date(`${addDaysToKey(fromKey, -2)}T00:00:00Z`);
+    const to = new Date(`${addDaysToKey(toKey, 3)}T00:00:00Z`);
 
     const reservations = await prisma.reservation.findMany({
         where: {
@@ -50,11 +59,28 @@ export async function withAssignments(turnovers: Turnover[]): Promise<AllocatedT
     });
 }
 
-/** People who can be allocated cleans. */
-export function getCleaners() {
-    return prisma.user.findMany({
-        where: { role: 'cleaner' },
-        select: { id: true, name: true, email: true },
+/**
+ * Pay set on single cleans, by clean key. Kept out of withAssignments, whose
+ * cleans are also shown and emailed to cleaners: only hosts see pay.
+ */
+export async function getOwnPay(keys: string[]): Promise<Record<string, number>> {
+    if (!keys.length) return {};
+    const assignments = await prisma.cleanAssignment.findMany({
+        where: { key: { in: keys }, pay: { gte: 0 } },
+        select: { key: true, pay: true },
+    });
+    return Object.fromEntries(assignments.map((a) => [a.key, a.pay!]));
+}
+
+/**
+ * People who can be allocated cleans, with their usual pay, and anyone in
+ * `alsoIds` who has since left the team but still has cleans to their name.
+ */
+export async function getCleaners(alsoIds: string[] = []) {
+    const people = await prisma.user.findMany({
+        where: { OR: [{ role: 'cleaner' }, { id: { in: alsoIds } }] },
+        select: { id: true, name: true, email: true, role: true, cleanerPay: true },
         orderBy: { name: 'asc' },
     });
+    return people.map((p) => ({ id: p.id, name: p.name || p.email || 'Cleaner', pay: p.cleanerPay, left: p.role !== 'cleaner' }));
 }

@@ -44,9 +44,9 @@ const getCurrentUser = cache(async () => {
             return null;
         }
 
-        // Never send the password hash or security details to the browser
+        // Never send the password hash, security details or pay to the browser
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const { hashedPassword: _hashedPassword, passwordChangedAt: _passwordChangedAt, knownDevices: _knownDevices, ...user } = currentUser;
+        const { hashedPassword: _hashedPassword, passwordChangedAt: _passwordChangedAt, knownDevices: _knownDevices, cleanerPay: _cleanerPay, ...user } = currentUser;
 
         return {
             ...user, // Return user data like this to avoid hydration errors

@@ -10,11 +10,12 @@ import NotificationEmails from './NotificationEmails';
 import WhatsAppNumbers from './WhatsAppNumbers';
 import { useConfirm } from '../hooks/useConfirm';
 import { collapseRow } from '../libs/collapseRow';
+import { formatPounds } from '../libs/money';
 import { Role, ROLE_LABELS } from '../libs/roles';
 import { shake } from '../libs/shake';
 import { statusChip } from '../libs/statusChip';
 
-type Member = { id: string; name: string | null; email: string | null; role: Role | null; cleanerListingIds: string[] };
+type Member = { id: string; name: string | null; email: string | null; role: Role | null; cleanerListingIds: string[]; cleanerPay: number | null };
 type Listing = { id: string; title: string };
 
 const inputClass = 'w-full min-h-[48px] rounded-xl border border-line bg-white px-4 text-base outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-70';
@@ -34,6 +35,8 @@ const TeamClient = () => {
     const [email, setEmail] = useState('');
     const [role, setRole] = useState<Role>('cleaner');
     const [listingIds, setListingIds] = useState<string[]>([]);
+    const [pay, setPay] = useState('');
+    const [payProblem, setPayProblem] = useState('');
 
     const load = useCallback(async () => {
         try {
@@ -49,9 +52,10 @@ const TeamClient = () => {
 
     useEffect(() => { load(); }, [load]);
 
-    const save = async (body: { email: string; role: Role | null; listingIds?: string[] }, done: string, row?: HTMLElement | null) => {
+    const save = async (body: { email: string; role: Role | null; listingIds?: string[]; pay?: string }, done: string, row?: HTMLElement | null) => {
         setIsSaving(true);
         setProblem('');
+        setPayProblem('');
         try {
             await axios.put('/api/team', body);
             toast.success(done);
@@ -60,8 +64,11 @@ const TeamClient = () => {
             return true;
         } catch (error) {
             const message = errorMessage(error, 'Could not save');
-            // Adding someone: say what's wrong under the email box
-            if (body.role) {
+            // Adding someone: say what's wrong under the box it's about
+            if (axios.isAxiosError(error) && error.response?.data?.field === 'pay') {
+                setPayProblem(message);
+                shake(document.getElementById('team-pay'));
+            } else if (body.role) {
                 setProblem(message);
                 shake(document.getElementById('team-email'));
             } else toast.error(message);
@@ -73,18 +80,21 @@ const TeamClient = () => {
 
     const onAdd = async (event: React.FormEvent) => {
         event.preventDefault();
-        const ok = await save({ email, role, listingIds: role === 'cleaner' ? listingIds : [] }, 'Team updated');
+        const ok = await save({ email, role, ...(role === 'cleaner' ? { listingIds, pay } : { listingIds: [] }) }, 'Team updated');
         if (ok) {
             setEmail('');
             setListingIds([]);
+            setPay('');
         }
     };
 
     const edit = (member: Member) => {
         setProblem('');
+        setPayProblem('');
         setEmail(member.email ?? '');
         setRole(member.role ?? 'cleaner');
         setListingIds(member.cleanerListingIds);
+        setPay(member.cleanerPay === null ? '' : formatPounds(member.cleanerPay).slice(1));
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
@@ -157,6 +167,25 @@ const TeamClient = () => {
                             </div>
                         </fieldset>
                     )}
+                    {role === 'cleaner' && (
+                        <div>
+                            <label htmlFor="team-pay" className="mb-2 block text-sm font-semibold text-ink">Usual pay for a clean (£)</label>
+                            <input
+                                id="team-pay"
+                                inputMode="decimal"
+                                autoComplete="off"
+                                value={pay}
+                                onChange={(e) => setPay(e.target.value)}
+                                disabled={isSaving}
+                                aria-invalid={!!payProblem}
+                                aria-describedby={payProblem ? 'team-pay-error' : 'team-pay-hint'}
+                                className={`${inputClass} ${payProblem ? '!border-rose-600' : ''}`}
+                            />
+                            {payProblem
+                                ? <p id="team-pay-error" role="alert" className="mt-2 text-sm font-medium text-rose-700">{payProblem}</p>
+                                : <p id="team-pay-hint" className="mt-2 text-sm text-slate-600">You can change it for any clean on the Cleaning page. Only hosts see it.</p>}
+                        </div>
+                    )}
                     <button type="submit" disabled={isSaving || !email.trim()} className={`${buttonClass} bg-primary text-white hover:bg-primary-deep`}>
                         {isSaving ? 'Saving…' : 'Save team member'}
                     </button>
@@ -184,6 +213,7 @@ const TeamClient = () => {
                                         {member.cleanerListingIds.length
                                             ? member.cleanerListingIds.map(titleOf).join(', ')
                                             : 'No properties assigned'}
+                                        {member.cleanerPay !== null && ` · ${formatPounds(member.cleanerPay)} a clean`}
                                     </div>
                                 )}
                             </div>

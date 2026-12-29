@@ -2,7 +2,7 @@ import EmptyState from '../components/EmptyState';
 
 import getCurrentUser from '../actions/getCurrentUser';
 import prisma from '../libs/prismadb';
-import { getCleaners, getTurnovers, withAssignments } from '../libs/cleaningSchedule.server';
+import { getCleaners, getOwnPay, getPastTurnovers, getTurnovers, withAssignments } from '../libs/cleaningSchedule.server';
 import CleaningClient from './CleaningClient';
 import PageLoader from '@/app/components/PageLoader';
 import quickPage from '@/app/components/quickPage';
@@ -22,13 +22,13 @@ const CleaningPage = async () => {
 
     // Admins see every property; cleaners the ones they're assigned to
     const listingIds = currentUser.isAdmin ? null : currentUser.cleanerListingIds;
-    const [turnovers, listings, cleaners] = await Promise.all([
+    const [turnovers, past, listings] = await Promise.all([
         getTurnovers(listingIds, DAYS_AHEAD).then(withAssignments),
+        currentUser.isAdmin ? getPastTurnovers(DAYS_AHEAD).then(withAssignments) : [],
         prisma.listing.findMany({
             where: listingIds ? { id: { in: listingIds } } : {},
             select: { id: true, title: true },
         }),
-        currentUser.isAdmin ? getCleaners() : Promise.resolve([]),
     ]);
 
     if (!currentUser.isAdmin && listings.length === 0) {
@@ -37,6 +37,15 @@ const CleaningPage = async () => {
         );
     }
 
+    // Who cleans and what they're paid: hosts only
+    const all = [...turnovers, ...past];
+    const [cleaners, ownPay] = currentUser.isAdmin
+        ? await Promise.all([
+            getCleaners([...new Set(all.flatMap((t) => t.cleanerId ?? []))]),
+            getOwnPay(all.map((t) => t.key)),
+        ])
+        : [[], {}];
+
     // Cleaners see their own cleans, and ones nobody has been given yet
     const visible = currentUser.isAdmin
         ? turnovers
@@ -44,12 +53,14 @@ const CleaningPage = async () => {
 
     return (
         <CleaningClient
-            turnovers={visible}
+            upcoming={visible}
+            past={past}
+            ownPay={ownPay}
             listingTitles={Object.fromEntries(listings.map((l) => [l.id, l.title]))}
-            cleaners={cleaners.map((c) => ({ id: c.id, name: c.name || c.email || 'Cleaner' }))}
+            cleaners={cleaners}
             isAdmin={currentUser.isAdmin}
             currentUserId={currentUser.id}
-            daysAhead={DAYS_AHEAD}
+            days={DAYS_AHEAD}
         />
     );
 };

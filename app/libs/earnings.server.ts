@@ -1,6 +1,8 @@
 import prisma from './prismadb';
-import { getCleaningFee } from './cleaningSchedule';
-import { computeEarnings } from './earnings';
+import { payForClean } from './cleanerPay';
+import { buildTurnovers, turnoverKey } from './cleaningSchedule';
+import { computeEarnings, EarningsReservation } from './earnings';
+import { reservationKind } from './reservationSource';
 
 export interface YearHomeParams {
     year?: string;
@@ -34,7 +36,7 @@ export async function readYearAndHome(params: YearHomeParams) {
 export async function getYearEarnings(year: number, listingIds: string[]) {
     const from = new Date(Date.UTC(year - 1, 11, 31));
     const to = new Date(Date.UTC(year + 1, 0, 2));
-    const [reservations, requests, cancelled] = await Promise.all([
+    const [reservations, requests, cancelled, assignments] = await Promise.all([
         prisma.reservation.findMany({
             where: { listingId: { in: listingIds }, startDate: { lt: to }, endDate: { gt: from } },
             select: { id: true, listingId: true, startDate: true, endDate: true, totalPrice: true, source: true, isBlock: true },
@@ -49,7 +51,39 @@ export async function getYearEarnings(year: number, listingIds: string[]) {
             where: { listingId: { in: listingIds }, status: 'CANCELLED', paymentStatus: 'PAID', startDate: { gte: from, lt: to } },
             select: { listingId: true, startDate: true, totalPrice: true, refundAmount: true },
         }),
+        prisma.cleanAssignment.findMany({
+            where: { listingId: { in: listingIds }, date: { gte: `${year}-01-01`, lte: `${year}-12-31` }, cleanerId: { not: null } },
+            select: { key: true, cleanerId: true, pay: true },
+        }),
     ]);
 
-    return computeEarnings({ year, listingIds, reservations, requests, cancelled, cleaningFee: getCleaningFee().amount });
+    return computeEarnings({
+        year, listingIds, reservations, requests, cancelled,
+        cleanPay: await getCleanPay(year, reservations, assignments),
+    });
+}
+
+// Pay for the year's cleans. Goes through the schedule, so a clean whose
+// booking was cancelled or moved isn't counted.
+async function getCleanPay(
+    year: number,
+    reservations: EarningsReservation[],
+    assignments: { key: string; cleanerId: string | null; pay: number | null }[],
+) {
+    if (!assignments.length) return [];
+    const cleaners = await prisma.user.findMany({
+        where: { id: { in: [...new Set(assignments.map((a) => a.cleanerId!))] } },
+        select: { id: true, cleanerPay: true },
+    });
+    const usualPay = new Map(cleaners.map((c) => [c.id, c.cleanerPay]));
+    const byKey = new Map(assignments.map((a) => [a.key, a]));
+
+    const stays = reservations
+        .filter((r) => reservationKind(r) !== 'blocked')
+        .map((r) => ({ listingId: r.listingId, startDate: new Date(r.startDate), endDate: new Date(r.endDate) }));
+    return buildTurnovers(stays, `${year}-01-01`, `${year}-12-31`).flatMap((clean) => {
+        const a = byKey.get(turnoverKey(clean));
+        const pay = a ? payForClean(a.cleanerId, a.pay, usualPay.get(a.cleanerId!)) : null;
+        return pay === null ? [] : [{ date: clean.checkOut, pay }];
+    });
 }
