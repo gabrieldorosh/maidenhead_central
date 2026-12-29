@@ -6,6 +6,8 @@ import { IoStar } from 'react-icons/io5';
 
 import Button from '@/app/components/Button';
 import { REVIEW_LIMITS, validateReview } from '@/app/libs/reviews';
+import { errorMessage } from '@/app/libs/errorMessage';
+import { plural } from '@/app/libs/plural';
 
 const field = 'w-full rounded-xl border border-field bg-white px-4 py-3 text-base text-ink outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/20';
 
@@ -27,8 +29,7 @@ const ReviewForm: React.FC<{ token: string; defaultName: string }> = ({ token, d
             await axios.post('/api/reviews', { token, ...checked.value });
             setSent(true);
         } catch (err) {
-            const message = axios.isAxiosError(err) ? err.response?.data?.error : null;
-            setError(message || "We couldn't send your review. Please try again.");
+            setError(errorMessage(err, "We couldn't send your review. Please try again."));
         } finally {
             setSending(false);
         }
@@ -46,7 +47,7 @@ const ReviewForm: React.FC<{ token: string; defaultName: string }> = ({ token, d
                     {[1, 2, 3, 4, 5].map((n) => (
                         <label key={n} className="press cursor-pointer rounded-lg p-1.5 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-primary">
                             <input type="radio" name="rating" value={n} checked={rating === n} onChange={() => setRating(n)} className="sr-only" />
-                            <span className="sr-only">{n} star{n === 1 ? '' : 's'}</span>
+                            <span className="sr-only">{plural(n, 'star')}</span>
                             <IoStar size={34} aria-hidden="true" className={`transition-colors ${n <= rating ? 'text-gold' : 'text-slate-300'}`} />
                         </label>
                     ))}

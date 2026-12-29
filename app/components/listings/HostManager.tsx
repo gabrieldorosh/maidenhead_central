@@ -1,15 +1,13 @@
 'use client';
 
-import axios from "axios";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { toast } from "react-hot-toast";
 import { CldUploadWidget, CloudinaryUploadWidgetResults } from "next-cloudinary";
 import { TbPhotoPlus } from "react-icons/tb";
 
 import Avatar from "../Avatar";
 import { useUnsavedChangesWarning } from "@/app/hooks/useUnsavedChangesWarning";
 import { DEFAULT_HOST_BIO } from "@/app/libs/host";
+import { useSaveListing } from '@/app/hooks/useSaveListing';
 
 // The upload widget throws without a Cloudinary cloud name (e.g. in tests)
 const UPLOADS_CONFIGURED = Boolean(
@@ -26,13 +24,12 @@ interface HostManagerProps {
 
 // Who guests see under "Hosted by" on the listing page
 const HostManager: React.FC<HostManagerProps> = ({ listingId, hostName, hostImage, hostBio, accountName }) => {
-    const router = useRouter();
+    const { save, saving } = useSaveListing(listingId);
     const [name, setName] = useState(hostName ?? '');
     const [image, setImage] = useState(hostImage ?? '');
     const [bio, setBio] = useState(hostBio ?? '');
     const [allHomes, setAllHomes] = useState(true);
     const [saved, setSaved] = useState({ name: hostName ?? '', image: hostImage ?? '', bio: hostBio ?? '' });
-    const [saving, setSaving] = useState(false);
 
     const dirty = name !== saved.name || image !== saved.image || bio !== saved.bio;
     useUnsavedChangesWarning(dirty && !saving);
@@ -41,23 +38,15 @@ const HostManager: React.FC<HostManagerProps> = ({ listingId, hostName, hostImag
         if (result.info && typeof result.info !== 'string' && result.info.secure_url) setImage(result.info.secure_url);
     };
 
-    const save = async () => {
-        if (saving) return;
-        setSaving(true);
-        try {
-            await axios.patch(`/api/listings/${listingId}`, { hostName: name, hostImage: image, hostBio: bio, hostForAllHomes: allHomes });
+    const submit = () => save({ hostName: name, hostImage: image, hostBio: bio, hostForAllHomes: allHomes }, {
+        done: allHomes ? 'Host saved for all homes' : 'Host saved',
+        failed: "Couldn't save the host. Try again.",
+        onSaved: () => {
             setSaved({ name: name.trim(), image, bio: bio.trim() });
             setName(name.trim());
             setBio(bio.trim());
-            toast.success(allHomes ? 'Host saved for all homes' : 'Host saved');
-            router.refresh();
-        } catch (error) {
-            const message = axios.isAxiosError(error) ? error.response?.data?.error : null;
-            toast.error(message || "Couldn't save the host. Try again.");
-        } finally {
-            setSaving(false);
-        }
-    };
+        },
+    });
 
     const field = "w-full rounded-xl border border-field p-3 outline-none transition focus:border-primary disabled:opacity-70";
 
@@ -112,7 +101,7 @@ const HostManager: React.FC<HostManagerProps> = ({ listingId, hostName, hostImag
                     <input type="checkbox" checked={allHomes} onChange={(e) => setAllHomes(e.target.checked)} className="h-5 w-5 accent-primary" />
                     Use the same host for all homes
                 </label>
-                <button type="button" onClick={save} disabled={!dirty || saving}
+                <button type="button" onClick={submit} disabled={!dirty || saving}
                     className="press min-h-[48px] rounded-xl bg-primary px-6 font-bold text-white transition hover:bg-primary-deep disabled:cursor-not-allowed disabled:opacity-50">
                     {saving ? 'Saving…' : 'Save host'}
                 </button>

@@ -7,7 +7,8 @@ import { FieldValues, SubmitHandler, useForm } from 'react-hook-form';
 import Button from '../components/Button';
 import Heading from '../components/Heading';
 import Input from '../components/inputs/Input';
-import useLogInModal from '../hooks/useLogInModal';
+import { useLogInModal } from '@/app/hooks/modals';
+import { errorMessage } from '@/app/libs/errorMessage';
 
 const ForgotPasswordClient = () => {
     const logInModal = useLogInModal();
@@ -23,7 +24,7 @@ const ForgotPasswordClient = () => {
             await axios.post('/api/password-reset', { email });
             setSentTo(email);
         } catch (err) {
-            setError(axios.isAxiosError(err) && err.response?.data?.error ? err.response.data.error : 'Something went wrong. Please try again.');
+            setError(errorMessage(err, 'Something went wrong. Please try again.'));
         } finally {
             setIsLoading(false);
         }

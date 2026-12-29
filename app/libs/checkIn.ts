@@ -70,10 +70,6 @@ export function checkInEmailBlocker(request: CheckInState, now: Date, options: B
     return null;
 }
 
-export function isCheckInEmailDue(request: CheckInState, now: Date, options: BlockerOptions = {}): boolean {
-    return checkInEmailBlocker(request, now, options) === null;
-}
-
 // The host is reminded to set the lockbox from the day before check-in.
 export function isHostReminderDue(request: CheckInState, now: Date): boolean {
     if (request.status !== 'ACCEPTED' || request.hostReminderSentAt) return false;

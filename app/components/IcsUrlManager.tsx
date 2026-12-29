@@ -5,6 +5,7 @@ import { toast } from 'react-hot-toast';
 import axios from 'axios';
 import { useRouter } from 'next/navigation';
 import Button from './Button';
+import { errorMessage } from '@/app/libs/errorMessage';
 
 interface IcsUrlManagerProps {
     listingId: string;
@@ -25,14 +26,6 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
     const [showForceResyncConfirm, setShowForceResyncConfirm] = useState(false);
     const [showAdvancedOptions, setShowAdvancedOptions] = useState(false);
 
-    const getApiErrorMessage = (error: unknown, fallbackMessage: string) => {
-        if (axios.isAxiosError<{ error?: string }>(error)) {
-            return error.response?.data?.error || fallbackMessage;
-        }
-
-        return fallbackMessage;
-    };
-
     const handleSave = async () => {
         setIsLoading(true);
         
@@ -43,8 +36,8 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
             
             toast.success('Calendar link saved');
             onUpdate?.(icsUrl.trim() || null);
-        } catch (error: unknown) {
-            toast.error(getApiErrorMessage(error, 'Couldn\'t save the calendar link'));
+        } catch (error) {
+            toast.error(errorMessage(error, 'Couldn\'t save the calendar link'));
         } finally {
             setIsLoading(false);
         }
@@ -79,8 +72,8 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
             } else {
                 toast.success(`Calendar synced: ${result.created} new, ${result.updated} changed, ${result.deleted} removed`);
             }
-        } catch (error: unknown) {
-            toast.error(getApiErrorMessage(error, 'Couldn\'t sync the calendar'));
+        } catch (error) {
+            toast.error(errorMessage(error, 'Couldn\'t sync the calendar'));
         } finally {
             // Show the new sync status on the page
             router.refresh();

@@ -53,9 +53,3 @@ export function computeRequestStats(year: number, listingIds: string[], requests
 
     return { months, totals, byHome };
 }
-
-// Share of answered requests that were accepted, 0-1. Null until one is answered.
-export function acceptedShare({ accepted, notAccepted }: RequestCounts): number | null {
-    const answered = accepted + notAccepted;
-    return answered ? accepted / answered : null;
-}

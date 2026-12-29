@@ -3,10 +3,10 @@
 import dynamic from 'next/dynamic';
 import { Suspense, useEffect, useState } from 'react';
 
-import useLogInModal from '@/app/hooks/useLogInModal';
-import useRegisterModal from '@/app/hooks/useRegisterModal';
-import useRentModal from '@/app/hooks/useRentModal';
-import useSearchModal from '@/app/hooks/useSearchModal';
+import { useLogInModal } from '@/app/hooks/modals';
+import { useRegisterModal } from '@/app/hooks/modals';
+import { useRentModal } from '@/app/hooks/modals';
+import { useSearchModal } from '@/app/hooks/modals';
 
 const loadSearch = () => import('./SearchModal');
 const SearchModal = dynamic(loadSearch);

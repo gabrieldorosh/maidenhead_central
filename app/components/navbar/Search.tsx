@@ -1,6 +1,6 @@
 'use client';
 
-import useSearchModal from '@/app/hooks/useSearchModal';
+import { useSearchModal } from '@/app/hooks/modals';
 import { differenceInDays, format, isSameMonth } from 'date-fns';
 
 import { useSearchParams } from 'next/navigation';

@@ -8,6 +8,7 @@ import { useConfirm } from '../hooks/useConfirm';
 import { useCopied } from '../hooks/useCopied';
 import Button from './Button';
 import CopyTick from './CopyTick';
+import { errorMessage } from '@/app/libs/errorMessage';
 
 interface IcalExportManagerProps {
     listingId: string;
@@ -44,8 +45,8 @@ const IcalExportManager: React.FC<IcalExportManagerProps> = ({
             const response = await axios.post(`/api/listings/${listingId}/ical-export`);
             setToken(response.data.icalExportToken);
             toast.success(token ? 'Export link reset' : 'Export link created');
-        } catch (error: any) {
-            toast.error(error.response?.data?.error || 'Failed to create export link');
+        } catch (error) {
+            toast.error(errorMessage(error, 'Failed to create export link'));
         } finally {
             setIsLoading(false);
         }
@@ -66,8 +67,8 @@ const IcalExportManager: React.FC<IcalExportManagerProps> = ({
             await axios.delete(`/api/listings/${listingId}/ical-export`);
             setToken(null);
             toast.success('Export turned off');
-        } catch (error: any) {
-            toast.error(error.response?.data?.error || 'Failed to turn off export');
+        } catch (error) {
+            toast.error(errorMessage(error, 'Failed to turn off export'));
         } finally {
             setIsLoading(false);
         }

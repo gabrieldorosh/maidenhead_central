@@ -6,7 +6,7 @@ import Modal from '@/app/components/modals/Modal';
 
 interface Question {
     title: string;
-    body: string;
+    body: React.ReactNode;
     action: string; // the button that goes ahead
     keep: string; // the button that changes nothing
 }

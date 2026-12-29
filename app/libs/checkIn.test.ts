@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkInEmailBlocker, CheckInState, isCheckInEmailDue, isHostReminderDue, parseClockTime, sendTimeFor } from './checkIn';
+import { checkInEmailBlocker, CheckInState, isHostReminderDue, parseClockTime, sendTimeFor } from './checkIn';
 import { ukDateKey } from './ukTime';
 
 // A summer website booking: browser local midnights (BST) for 20-23 July
@@ -55,7 +55,7 @@ describe('send time', () => {
 
 describe('check-in email', () => {
     it('is due on check-in day when paid and a code is set', () => {
-        expect(isCheckInEmailDue(base, onCheckInDay)).toBe(true);
+        expect(checkInEmailBlocker(base, onCheckInDay)).toBeNull();
     });
 
     it('is not sent the day before', () => {
@@ -72,7 +72,7 @@ describe('check-in email', () => {
     });
 
     it('goes out later in the stay if payment arrives late', () => {
-        expect(isCheckInEmailDue(base, at('2027-07-21T15:00:00Z'))).toBe(true);
+        expect(checkInEmailBlocker(base, at('2027-07-21T15:00:00Z'))).toBeNull();
     });
 
     it('is not sent once the stay has ended', () => {
@@ -90,7 +90,7 @@ describe('check-in email', () => {
     it('works for UTC-midnight dates in winter too', () => {
         const winter = { ...base, startDate: at('2027-12-20T00:00:00Z'), endDate: at('2027-12-23T00:00:00Z') };
         expect(checkInEmailBlocker(winter, at('2027-12-19T23:30:00Z'))).toBe('too-early');
-        expect(isCheckInEmailDue(winter, at('2027-12-20T14:30:00Z'))).toBe(true); // 14:30 GMT
+        expect(checkInEmailBlocker(winter, at('2027-12-20T14:30:00Z'))).toBeNull(); // 14:30 GMT
     });
 });
 

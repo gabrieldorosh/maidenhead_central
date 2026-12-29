@@ -6,6 +6,7 @@ import { toast } from 'react-hot-toast';
 
 import { HIDE_REASONS, HideReason, HostReview, isHideReason } from '@/app/libs/reviews';
 import Stars from './Stars';
+import { errorMessage } from '@/app/libs/errorMessage';
 
 const link = 'min-h-[44px] rounded-lg px-3 text-sm font-semibold hover:bg-band disabled:opacity-50';
 
@@ -23,8 +24,7 @@ const ReviewsManager: React.FC<{ listingId: string; reviews: HostReview[] }> = (
             setChoosing(null);
             toast.success(hiddenReason ? 'Review taken down' : 'Review is showing again');
         } catch (error) {
-            const message = axios.isAxiosError(error) ? error.response?.data?.error : null;
-            toast.error(message || "Couldn't save that. Try again.");
+            toast.error(errorMessage(error, "Couldn't save that. Try again."));
         } finally {
             setSaving(false);
         }

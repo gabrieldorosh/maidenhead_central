@@ -10,6 +10,7 @@ import {
     LISTING_VISIBILITY_LABELS,
     ListingVisibility,
 } from '@/app/libs/listingVisibility';
+import { errorMessage } from '@/app/libs/errorMessage';
 
 const DESCRIPTIONS: Record<ListingVisibility, string> = {
     published: 'Shown on the website and open for bookings.',
@@ -39,8 +40,8 @@ const ListingVisibilityControl: React.FC<ListingVisibilityControlProps> = ({
             setVisibility(next);
             toast.success(`Listing is now ${LISTING_VISIBILITY_LABELS[next].toLowerCase()}`);
             router.refresh();
-        } catch (error: any) {
-            toast.error(error.response?.data?.error || 'Failed to update visibility');
+        } catch (error) {
+            toast.error(errorMessage(error, 'Failed to update visibility'));
         } finally {
             setIsSaving(false);
         }

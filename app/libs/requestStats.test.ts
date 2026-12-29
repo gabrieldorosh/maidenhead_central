@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { acceptedShare, computeRequestStats, StatsRequest } from './requestStats';
+import { computeRequestStats, StatsRequest } from './requestStats';
 
 const request = (over: Partial<StatsRequest>): StatsRequest => ({
     listingId: 'a', status: 'PENDING', paymentStatus: null, createdAt: '2027-03-10T12:00:00Z', ...over,
@@ -17,7 +17,6 @@ describe('computeRequestStats', () => {
         ]);
         expect(months[2]).toEqual({ total: 5, accepted: 2, waiting: 1, notAccepted: 2 });
         expect(totals).toEqual(months[2]);
-        expect(acceptedShare(totals)).toBe(0.5);
     });
 
     it('goes by the UK date', () => {
@@ -34,9 +33,5 @@ describe('computeRequestStats', () => {
         const { totals, byHome } = computeRequestStats(2027, ['a'], [request({}), request({ listingId: 'b' }), request({ listingId: 'b' })]);
         expect(totals.total).toBe(1);
         expect(byHome.b.total).toBe(2);
-    });
-
-    it('has no accepted share until something is answered', () => {
-        expect(acceptedShare(computeRequestStats(2027, ['a'], [request({})]).totals)).toBeNull();
     });
 });

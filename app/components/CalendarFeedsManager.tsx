@@ -9,6 +9,8 @@ import Button from './Button';
 import { useConfirm } from '@/app/hooks/useConfirm';
 import { collapseRow } from '@/app/libs/collapseRow';
 import { describeSyncStatus, SyncTone } from '@/app/libs/calendarSyncStatus';
+import { errorMessage } from '@/app/libs/errorMessage';
+import { plural } from '@/app/libs/plural';
 
 type Feed = {
     id: string;
@@ -30,8 +32,6 @@ const TONE_TEXT: Record<SyncTone, string> = {
 
 const inputClass = 'w-full min-h-[44px] rounded-xl border border-field bg-white px-3 py-2 text-base outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-70';
 
-const errorMessage = (error: unknown, fallback: string) =>
-    (axios.isAxiosError<{ error?: string }>(error) && error.response?.data?.error) || fallback;
 
 // Extra calendars to import from (#43), e.g. Booking.com or Vrbo
 const CalendarFeedsManager: React.FC<{ listingId: string }> = ({ listingId }) => {
@@ -103,7 +103,7 @@ const CalendarFeedsManager: React.FC<{ listingId: string }> = ({ listingId }) =>
         setBusyId(feed.id);
         try {
             const { data } = await axios.delete(`/api/listings/${listingId}/calendar-feeds/${feed.id}`);
-            toast.success(`${feed.name} disconnected (${data.reservationsRemoved} imported booking${data.reservationsRemoved === 1 ? '' : 's'} removed)`);
+            toast.success(`${feed.name} disconnected (${plural(data.reservationsRemoved, 'imported booking')} removed)`);
             await collapseRow(row);
             setFeeds((current) => current.filter((f) => f.id !== feed.id));
             router.refresh();

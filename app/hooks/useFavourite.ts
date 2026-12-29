@@ -4,7 +4,7 @@ import { toast } from 'react-hot-toast';
 
 import { SafeUser } from '../types';
 
-import useLogInModal from './useLogInModal';
+import { useLogInModal } from '@/app/hooks/modals';
 
 interface IUseFavourite {
     listingId: string;

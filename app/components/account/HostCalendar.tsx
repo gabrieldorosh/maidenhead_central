@@ -7,6 +7,7 @@ import { useEdgeFade } from '@/app/hooks/useEdgeFade';
 import { addMonths, buildCalendarRows, CalendarReservation } from '@/app/libs/reservationCalendar';
 import { RESERVATION_KIND_LABEL, ReservationKind } from '@/app/libs/reservationSource';
 import { ukDateKey } from '@/app/libs/ukTime';
+import { plural } from '@/app/libs/plural';
 
 const KIND_CLASS: Record<ReservationKind, string> = {
     website: 'bg-primary text-white',
@@ -96,13 +97,13 @@ const HostCalendar: React.FC<HostCalendarProps> = ({ listings, reservations }) =
                                 <tr key={row.listingId}>
                                     <th scope="row" className="sticky left-0 z-20 truncate bg-white pr-3 text-left text-sm font-semibold text-ink">
                                         {row.title}
-                                        <span className="block text-xs font-normal text-slate-500">{row.bookedNights} night{row.bookedNights === 1 ? '' : 's'} booked</span>
+                                        <span className="block text-xs font-normal text-slate-500">{plural(row.bookedNights, 'night')} booked</span>
                                     </th>
                                     {row.cells.map(({ date, stay }) => (
                                         <td key={date} className="relative h-10 p-0">
                                             {stay ? (
                                                 <div
-                                                    title={`${stay.label} · ${stay.nights} night${stay.nights === 1 ? '' : 's'}`}
+                                                    title={`${stay.label} · ${plural(stay.nights, 'night')}`}
                                                     className={`h-8 text-[11px] font-semibold ${KIND_CLASS[stay.kind]} ${stay.isFirstShown ? 'ml-0.5 rounded-l-md' : ''} ${stay.isLastNight ? 'mr-0.5 rounded-r-md' : ''}`}
                                                 >
                                                     {/* The label sits on the first night and runs over the following ones without widening the column */}

@@ -11,6 +11,8 @@ import { useRouter } from 'next/navigation';
 import Button from './Button';
 import SlidingMark from './SlidingMark';
 import { stayDates } from './account/StayRow';
+import { errorMessage } from '@/app/libs/errorMessage';
+import { plural } from '@/app/libs/plural';
 
 type Entry = {
     id: string;
@@ -32,9 +34,6 @@ const emptyForm = { startDate: '', endDate: '', guestName: '', totalPrice: '', n
 interface BlockedDatesManagerProps {
     listingId: string;
 }
-
-const errorMessage = (error: unknown, fallback: string) =>
-    (axios.isAxiosError<{ error?: string }>(error) && error.response?.data?.error) || fallback;
 
 // Close dates by hand (#46) or record a booking taken by phone or email (#49).
 // Both close the dates on the website and in the calendar exported to Airbnb,
@@ -222,7 +221,7 @@ const BlockedDatesManager: React.FC<BlockedDatesManagerProps> = ({ listingId }) 
                                     <div className="min-w-0">
                                         <p className="font-semibold text-ink">
                                             {entry.source === 'blocked' ? (entry.websiteOnly ? 'Blocked on this website only' : 'Blocked') : entry.guestName}
-                                            <span className="font-normal text-slate-600"> · {nights} night{nights === 1 ? '' : 's'}</span>
+                                            <span className="font-normal text-slate-600"> · {plural(nights, 'night')}</span>
                                             {entry.source === 'manual' && entry.totalPrice > 0 && (
                                                 <span className="font-normal text-slate-600"> · {formatPounds(entry.totalPrice)}</span>
                                             )}

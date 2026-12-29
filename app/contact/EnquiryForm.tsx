@@ -7,6 +7,7 @@ import { FieldValues, SubmitHandler, useForm } from 'react-hook-form';
 import Button from '../components/Button';
 import Input from '../components/inputs/Input';
 import { ENQUIRY_LIMITS } from '../libs/enquiries';
+import { errorMessage } from '@/app/libs/errorMessage';
 
 const field = 'w-full rounded-xl border border-field bg-white px-4 py-3 text-base text-ink outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/20';
 
@@ -26,7 +27,7 @@ const EnquiryForm: React.FC<{ homes: { id: string; title: string }[]; defaultLis
             setSent(true);
             reset();
         } catch (err) {
-            setError(axios.isAxiosError(err) && err.response?.data?.error ? err.response.data.error : "We couldn't send your message. Please try again.");
+            setError(errorMessage(err, "We couldn't send your message. Please try again."));
         } finally {
             setIsLoading(false);
         }

@@ -12,10 +12,10 @@ import { payForClean, readCleanerPay } from '../libs/cleanerPay';
 import { formatPounds, roundMoney } from '../libs/money';
 import { statusChip } from '../libs/statusChip';
 import type { AllocatedTurnover } from '../libs/cleaningSchedule.server';
+import { errorMessage } from '@/app/libs/errorMessage';
+import { plural } from '@/app/libs/plural';
 
 const formatKey = (dateKey: string) => format(new Date(`${dateKey}T12:00:00`), 'EEE d MMM');
-const errorMessage = (error: unknown, fallback: string) =>
-    (axios.isAxiosError<{ error?: string }>(error) && error.response?.data?.error) || fallback;
 
 const inputClass = 'w-full min-h-[44px] rounded-xl border border-field bg-white px-3 py-2 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-70';
 
@@ -101,7 +101,7 @@ const CleaningClient: React.FC<CleaningClientProps> = ({ upcoming, past, ownPay:
         setSending(true);
         try {
             const { data } = await axios.post<{ sent: number }>('/api/cleaning/send', payload);
-            toast.success(payload.key ? 'Clean emailed' : `Schedule emailed (${data.sent} clean${data.sent === 1 ? '' : 's'})`);
+            toast.success(payload.key ? 'Clean emailed' : `Schedule emailed (${plural(data.sent, 'clean')})`);
         } catch (error) {
             toast.error(errorMessage(error, "Couldn't send the email. Try again."));
         } finally {

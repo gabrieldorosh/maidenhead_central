@@ -14,6 +14,7 @@ import { formatPounds } from '../libs/money';
 import { Role, ROLE_LABELS } from '../libs/roles';
 import { shake } from '../libs/shake';
 import { statusChip } from '../libs/statusChip';
+import { errorMessage } from '@/app/libs/errorMessage';
 
 type Member = { id: string; name: string | null; email: string | null; role: Role | null; cleanerListingIds: string[]; cleanerPay: number | null };
 type Listing = { id: string; title: string };
@@ -21,8 +22,6 @@ type Listing = { id: string; title: string };
 const inputClass = 'w-full min-h-[48px] rounded-xl border border-field bg-white px-4 text-base outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-70';
 const buttonClass = 'press min-h-[44px] px-4 rounded-xl text-sm font-semibold transition disabled:opacity-60 disabled:cursor-not-allowed';
 
-const errorMessage = (error: unknown, fallback: string): string =>
-    (axios.isAxiosError(error) && error.response?.data?.error) || fallback;
 
 const TeamClient = () => {
     const [members, setMembers] = useState<Member[]>([]);

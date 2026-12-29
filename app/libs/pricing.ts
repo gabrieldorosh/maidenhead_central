@@ -2,6 +2,7 @@ import { roundMoney } from './money';
 import { AppliedOffer, ListingDiscount, applyOffers, currentOffers, featuredOffer } from './discounts';
 import { ChosenExtra } from './extras';
 import { ukDateKey } from './ukTime';
+import { plural } from '@/app/libs/plural';
 
 // Website prices (#52): guests booking direct get a discount on the nightly
 // price and the cleaning fee. With the same prices as Airbnb, whose totals
@@ -54,7 +55,7 @@ export function includedGuestsNote(listing: GuestPricing): string | null {
     const included = listing.includedGuests ?? 0;
     const fee = listing.extraGuestFee ?? 0;
     if (included < 1 || fee <= 0) return null;
-    return `for up to ${included} guest${included === 1 ? '' : 's'}`;
+    return `for up to ${plural(included, 'guest')}`;
 }
 
 // Nightly price on cards and the listing page. With a guest count (from a

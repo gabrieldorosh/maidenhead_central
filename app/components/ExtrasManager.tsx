@@ -1,12 +1,8 @@
 'use client';
 
-import axios from 'axios';
-import { useState } from 'react';
-import { toast } from 'react-hot-toast';
-import { useRouter } from 'next/navigation';
-
 import Button from './Button';
-import { collapseRow } from '@/app/libs/collapseRow';
+import EditableList from './EditableList';
+import { useListEditor } from '@/app/hooks/useListEditor';
 import { ListingExtra, extraPriceLabel } from '@/app/libs/extras';
 import { formatPounds } from '@/app/libs/money';
 
@@ -20,90 +16,24 @@ interface ExtrasManagerProps {
 
 // Extras for one home, ticked by guests in the booking form. Saved straight away.
 const ExtrasManager: React.FC<ExtrasManagerProps> = ({ listingId, extras: initial }) => {
-    const router = useRouter();
-    const [extras, setExtras] = useState<ListingExtra[]>(initial);
-    const [form, setForm] = useState(emptyForm);
-    const [editingId, setEditingId] = useState<string | null>(null);
-    const [saving, setSaving] = useState(false);
-
-    const startEdit = (extra: ListingExtra) => {
-        setEditingId(extra.id);
-        setForm({ name: extra.name, price: String(extra.price), per: extra.per === 'night' ? 'night' : 'stay' });
-        document.getElementById(`extra-form-${listingId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    };
-    const cancelEdit = () => {
-        setEditingId(null);
-        setForm(emptyForm);
-    };
-
-    const update = (field: keyof typeof emptyForm) =>
-        (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-            setForm((current) => ({ ...current, [field]: event.target.value }));
-
-    // `removed` is the row being taken out, which closes up first
-    const save = async (next: unknown[], done: string, removed?: HTMLElement | null) => {
-        setSaving(true);
-        try {
-            const { data } = await axios.patch(`/api/listings/${listingId}`, { extras: next });
-            toast.success(done);
-            await collapseRow(removed);
-            setExtras(data.extras ?? []);
-            router.refresh();
-            return true;
-        } catch (error) {
-            const message = axios.isAxiosError(error) ? error.response?.data?.error : null;
-            toast.error(message || "Couldn't save the extras. Try again.");
-            return false;
-        } finally {
-            setSaving(false);
-        }
-    };
-
-    const add = async (event: React.FormEvent) => {
-        event.preventDefault();
-        const next = editingId ? extras.map((e) => (e.id === editingId ? { ...form, id: editingId } : e)) : [...extras, form];
-        if (await save(next, editingId ? 'Extra updated' : 'Extra added')) cancelEdit();
-    };
+    const { items, form, formId, editing, saving, startEdit, cancelEdit, update, remove, submit } = useListEditor({
+        listingId, initial, emptyForm,
+        field: 'extras',
+        word: 'extra',
+        toForm: (extra: ListingExtra) => ({ name: extra.name, price: String(extra.price), per: extra.per === 'night' ? 'night' : 'stay' }),
+        fromForm: (values) => values,
+    });
 
     return (
         <div>
-            {extras.length === 0 ? (
-                <p className="mt-4 rounded-xl bg-band px-4 py-3 text-sm text-slate-600">No extras yet.</p>
-            ) : (
-                <ul className="mt-4 divide-y divide-line rounded-xl border border-line" aria-label="Extras">
-                    {extras.map((extra) => (
-                        <li key={extra.id} className="flex items-center justify-between gap-3 px-4 py-3">
-                            <div>
-                                <p className="font-semibold text-ink">{extra.name}</p>
-                                <p className="text-sm text-slate-600">{extraPriceLabel(extra, formatPounds)}</p>
-                            </div>
-                            <div className="flex shrink-0 gap-1">
-                                <button
-                                    type="button"
-                                    disabled={saving}
-                                    onClick={() => startEdit(extra)}
-                                    aria-label={`Edit ${extra.name}`}
-                                    className="min-h-[44px] rounded-lg px-3 text-sm font-semibold text-primary hover:bg-band disabled:opacity-50"
-                                >
-                                    Edit
-                                </button>
-                                <button
-                                    type="button"
-                                    disabled={saving}
-                                    onClick={(e) => save(extras.filter((e) => e.id !== extra.id), 'Extra removed', e.currentTarget.closest('li')).then((ok) => ok && editingId === extra.id && cancelEdit())}
-                                    aria-label={`Remove ${extra.name}`}
-                                    className="min-h-[44px] rounded-lg px-3 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
-                                >
-                                    Remove
-                                </button>
-                            </div>
-                        </li>
-                    ))}
-                </ul>
-            )}
+            <EditableList
+                label="Extras" empty="No extras yet." items={items}
+                name={(extra) => extra.name} details={(extra) => extraPriceLabel(extra, formatPounds)}
+                onEdit={startEdit} onRemove={remove} disabled={saving}
+            />
 
-            <form id={`extra-form-${listingId}`} onSubmit={add} className="mt-5 flex flex-col gap-4" aria-label={editingId ? 'Edit extra' : 'Add an extra'}>
-                <h3 className="font-bold text-ink">{editingId ? `Edit "${extras.find((e) => e.id === editingId)?.name ?? ''}"` : 'Add an extra'}</h3>
+            <form id={formId} onSubmit={submit} className="mt-5 flex flex-col gap-4" aria-label={editing ? 'Edit extra' : 'Add an extra'}>
+                <h3 className="font-bold text-ink">{editing ? `Edit "${editing.name}"` : 'Add an extra'}</h3>
                 <div className="grid gap-4 sm:grid-cols-3">
                     <label className="block text-sm">
                         <span className="mb-1.5 block font-semibold text-ink">Name</span>
@@ -122,8 +52,8 @@ const ExtrasManager: React.FC<ExtrasManagerProps> = ({ listingId, extras: initia
                     </label>
                 </div>
                 <div className="flex gap-2">
-                    <Button small type="submit" label={saving ? 'Saving...' : editingId ? 'Save extra' : 'Add extra'} disabled={saving} />
-                    {editingId && <Button small outline label="Cancel" onClick={cancelEdit} disabled={saving} />}
+                    <Button small type="submit" label={saving ? 'Saving...' : editing ? 'Save extra' : 'Add extra'} disabled={saving} />
+                    {editing && <Button small outline label="Cancel" onClick={cancelEdit} disabled={saving} />}
                 </div>
             </form>
         </div>

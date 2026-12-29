@@ -8,7 +8,7 @@ import { LuCalendarDays, LuCreditCard, LuKeyRound, LuLandmark, LuMail } from 're
 import Container from '../Container';
 import ListingCard from '../listings/ListingCard';
 import HeroSlideshow, { heroSlides } from './HeroSlideshow';
-import useSearchModal from '@/app/hooks/useSearchModal';
+import { useSearchModal } from '@/app/hooks/modals';
 import { DIRECT_BOOKING_DISCOUNT_PERCENT } from '@/app/libs/pricing';
 import { SafeListing, SafeUser } from '@/app/types';
 

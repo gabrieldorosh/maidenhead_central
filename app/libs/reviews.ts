@@ -1,3 +1,5 @@
+import { plural } from '@/app/libs/plural';
+
 // Guest reviews: the checks and wording shared by the form, the API and the
 // pages. Every review goes up as written, good or bad. UK law bans showing only
 // the good ones, so a host can take one down only for the reasons below.
@@ -54,4 +56,4 @@ export function averageRating(reviews: { rating: number }[]): string | null {
     return (reviews.reduce((sum, { rating }) => sum + rating, 0) / reviews.length).toFixed(1);
 }
 
-export const reviewCount = (count: number): string => `${count} review${count === 1 ? '' : 's'}`;
+export const reviewCount = (count: number): string => `${plural(count, 'review')}`;

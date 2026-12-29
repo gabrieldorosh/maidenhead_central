@@ -2,7 +2,7 @@
 
 import Button from '../components/Button';
 import Heading from '../components/Heading';
-import useLogInModal from '../hooks/useLogInModal';
+import { useLogInModal } from '@/app/hooks/modals';
 
 interface VerifyEmailClientProps {
     title: string;

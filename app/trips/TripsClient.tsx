@@ -3,10 +3,11 @@
 import axios from "axios";
 import { toast } from "react-hot-toast";
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 
 import Container from "../components/Container";
 import { useConfirm } from "../hooks/useConfirm";
+import { errorMessage } from "../libs/errorMessage";
 import { collapseRow } from "../libs/collapseRow";
 import PageHeader from "../components/account/PageHeader";
 import StayRow, { stayDates } from "../components/account/StayRow";
@@ -25,7 +26,7 @@ const TripsClient: React.FC<TripsClientProps> = ({
     const [deletingId, setDeletingId] = useState('');
     const { ask, popup } = useConfirm();
 
-    const onCancel = useCallback(async (id: string, home: string, row: HTMLElement | null) => {
+    const onCancel = async (id: string, home: string, row: HTMLElement | null) => {
         if (!await ask({
             title: 'Cancel this trip?',
             body: `Your dates at ${home} will be given up. You can't undo this.`,
@@ -34,20 +35,17 @@ const TripsClient: React.FC<TripsClientProps> = ({
         })) return;
         setDeletingId(id);
 
-        axios.delete(`/api/reservations/${id}`)
-        .then(async () => {
-            toast.success("Reservation cancelled")
+        try {
+            await axios.delete(`/api/reservations/${id}`);
+            toast.success('Reservation cancelled');
             await collapseRow(row);
-            // Ensure data is up to date
             router.refresh();
-        })
-        .catch((error) => {
-            toast.error(error?.response?.data?.error);
-        })
-        .finally(() => {
+        } catch (error) {
+            toast.error(errorMessage(error, "Couldn't cancel the trip. Try again."));
+        } finally {
             setDeletingId('');
-        });
-    }, [router, ask])
+        }
+    };
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);

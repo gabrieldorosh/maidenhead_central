@@ -1,13 +1,11 @@
 'use client';
 
-import axios from 'axios';
 import { useState } from 'react';
-import { toast } from 'react-hot-toast';
-import { useRouter } from 'next/navigation';
 
 import Button from './Button';
 import { AMENITIES, knownAmenities } from '@/app/libs/amenities';
 import { AMENITY_ICONS } from './listings/amenityIcons';
+import { useSaveListing } from '@/app/hooks/useSaveListing';
 
 interface AmenitiesManagerProps {
     listingId: string;
@@ -16,34 +14,25 @@ interface AmenitiesManagerProps {
 
 // Ticks for what guests can use at one home
 const AmenitiesManager: React.FC<AmenitiesManagerProps> = ({ listingId, amenities }) => {
-    const router = useRouter();
+    const { save, saving } = useSaveListing(listingId);
     const [saved, setSaved] = useState<string[]>(() => knownAmenities(amenities).map(({ key }) => key));
     const [chosen, setChosen] = useState<string[]>(saved);
-    const [saving, setSaving] = useState(false);
 
     const changed = chosen.length !== saved.length || chosen.some((key) => !saved.includes(key));
     const toggle = (key: string) =>
         setChosen((current) => (current.includes(key) ? current.filter((k) => k !== key) : [...current, key]));
 
-    const save = async (event: React.FormEvent) => {
+    const submit = (event: React.FormEvent) => {
         event.preventDefault();
-        setSaving(true);
-        try {
-            const { data } = await axios.patch(`/api/listings/${listingId}`, { amenities: chosen });
-            setSaved(data.amenities);
-            setChosen(data.amenities);
-            toast.success('List saved');
-            router.refresh();
-        } catch (error) {
-            const message = axios.isAxiosError(error) ? error.response?.data?.error : null;
-            toast.error(message || "Couldn't save the list. Try again.");
-        } finally {
-            setSaving(false);
-        }
+        save({ amenities: chosen }, {
+            done: 'List saved',
+            failed: "Couldn't save the list. Try again.",
+            onSaved: ({ amenities: now }) => { setSaved(now); setChosen(now); },
+        });
     };
 
     return (
-        <form onSubmit={save} className="mt-4" aria-label="What this home has">
+        <form onSubmit={submit} className="mt-4" aria-label="What this home has">
             <ul className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
                 {AMENITIES.map(({ key, label }) => {
                     const Icon = AMENITY_ICONS[key];

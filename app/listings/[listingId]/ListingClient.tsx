@@ -11,7 +11,7 @@ import { PublicUser, SafeListing, BookedDates, SafeUser } from "@/app/types";
 import Container from "@/app/components/Container";
 import ListingHead from "@/app/components/listings/ListingHead";
 import ListingInfo, { StayRules } from "@/app/components/listings/ListingInfo";
-import useBookingRequestModal from "@/app/hooks/useBookingRequestModal";
+import { useBookingRequestModal } from "@/app/hooks/modals";
 import useUkToday from "@/app/hooks/useUkToday";
 import { stayIsFree, unbookableDays } from "@/app/libs/unbookableDays";
 import ListingReservation from "@/app/components/listings/ListingReservation";

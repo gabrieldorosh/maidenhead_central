@@ -6,11 +6,10 @@ import { toast } from 'react-hot-toast';
 
 import { collapseRow } from '../libs/collapseRow';
 import { shake } from '../libs/shake';
+import { errorMessage } from '@/app/libs/errorMessage';
 
 const inputClass = 'w-full min-h-[48px] rounded-xl border border-field bg-white px-4 text-base outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-70';
 
-const errorMessage = (error: unknown, fallback: string): string =>
-    (axios.isAxiosError(error) && error.response?.data?.error) || fallback;
 
 // Who gets new booking requests, other hosts' decisions, lockbox reminders and unpaid-booking notices
 const NotificationEmails = () => {

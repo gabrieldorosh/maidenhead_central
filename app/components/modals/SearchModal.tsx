@@ -10,7 +10,7 @@ import queryString from "query-string";
 import Modal from "./Modal";
 import Heading from "../Heading";
 
-import useSearchModal from "@/app/hooks/useSearchModal";
+import { useSearchModal } from "@/app/hooks/modals";
 import useUkToday from "@/app/hooks/useUkToday";
 import Calendar from "../inputs/Calendar";
 import Counter from "../inputs/Counter";

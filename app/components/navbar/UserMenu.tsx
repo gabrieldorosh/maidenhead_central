@@ -9,9 +9,9 @@ import { PiChatCircle, PiPlus, PiQuestion, PiSignIn, PiSignOut, PiUserPlus, PiUs
 
 import Avatar from "../Avatar";
 import AccountNavIcon from "../account/AccountNavIcon";
-import useRegisterModal from "@/app/hooks/useRegisterModal";
-import useLogInModal from "@/app/hooks/useLogInModal";
-import useRentModal from "@/app/hooks/useRentModal";
+import { useRegisterModal } from "@/app/hooks/modals";
+import { useLogInModal } from "@/app/hooks/modals";
+import { useRentModal } from "@/app/hooks/modals";
 import { accountNavFor } from "@/app/libs/accountNav";
 import { initOriginMenu } from "@/app/libs/originMenu";
 import { SafeUser } from "@/app/types";

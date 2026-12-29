@@ -6,7 +6,6 @@ import IconFacts, { homeFacts } from "../IconFacts";
 import Link from "next/link";
 import { SafeListing } from "@/app/types";
 import { listingPath } from "@/app/libs/listingAddress";
-import { useCallback } from "react";
 import Image from "next/image";
 import { LISTING_VISIBILITY_LABELS, visibilityOf } from "@/app/libs/listingVisibility";
 import { statusChip } from "@/app/libs/statusChip";
@@ -22,7 +21,7 @@ const SYNC_CHIP_CLASS: Record<SyncTone, string> = {
 
 interface ManageListingCardProps {
     data: SafeListing;
-    onDelete?: (id: string) => void;
+    onDelete: () => void;
     disabled?: boolean;
 }
 
@@ -32,17 +31,6 @@ const ManageListingCard: React.FC<ManageListingCardProps> = ({
     disabled,
 }) => {
     const router = useRouter();
-    const handleManage = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
-        e.stopPropagation();
-        router.push(`/listings/${data.id}/manage`);
-    }, [router, data.id]);
-
-    const handleDelete = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
-        e.stopPropagation();
-        if (disabled) return;
-        onDelete?.(data.id);
-    }, [onDelete, data.id, disabled]);
-
     const visibility = visibilityOf(data);
     const sync = describeSyncStatus(data);
 
@@ -69,10 +57,10 @@ const ManageListingCard: React.FC<ManageListingCardProps> = ({
                 </div>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2 sm:flex-col sm:items-stretch">
-                <button type="button" onClick={handleManage} className="press min-h-[44px] rounded-xl bg-primary px-4 text-sm font-bold text-white transition hover:bg-primary-deep">
+                <button type="button" onClick={() => router.push(`/listings/${data.id}/manage`)} className="press min-h-[44px] rounded-xl bg-primary px-4 text-sm font-bold text-white transition hover:bg-primary-deep">
                     Manage listing
                 </button>
-                <button type="button" onClick={handleDelete} disabled={disabled} className="press min-h-[44px] rounded-xl border border-red-200 px-4 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60">
+                <button type="button" onClick={onDelete} disabled={disabled} className="press min-h-[44px] rounded-xl border border-red-200 px-4 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60">
                     {disabled ? "Deleting…" : "Delete listing"}
                 </button>
             </div>

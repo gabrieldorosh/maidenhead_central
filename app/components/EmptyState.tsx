@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import React from "react";
 
 import Heading from "./Heading";
-import useLogInModal from "../hooks/useLogInModal";
+import { useLogInModal } from "@/app/hooks/modals";
 
 interface EmptyStateProps {
     title?: string;

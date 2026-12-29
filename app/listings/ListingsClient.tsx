@@ -3,14 +3,15 @@
 import axios from "axios";
 import { toast } from "react-hot-toast";
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 
 import Container from "../components/Container";
 import PageHeader from "../components/account/PageHeader";
-import useRentModal from "../hooks/useRentModal";
+import { useRentModal } from "@/app/hooks/modals";
+import { useConfirm } from "../hooks/useConfirm";
+import { errorMessage } from "../libs/errorMessage";
 import { collapseRow } from "../libs/collapseRow";
 import ManageListingCard from "../components/listings/ManageListingCard";
-import Modal from "../components/modals/Modal";
 
 import { SafeListing } from "../types";
 
@@ -24,58 +25,35 @@ const ListingsClient: React.FC<ListingsClientProps> = ({
     const router = useRouter();
     const rentModal = useRentModal();
     const [deletingId, setDeletingId] = useState('');
-    const [showConfirmModal, setShowConfirmModal] = useState(false);
-    const [listingToDelete, setListingToDelete] = useState<SafeListing | null>(null);
+    const { ask, popup } = useConfirm();
 
-    const requestDelete = useCallback((id: string) => {
-        const listing = listings.find((item) => item.id === id);
-        if (!listing) {
-            return;
-        }
+    const onDelete = async (listing: SafeListing) => {
+        if (!await ask({
+            title: 'Delete this listing?',
+            body: (
+                <>
+                    Delete <span className="font-semibold text-slate-800">{listing.title}</span>?
+                    <span className="mt-2 block text-sm">
+                        This removes the listing and its bookings for good. To take it off the website for now, hide it instead.
+                    </span>
+                </>
+            ),
+            action: 'Delete listing',
+            keep: 'Keep listing',
+        })) return;
 
-        setListingToDelete(listing);
-        setShowConfirmModal(true);
-    }, [listings]);
-
-    const handleConfirmDelete = useCallback(() => {
-        if (!listingToDelete) {
-            return;
-        }
-
-        setDeletingId(listingToDelete.id);
-        setShowConfirmModal(false);
-
-        axios.delete(`/api/listings/${listingToDelete.id}`)
-        .then(async () => {
-            toast.success("Listing deleted successfully.");
-            await collapseRow(document.getElementById(`home-${listingToDelete.id}`));
-            // Ensure data is up to date
+        setDeletingId(listing.id);
+        try {
+            await axios.delete(`/api/listings/${listing.id}`);
+            toast.success('Listing deleted successfully.');
+            await collapseRow(document.getElementById(`home-${listing.id}`));
             router.refresh();
-        })
-        .catch((error) => {
-            toast.error(error?.response?.data?.error);
-        })
-        .finally(() => {
+        } catch (error) {
+            toast.error(errorMessage(error, "Couldn't delete the listing. Try again."));
+        } finally {
             setDeletingId('');
-            setListingToDelete(null);
-        });
-    }, [listingToDelete, router]);
-
-    const handleCloseConfirmModal = useCallback(() => {
-        setShowConfirmModal(false);
-        setListingToDelete(null);
-    }, []);
-
-    const deleteBody = (
-        <div className="text-center text-slate-600">
-            <p>
-                Delete <span className="font-semibold text-slate-800">{listingToDelete?.title}</span>?
-            </p>
-            <p className="mt-2 text-sm">
-                This removes the listing and its bookings for good. To take it off the website for now, hide it instead.
-            </p>
-        </div>
-    );
+        }
+    };
 
     return (
         <Container>
@@ -93,24 +71,13 @@ const ListingsClient: React.FC<ListingsClientProps> = ({
                     <ManageListingCard
                         key={listing.id}
                         data={listing}
-                        onDelete={requestDelete}
+                        onDelete={() => onDelete(listing)}
                         disabled={deletingId === listing.id}
                     />
                 ))}
             </div>
 
-            <Modal
-                isOpen={showConfirmModal}
-                onClose={handleCloseConfirmModal}
-                onSubmit={handleConfirmDelete}
-                title="Delete this listing?"
-                body={deleteBody}
-                actionLabel={deletingId ? "Deleting..." : "Delete listing"}
-                secondaryAction={handleCloseConfirmModal}
-                secondaryActionLabel="Keep listing"
-                disabled={!!deletingId}
-                danger
-            />
+            {popup}
         </Container>
     )
 }

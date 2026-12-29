@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
 import EmptyState from '../components/EmptyState';
-import useLogInModal from '../hooks/useLogInModal';
+import { useLogInModal } from '@/app/hooks/modals';
 
 const LoginClient: React.FC<{ signedIn: boolean; callbackUrl: string }> = ({ signedIn, callbackUrl }) => {
     const router = useRouter();

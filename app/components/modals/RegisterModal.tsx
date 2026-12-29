@@ -5,8 +5,8 @@ import { FcGoogle } from 'react-icons/fc';
 import { useCallback, useState } from 'react';
 import { FieldValues, SubmitHandler, useForm } from 'react-hook-form';
 
-import useRegisterModal from '../../hooks/useRegisterModal';
-import useLogInModal from '@/app/hooks/useLogInModal';
+import { useRegisterModal } from '@/app/hooks/modals';
+import { useLogInModal } from '@/app/hooks/modals';
 
 import Modal from './Modal';
 import Heading from '../Heading';

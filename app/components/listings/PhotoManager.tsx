@@ -1,9 +1,7 @@
 'use client';
 
-import axios from "axios";
 import Image from "next/image";
 import { useLayoutEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "react-hot-toast";
 import { CldUploadWidget, CloudinaryUploadWidgetResults } from "next-cloudinary";
 
@@ -20,6 +18,7 @@ import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordi
 import { CSS } from "@dnd-kit/utilities";
 
 import { collapseRow } from "@/app/libs/collapseRow";
+import { useSaveListing } from '@/app/hooks/useSaveListing';
 
 interface PhotoManagerProps {
     listingId: string;
@@ -31,34 +30,28 @@ interface PhotoManagerProps {
 // Photos for the listing page gallery. The first one is the cover, used on
 // cards and at the top of the gallery. Changes save straight away.
 const PhotoManager: React.FC<PhotoManagerProps> = ({ listingId, imageSrc, images, slideshowImages }) => {
-    const router = useRouter();
+    const { save, saving } = useSaveListing(listingId);
+    const [closing, setClosing] = useState(false);
     const [photos, setPhotos] = useState<string[]>(() => Array.from(new Set([imageSrc, ...images])));
     // Photos shown in the homepage slideshow; new photos start off it
     const [onHomepage, setOnHomepage] = useState<string[]>(slideshowImages);
-    const [saving, setSaving] = useState(false);
 
-    const save = async (next: string[], done: string, nextHomepage = onHomepage) => {
+    // Shows the change at once, and puts it back if it couldn't be saved
+    const change = async (next: string[], done: string, nextHomepage = onHomepage) => {
         if (next.length === 0) {
             toast.error('Keep at least one photo: it is the cover on the website.');
             return;
         }
-        const previous = photos;
-        const previousHomepage = onHomepage;
         const homepage = nextHomepage.filter((src) => next.includes(src));
         setPhotos(next);
         setOnHomepage(homepage);
-        setSaving(true);
-        try {
-            await axios.patch(`/api/listings/${listingId}`, { imageSrc: next[0], images: next.slice(1), slideshowImages: homepage });
-            toast.success(done);
-            router.refresh();
-        } catch (error) {
-            setPhotos(previous);
-            setOnHomepage(previousHomepage);
-            const message = axios.isAxiosError(error) ? error.response?.data?.error : null;
-            toast.error(message || "Couldn't save the photos. Try again.");
-        } finally {
-            setSaving(false);
+        const saved = await save(
+            { imageSrc: next[0], images: next.slice(1), slideshowImages: homepage },
+            { done, failed: "Couldn't save the photos. Try again." },
+        );
+        if (!saved) {
+            setPhotos(photos);
+            setOnHomepage(onHomepage);
         }
     };
 
@@ -73,13 +66,13 @@ const PhotoManager: React.FC<PhotoManagerProps> = ({ listingId, imageSrc, images
         const uploaded = uploadedRef.current;
         uploadedRef.current = [];
         if (uploaded.length) {
-            save([...photos, ...uploaded], uploaded.length === 1 ? 'Photo added' : `${uploaded.length} photos added`);
+            change([...photos, ...uploaded], uploaded.length === 1 ? 'Photo added' : `${uploaded.length} photos added`);
         }
     };
 
     const move = (from: number, to: number) => {
         if (from === to) return;
-        save(arrayMove(photos, from, to), to === 0 ? 'Cover photo changed' : 'Photo moved');
+        change(arrayMove(photos, from, to), to === 0 ? 'Cover photo changed' : 'Photo moved');
     };
 
     // Drag with a mouse (anywhere on the photo), a finger (on the grip, which
@@ -136,21 +129,22 @@ const PhotoManager: React.FC<PhotoManagerProps> = ({ listingId, imageSrc, images
                                 key={src}
                                 src={src}
                                 index={i}
-                                disabled={saving}
+                                disabled={saving || closing}
                                 droppedAt={droppedAt}
                                 canRemove={photos.length > 1}
                                 onHomepage={onHomepage.includes(src)}
                                 onToggleHomepage={() => {
                                     const shown = onHomepage.includes(src);
-                                    save(photos, shown ? 'Removed from the homepage slideshow' : 'Added to the homepage slideshow',
+                                    change(photos, shown ? 'Removed from the homepage slideshow' : 'Added to the homepage slideshow',
                                         shown ? onHomepage.filter((p) => p !== src) : [...onHomepage, src]);
                                 }}
                                 onMakeCover={() => move(i, 0)}
                                 onRemove={async (tile) => {
                                     // Nothing else can change while the row closes up
-                                    setSaving(true);
+                                    setClosing(true);
                                     await collapseRow(tile);
-                                    save(photos.filter((_, j) => j !== i), 'Photo removed');
+                                    await change(photos.filter((_, j) => j !== i), 'Photo removed');
+                                    setClosing(false);
                                 }}
                             />
                         ))}

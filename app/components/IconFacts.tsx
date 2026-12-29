@@ -2,6 +2,7 @@ import type { IconType } from "react-icons";
 import { PiBathtubBold, PiBedBold, PiMoonBold, PiUsersBold } from "react-icons/pi";
 
 import { minStayLabel } from "@/app/libs/dateRange";
+import { plural } from '@/app/libs/plural';
 
 export interface IconFact {
     icon: IconType;
@@ -33,7 +34,6 @@ const IconFacts: React.FC<IconFactsProps> = ({ facts, className = '', iconClassN
 
 export default IconFacts;
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 // Guests, bedrooms, bathrooms and (optionally) minimum stay for a home
 export function homeFacts(

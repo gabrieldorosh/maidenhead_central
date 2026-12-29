@@ -8,9 +8,10 @@ import { FieldValues, SubmitHandler, useForm } from 'react-hook-form';
 import Button from '../components/Button';
 import Heading from '../components/Heading';
 import Input from '../components/inputs/Input';
-import useLogInModal from '../hooks/useLogInModal';
+import { useLogInModal } from '@/app/hooks/modals';
 import { newPasswordRules } from '../libs/formRules';
 import { MIN_PASSWORD_LENGTH as MIN } from '../libs/passwordRules';
+import { errorMessage } from '@/app/libs/errorMessage';
 
 const ResetPasswordClient: React.FC<{ token: string }> = ({ token }) => {
     const logInModal = useLogInModal();
@@ -26,7 +27,7 @@ const ResetPasswordClient: React.FC<{ token: string }> = ({ token }) => {
             await axios.post('/api/password-reset/confirm', { token, password });
             setDone(true);
         } catch (err) {
-            setError(axios.isAxiosError(err) && err.response?.data?.error ? err.response.data.error : 'Something went wrong. Please try again.');
+            setError(errorMessage(err, 'Something went wrong. Please try again.'));
         } finally {
             setIsLoading(false);
         }

@@ -7,6 +7,7 @@ import { LuCreditCard, LuLandmark } from 'react-icons/lu';
 
 import CopyTick from '@/app/components/CopyTick';
 import { useCopied } from '@/app/hooks/useCopied';
+import { errorMessage } from '@/app/libs/errorMessage';
 
 
 interface BankDetails {
@@ -43,7 +44,7 @@ export const PayOptions: React.FC<{ token: string; bank: BankDetails | null; ref
             const { data } = await axios.post(`/api/pay/${token}/checkout`);
             window.location.assign(data.url);
         } catch (caught) {
-            setError((axios.isAxiosError(caught) && caught.response?.data?.error) || "We couldn't open the card payment page. Please try again.");
+            setError(errorMessage(caught, "We couldn't open the card payment page. Please try again."));
             setOpening(false);
             router.refresh(); // it may turn out to be paid already
         }
