@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { guestCancellationRefund } from './cancellation';
+import { bookingRefund, guestCancellationRefund, inFreeCancelPeriod, isAskedOnDay } from './cancellation';
 
 const checkIn = new Date('2027-06-15T00:00:00Z');
 const on = (day: string) => new Date(`${day}T12:00:00Z`);
@@ -33,5 +33,48 @@ describe('guestCancellationRefund', () => {
         const march31 = new Date('2027-03-31T00:00:00Z');
         expect(guestCancellationRefund(march31, on('2027-02-28'), 100).percent).toBe(50); // Feb has no 31st
         expect(guestCancellationRefund(march31, on('2027-03-01'), 100).percent).toBe(0);
+    });
+});
+
+describe('free cancellation for 24 hours', () => {
+    const paidAt = '2027-06-01T14:00:00Z';
+    it('covers the day of the confirmation and the next', () => {
+        expect(bookingRefund({ startDate: checkIn, paidAt }, '2027-06-01', 1000)).toEqual({ percent: 100, amount: 1000 });
+        expect(bookingRefund({ startDate: checkIn, paidAt }, '2027-06-02', 1000).percent).toBe(100);
+        expect(bookingRefund({ startDate: checkIn, paidAt }, '2027-06-03', 1000).percent).toBe(0);
+    });
+    it('needs 7 days between the confirmation and check-in', () => {
+        expect(inFreeCancelPeriod({ startDate: checkIn, paidAt: '2027-06-08T20:00:00Z' }, '2027-06-08')).toBe(true);
+        expect(inFreeCancelPeriod({ startDate: checkIn, paidAt: '2027-06-09T08:00:00Z' }, '2027-06-09')).toBe(false);
+    });
+    it("doesn't start again when the difference for new dates is paid", () => {
+        const moved = { startDate: '2027-09-01T00:00:00Z', paidAt: '2027-05-12T10:00:00Z', dateChanges: [{ askedOn: '2027-05-10', startDate: checkIn, paidAt: '2027-01-05T10:00:00Z' }] };
+        expect(bookingRefund(moved, '2027-05-12', 1000).percent).toBe(50);
+    });
+});
+
+describe('refunds after moving to other dates', () => {
+    const later = new Date('2027-12-01T00:00:00Z');
+    const paidAt = '2027-01-05T10:00:00Z';
+    const moved = (askedOn: string) => ({ startDate: later, paidAt, dateChanges: [{ askedOn, startDate: checkIn, paidAt }] });
+
+    it('never gives a bigger share than cancelling on the day they asked to move', () => {
+        expect(bookingRefund(moved('2027-05-10'), '2027-05-11', 1000).percent).toBe(50); // was in the 50% weeks
+        expect(bookingRefund(moved('2027-06-10'), '2027-06-11', 1000).percent).toBe(0); // was inside a month
+    });
+    it('goes by the new check-in when they moved in good time', () => {
+        expect(bookingRefund(moved('2027-04-01'), '2027-09-01', 1000).percent).toBe(100);
+        expect(bookingRefund(moved('2027-04-01'), '2027-10-31', 1000).percent).toBe(50);
+        expect(bookingRefund(moved('2027-04-01'), '2027-11-20', 1000).percent).toBe(0);
+    });
+});
+
+describe('isAskedOnDay', () => {
+    const booked = new Date('2027-01-05T10:00:00Z');
+    const now = new Date('2027-02-01T10:00:00Z');
+    it('takes real days from the booking to today', () => {
+        expect(isAskedOnDay('2027-01-05', booked, now)).toBe(true);
+        expect(isAskedOnDay('2027-02-01', booked, now)).toBe(true);
+        for (const bad of ['2027-01-04', '2027-02-02', '2027-01-32', 'yesterday', '']) expect(isAskedOnDay(bad, booked, now)).toBe(false);
     });
 });

@@ -7,7 +7,7 @@ import { roundMoney } from './money';
 import { notifyHosts } from './notifyHosts';
 import { payToken, payUrl } from './payLink';
 import { sendPaymentReceipt } from './paymentReceipt';
-import { isPaid, PAYMENT_STATUS } from './payments';
+import { amountDue, isPaid, PAYMENT_STATUS } from './payments';
 import prisma from './prismadb';
 import { siteUrl } from './siteUrl';
 import { cardPaymentsOn, createCheckout, deactivateCheckout, getCheckout, getSumUpConfig, type SumUpCheckout } from './sumup';
@@ -81,7 +81,7 @@ async function afterPaid(requestId: string): Promise<void> {
     });
     await notifyHosts(
         `Paid by card: ${booking.guestName}, ${formatUkDate(booking.startDate)}`,
-        createPaidByCardEmail({ ...stayOf(booking), amount: booking.totalPrice }),
+        createPaidByCardEmail({ ...stayOf(booking), amount: roundMoney(booking.totalPrice - (booking.paidBefore ?? 0)) }),
         booking.listing.user.email
     );
 }
@@ -123,7 +123,9 @@ export async function settleCardPayments(requestId: string, { now = new Date(), 
         const outcome = await changeBooking<'paid' | 'unneeded' | 'done'>(requestId, (current) => {
             const stored = current.cardCheckouts.find((c) => c.checkoutId === ours.checkoutId);
             if (!stored || stored.settled) return { result: 'done' };
-            if (current.status !== 'ACCEPTED' || current.paymentStatus !== PAYMENT_STATUS.AWAITING || !isExpectedPayment(checkout, stored)) {
+            if (current.status !== 'ACCEPTED' || current.paymentStatus !== PAYMENT_STATUS.AWAITING || !isExpectedPayment(checkout, stored)
+                // The dates, and so the price, may have changed since the page was opened
+                || Math.round(stored.amount * 100) !== Math.round(amountDue(current) * 100)) {
                 return { result: 'unneeded' };
             }
             return {
@@ -131,7 +133,8 @@ export async function settleCardPayments(requestId: string, { now = new Date(), 
                     paymentStatus: PAYMENT_STATUS.PAID,
                     paidAt: now,
                     cardPaidCheckoutId: ours.checkoutId,
-                    cardTransactionCode: transactionCode(checkout),
+                    // Both, when the difference for new dates was paid by card too
+                    cardTransactionCode: [current.cardTransactionCode, transactionCode(checkout)].filter(Boolean).join(', ') || null,
                     cardCheckouts: withSettled(current.cardCheckouts, ours.checkoutId),
                 },
                 result: 'paid',
@@ -168,7 +171,7 @@ export async function startCardPayment(requestId: string, now = new Date()): Pro
         if (booking.status !== 'ACCEPTED' || booking.endDate <= now) return { error: 'This booking can no longer be paid for.', status: 409 };
         if (booking.cardCheckouts.length >= MAX_CHECKOUTS) return { error: 'Too many card attempts. Please pay by bank transfer or contact us.', status: 429 };
 
-        const amount = roundMoney(booking.totalPrice);
+        const amount = amountDue(booking);
         for (const open of booking.cardCheckouts.filter((c) => !c.settled && c.validUntil > now)) {
             const reusable = open.amount === amount && open.validUntil.getTime() - now.getTime() >= REUSE_IF_LEFT;
             if (reusable && (await getCheckout(open.checkoutId))?.status === 'PENDING') return { url: open.url };

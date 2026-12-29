@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { cardPaymentsOn } from '../libs/sumup';
-import { CARD_TERMS_UPDATED } from '../libs/terms';
-import { CANCELLATION_POLICY_LINES } from '../libs/cancellation';
+import { CANCELLATION_POLICY_LINES, DATE_CHANGE_LINES } from '../libs/cancellation';
 
 import LegalPage, { BUSINESS_ADDRESS, BUSINESS_NAME, LEGAL_DRAFT, List, Mail, Section, UPDATED } from '../components/legal/LegalPage';
 
@@ -16,10 +15,10 @@ export const metadata = {
 const TermsPage = () => {
     const cards = cardPaymentsOn();
     return (
-    <LegalPage title="Booking terms" updated={cards ? CARD_TERMS_UPDATED : UPDATED}>
+    <LegalPage title="Booking terms" updated={UPDATED}>
         <Section title="About these terms">
             <p>
-                These terms apply when you book a stay through this website with {BUSINESS_NAME}, {BUSINESS_ADDRESS}
+                These terms apply when you book a stay through this website with {BUSINESS_NAME}, {BUSINESS_ADDRESS}{' '}
                 (&quot;we&quot;, &quot;us&quot;). Please read them before you send a request.
                 Our <Link href="/privacy" className="underline">privacy policy</Link> explains how we use your details.
             </p>
@@ -34,7 +33,7 @@ const TermsPage = () => {
                         : 'When we accept, we email you the total price, our bank details and a booking reference.',
                     'Please pay within 3 days of us accepting, or sooner if your stay is close: the date is in our acceptance email. Your booking is confirmed once your payment has reached us. If it has not arrived by then, we may cancel the booking and release the dates.',
                     'Prices shown on the website are per night for the whole property, including VAT where it applies. Some properties charge extra per guest per night above a set number of guests.',
-                    'The total you see before sending a request includes the nightly price, any extra guest charges, a one-off cleaning fee for the property, any extras you choose (such as a cot or high chair) and any discounts. It is shown again when we accept.',
+                    'The total you see before sending a request includes the nightly price, any extra guest charges, a one-off cleaning fee for the property, any extras you add (where the property offers them) and any discounts. It is shown again when we accept.',
                     'Booking directly with us is 5% cheaper than our listings on other sites. The discount is applied automatically to the total.',
                     'We do not take a security deposit.',
                     'The lead guest must be at least 18 and stay at the property for the whole booking.',
@@ -53,7 +52,7 @@ const TermsPage = () => {
         </Section>
 
         <Section title="Cancellations and changes">
-            <List items={CANCELLATION_POLICY_LINES.slice(0, 3)} />
+            <List items={CANCELLATION_POLICY_LINES.slice(0, -1)} />
             <p>
                 Time is counted to your check-in date, in UK time. To cancel, email us at <Mail /> with your
                 booking reference. Refunds are paid back the same way you paid, within 14 days.
@@ -63,8 +62,13 @@ const TermsPage = () => {
                 specific dates, so the policy above is what applies.
             </p>
             <p>
-                To change your dates or number of guests, contact us. We will do our best to help, subject to
-                availability and any difference in price.
+                <strong>Changing your dates.</strong> Email us at <Mail /> with your booking reference and the dates you
+                would like. The property&apos;s minimum stay still applies.
+            </p>
+            <List items={DATE_CHANGE_LINES} />
+            <p>
+                Your stay is moved once we confirm it by email. To change the number of guests, contact us: this depends
+                on the maximum for the property, and the price may change.
             </p>
             <p>
                 If we have to cancel your booking (for example, because the property becomes unavailable), we will

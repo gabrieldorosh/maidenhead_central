@@ -48,6 +48,17 @@ export function createHostDecisionEmail(stay: StayProps & {
   );
 }
 
+/** For the other hosts, when one of them moves a booking. */
+export function createHostDatesChangedEmail(stay: StayProps & { changedBy: string; oldDates: string; due: number; refund: number; totalPrice: number }): string {
+  return emailPage(
+    `${stay.changedBy} changed ${stay.guestName}'s dates`,
+    `For ${escapeHtml(stay.listingTitle)}. The old dates are open again.`,
+    `${detailsTable(`${stayRows(stay)}${rowsHtml([['Old dates', stay.oldDates]])}${
+      stay.refund > 0 ? totalHtml('Refund owed', stay.refund) : stay.due > 0 ? totalHtml('Left to pay', stay.due) : totalHtml('Total', stay.totalPrice)}`)}
+                    ${openBookings()}`
+  );
+}
+
 export function createPaidByCardEmail(stay: StayProps & { amount: number }): string {
   return emailPage(
     `${stay.guestName} has paid`,

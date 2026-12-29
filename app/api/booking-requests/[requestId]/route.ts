@@ -9,10 +9,10 @@ import { formatUkDate, overlappingReservations } from '@/app/libs/bookingRules';
 import { createBookingDecisionEmail } from '@/app/libs/emailTemplates';
 import { createHostDecisionEmail, decisionTitle } from '@/app/libs/hostEmails';
 import { notifyHosts } from '@/app/libs/notifyHosts';
-import { computePaymentDueAt, generatePaymentReference, referencePropertyCode, getBankDetails, getPaymentDeadlineDays, PAYMENT_STATUS } from '@/app/libs/payments';
+import { computePaymentDueAt, generatePaymentReference, referencePropertyCode, getBankDetails, getPaymentDeadlineDays, amountPaid, PAYMENT_STATUS } from '@/app/libs/payments';
 import { RESERVATION_SOURCE } from '@/app/libs/reservationSource';
 import { manageableListingWhere } from '@/app/libs/admin';
-import { guestCancellationRefund } from '@/app/libs/cancellation';
+import { bookingRefund, isAskedOnDay } from '@/app/libs/cancellation';
 import { cancelScheduledCheckInEmail } from '@/app/libs/checkInEmail';
 import { syncListingCalendars } from '@/app/libs/calendarFreshness';
 import { ukDateKey } from '@/app/libs/checkIn';
@@ -172,25 +172,26 @@ export async function PATCH(
                 };
             }
 
-            let cancellation: { cancelledBy: string; cancelRequestedOn: string | null; refundAmount: number | null } | null = null;
+            let cancellation: { cancelledBy: string; cancelRequestedOn: string | null; refundAmount: number | null; paymentStatus?: string; totalPrice?: number } | null = null;
             if (action === 'cancel') {
-                const isPaid = bookingRequest.paymentStatus === PAYMENT_STATUS.PAID;
+                const paid = roundMoney(amountPaid(bookingRequest));
+                const isPaid = bookingRequest.paymentStatus === PAYMENT_STATUS.PAID || paid > 0;
                 if (isPaid && !cancelledBy) {
                     throw new ActionError('Say whether the guest asked to cancel or you are cancelling', 400);
                 }
-                let refundAmount = isPaid ? roundMoney(bookingRequest.totalPrice) : null;
+                let refundAmount = isPaid ? paid : null;
                 if (cancelledBy === 'guest') {
                     const askedOn = requestedOn ?? ukDateKey(new Date());
-                    const asked = new Date(`${askedOn}T12:00:00Z`);
-                    if (!/^\d{4}-\d{2}-\d{2}$/.test(askedOn) || isNaN(asked.getTime()) || asked.toISOString().slice(0, 10) !== askedOn
-                        || askedOn > ukDateKey(new Date()) || askedOn < ukDateKey(bookingRequest.createdAt)) {
+                    if (!isAskedOnDay(askedOn, bookingRequest.createdAt)) {
                         throw new ActionError('Choose the day the guest asked to cancel, between the day they booked and today', 400);
                     }
-                    if (isPaid) refundAmount = guestCancellationRefund(bookingRequest.startDate, asked, bookingRequest.totalPrice).amount;
+                    if (isPaid) refundAmount = bookingRefund(bookingRequest, askedOn, paid).amount;
                     cancellation = { cancelledBy, cancelRequestedOn: askedOn, refundAmount };
                 } else {
                     cancellation = { cancelledBy: 'host', cancelRequestedOn: null, refundAmount };
                 }
+                // Moved to dearer dates and the difference never came: only what they paid counts
+                if (paid > 0) Object.assign(cancellation, { paymentStatus: PAYMENT_STATUS.PAID, totalPrice: paid });
             }
 
             if (action === 'cancel' && bookingRequest.reservationId) {

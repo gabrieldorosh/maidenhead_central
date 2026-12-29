@@ -17,12 +17,14 @@ import Container from '../components/Container';
 import Loader from '../components/Loader';
 import SlidingMark from '../components/SlidingMark';
 import PageHeader from '../components/account/PageHeader';
+import ChangeDatesModal from '../components/account/ChangeDatesModal';
 import BookingPaymentPanel, { DetailRow } from '../components/account/BookingPaymentPanel';
 import Modal from '../components/modals/Modal';
 import { formatPounds } from '../libs/money';
-import { guestCancellationRefund } from '../libs/cancellation';
+import { bookingRefund } from '../libs/cancellation';
 import { toCalendarDay } from '../libs/stayDates';
 import { bookingTodo, groupHostBookings, HostBooking, stayDayKey, ukToday } from '../libs/hostBookings';
+import { amountPaid } from '../libs/amountPaid';
 import { collapseRow } from '../libs/collapseRow';
 import { shake } from '../libs/shake';
 import { statusChip } from '../libs/statusChip';
@@ -128,7 +130,7 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations,
     const closeAction = useCallback(() => { if (!isLoading) setPending(null); }, [isLoading]);
     const confirmAction = useCallback(async () => {
         if (!pending) return;
-        const isPaidCancel = pending.action === 'cancel' && !!pending.request.paidAt;
+        const isPaidCancel = pending.action === 'cancel' && amountPaid(pending.request) > 0;
         if (isPaidCancel && !cancelledBy) {
             setWhoMissing(true);
             shake(document.getElementById('who-is-cancelling'));
@@ -142,7 +144,7 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations,
                 ...(pending.action === 'cancel' && cancelledBy ? { cancelledBy, requestedOn: cancelledBy === 'guest' ? requestedOn : undefined } : {}),
                 ...(calendarUnchecked ? { skipCalendarCheck: true } : {}),
             });
-            toast.success(data.refundAmount ? `Booking cancelled. Pay back ${formatPounds(data.refundAmount)}${pending.request.paidByCard ? ' in SumUp' : ''}.` : actionCopy[pending.action].done, data.refundAmount ? { duration: 10000 } : undefined);
+            toast.success(data.refundAmount ? `Booking cancelled. Pay back ${formatPounds(data.refundAmount)}${pending.request.refundInSumUp ? ' in SumUp' : ''}.` : actionCopy[pending.action].done, data.refundAmount ? { duration: 10000 } : undefined);
             if (data.doorCodeMayStillSend) toast.error('The door code email for today could not be stopped. Change the lockbox code.', { duration: 10000 });
             if (!data.emailSent) toast.error('The guest email could not be sent. Please contact the guest directly.');
             // Keep an accepted booking open so payment and the door code are right there
@@ -158,6 +160,9 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations,
             setIsLoading(false);
         }
     }, [pending, hostMessage, cancelledBy, requestedOn, calendarUnchecked, router]);
+
+    // Move an accepted booking to other dates (emails the guest)
+    const [moving, setMoving] = useState<SafeBookingRequest | null>(null);
 
     // Remove a booking that was added by hand (no email is sent)
     const [removing, setRemoving] = useState<SafeReservation | null>(null);
@@ -252,6 +257,7 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations,
                                 expanded={open.has(booking.id)}
                                 onToggle={() => toggle(booking.id)}
                                 onCancelRequest={(r) => openAction(r, 'cancel')}
+                                onChangeDates={setMoving}
                                 onRemove={setRemoving}
                             />
                         )}
@@ -283,6 +289,8 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations,
                     <p className="text-center text-sm text-slate-600">Accepting will block these dates.</p>
                 ) : undefined}
             />
+
+            {moving && <ChangeDatesModal key={moving.id} request={moving} today={today} onClose={() => setMoving(null)} />}
 
             <Modal
                 isOpen={!!removing}
@@ -394,11 +402,12 @@ interface BookingRowProps {
     expanded: boolean;
     onToggle: () => void;
     onCancelRequest?: (request: SafeBookingRequest) => void;
+    onChangeDates?: (request: SafeBookingRequest) => void;
     onRemove?: (reservation: SafeReservation) => void;
 }
 
 // One stay: a summary line you can open for the details and actions
-const BookingRow: React.FC<BookingRowProps> = ({ booking, today, isPast, expanded, onToggle, onCancelRequest, onRemove }) => {
+const BookingRow: React.FC<BookingRowProps> = ({ booking, today, isPast, expanded, onToggle, onCancelRequest, onChangeDates, onRemove }) => {
     const request = booking.type === 'request' ? booking.request : null;
     const reservation = booking.type === 'reservation' ? booking.reservation : null;
     const kind = booking.type === 'request' ? 'website' : booking.kind;
@@ -464,7 +473,7 @@ const BookingRow: React.FC<BookingRowProps> = ({ booking, today, isPast, expande
             {hasDetails && expanded && (
                 <div id={detailsId} className="pb-5 pl-3 pr-3 sm:pl-[4.75rem]">
                     {request ? (
-                        <RequestDetails request={request} isPast={!!isPast} onCancel={onCancelRequest} />
+                        <RequestDetails request={request} isPast={!!isPast} onCancel={onCancelRequest} onChangeDates={booking.start > today ? onChangeDates : undefined} />
                     ) : (
                         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                             <div className="text-sm text-slate-700">
@@ -508,9 +517,20 @@ const PracticeTick: React.FC<{ request: SafeBookingRequest }> = ({ request }) =>
 };
 
 // Everything about a website booking as one list: guest, price, payment and door code
-const RequestDetails: React.FC<{ request: SafeBookingRequest; isPast: boolean; onCancel?: (r: SafeBookingRequest) => void }> = ({ request, isPast, onCancel }) => {
+const RequestDetails: React.FC<{ request: SafeBookingRequest; isPast: boolean; onCancel?: (r: SafeBookingRequest) => void; onChangeDates?: (r: SafeBookingRequest) => void }> = ({ request, isPast, onCancel, onChangeDates }) => {
     const details: DetailRow[] = [
-        { label: 'Dates', value: dateRange(request.startDate, request.endDate) },
+        {
+            label: 'Dates',
+            value: <>
+                {dateRange(request.startDate, request.endDate)}
+                {request.dateChanges.map((move) => (
+                    <span key={move.changedAt} className="block font-normal text-slate-600">Moved {receivedOn.format(new Date(move.changedAt))}, was {dateRange(move.startDate, move.endDate)}</span>
+                ))}
+            </>,
+            action: request.status === 'ACCEPTED' && !isPast && onChangeDates && (
+                <button type="button" onClick={() => onChangeDates(request)} className="text-sm font-semibold text-primary underline-offset-4 hover:underline">Change dates</button>
+            ),
+        },
         { label: 'Guests', value: request.guestCount },
         ...(request.extras?.length ? [{ label: 'Extras', value: request.extras.map((extra) => extra.name).join(', ') }] : []),
         { label: 'Total', value: formatPounds(request.totalPrice) },
@@ -569,7 +589,8 @@ const ActionBody: React.FC<{
         ...(r.extras?.length ? [['Extras', r.extras.map((extra) => extra.name).join(', ')] as [string, React.ReactNode]] : []),
         ['Total', <span key="t" className="font-extrabold text-primary">{formatPounds(r.totalPrice)}</span>],
     ];
-    const refund = requestedOn ? guestCancellationRefund(new Date(r.startDate), new Date(`${requestedOn}T12:00:00Z`), r.totalPrice) : null;
+    const paid = amountPaid(r);
+    const refund = requestedOn ? bookingRefund(r, requestedOn, paid) : null;
     return (
         <div className="flex flex-col gap-5">
             <div>
@@ -589,7 +610,7 @@ const ActionBody: React.FC<{
                     We couldn&apos;t check the Airbnb calendar just now. Look on Airbnb that these dates are still free before you accept.
                 </p>
             )}
-            {action === 'cancel' && r.paidAt && (
+            {action === 'cancel' && paid > 0 && (
                 <fieldset id="who-is-cancelling" className="flex flex-col gap-3">
                     <legend className="mb-1.5 text-sm font-semibold text-ink">Who is cancelling?</legend>
                     {([['guest', 'The guest asked to cancel'], ['host', 'We are cancelling']] as const).map(([value, label]) => (
@@ -615,7 +636,7 @@ const ActionBody: React.FC<{
                     )}
                     {cancelledBy && (cancelledBy === 'host' || refund) && (
                         <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" data-testid="refund-note">
-                            Refund to pay: <strong>{formatPounds(cancelledBy === 'host' ? r.totalPrice : refund!.amount)}</strong> ({cancelledBy === 'host' ? 100 : refund!.percent}%). The guest&apos;s email will say this.{r.paidByCard && ' They paid by card, so refund it in SumUp.'}
+                            Refund to pay: <strong>{formatPounds(cancelledBy === 'host' ? paid : refund!.amount)}</strong> ({cancelledBy === 'host' ? 100 : refund!.percent}%). The guest&apos;s email will say this.{r.refundInSumUp && ' They paid by card, so refund it in SumUp.'}
                         </p>
                     )}
                 </fieldset>

@@ -9,6 +9,7 @@ import { format } from 'date-fns';
 import type { SafeBookingRequest } from '@/app/actions/getBookingRequests';
 import CopyTick from '@/app/components/CopyTick';
 import { useCopied } from '@/app/hooks/useCopied';
+import { amountDue } from '@/app/libs/amountPaid';
 import { formatPounds } from '@/app/libs/money';
 
 const checkInStatus: Record<string, string> = {
@@ -120,7 +121,8 @@ const BookingPaymentPanel: React.FC<BookingPaymentPanelProps> = ({ request, deta
                 </>
             ) : (
                 <>
-                    <span className="block">{request.payLink ? 'Not paid yet' : 'Awaiting bank transfer'}</span>
+                    <span className="block">{request.paidBefore ? 'Part paid' : request.payLink ? 'Not paid yet' : 'Awaiting bank transfer'}</span>
+                    {!!request.paidBefore && <span className="block font-normal text-slate-600">{formatPounds(request.paidBefore)} paid, {formatPounds(amountDue(request))} left</span>}
                     {request.paymentReference && <span className="block font-normal text-slate-600">Ref {request.paymentReference}</span>}
                     {request.paymentDueAt && <span className="block font-normal text-amber-800">{request.paymentOverdue ? 'Overdue since' : 'Due by'} {format(new Date(request.paymentDueAt), 'd MMM')}</span>}
                 </>
@@ -188,7 +190,7 @@ const BookingPaymentPanel: React.FC<BookingPaymentPanelProps> = ({ request, deta
 
     // The one thing to do next, if anything
     const next = !paid
-        ? { label: `Mark as paid`, note: request.payLink ? 'if it arrives by bank transfer' : `when ${formatPounds(request.totalPrice)} arrives`, onClick: togglePaid }
+        ? { label: `Mark as paid`, note: request.payLink ? 'if it arrives by bank transfer' : `when ${formatPounds(amountDue(request))} arrives`, onClick: togglePaid }
         : !hasCode && !editing
             ? { label: 'Generate door code', note: 'the guest gets it 30 minutes before check-in', onClick: () => saveCode({ generate: true }) }
             : null;

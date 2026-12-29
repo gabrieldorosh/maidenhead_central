@@ -45,7 +45,7 @@ export async function getYearEarnings(year: number, listingIds: string[]) {
         // every reservation's booking without waiting for the list of them
         prisma.bookingRequest.findMany({
             where: { listingId: { in: listingIds }, status: 'ACCEPTED', startDate: { lt: to }, endDate: { gt: from } },
-            select: { reservationId: true, paymentStatus: true },
+            select: { reservationId: true, paymentStatus: true, paidBefore: true },
         }),
         prisma.bookingRequest.findMany({
             where: { listingId: { in: listingIds }, status: 'CANCELLED', paymentStatus: 'PAID', startDate: { gte: from, lt: to } },

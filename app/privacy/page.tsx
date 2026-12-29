@@ -13,8 +13,8 @@ export const metadata = {
     robots: LEGAL_DRAFT ? { index: false } : undefined,
 };
 
-// When reviews were added, after every other change so far
-const REVIEWS_UPDATED = '28 December 2026';
+// The camera details, after every other change so far
+const PRIVACY_UPDATED = '29 December 2026';
 
 // The WhatsApp setting can change at any time
 export const dynamic = 'force-dynamic';
@@ -24,10 +24,10 @@ const PrivacyPage = async () => {
     // WhatsApp is mentioned only while its button is on
     const whatsapp = whatsappOn(await getPublicWhatsAppSettings());
     return (
-    <LegalPage title="Privacy policy" updated={REVIEWS_UPDATED}>
+    <LegalPage title="Privacy policy" updated={PRIVACY_UPDATED}>
         <Section title="Who we are">
             <p>
-                Maidenhead Central (maidenheadcentral.com) is run by {BUSINESS_NAME}, {BUSINESS_ADDRESS}
+                Maidenhead Central (maidenheadcentral.com) is run by {BUSINESS_NAME}, {BUSINESS_ADDRESS}{' '}
                 (&quot;we&quot;, &quot;us&quot;). We are the controller of the personal data described here.
                 Contact us about anything in this policy at <Mail />.
             </p>
@@ -58,12 +58,14 @@ const PrivacyPage = async () => {
             />
             <p>We do not sell your data, use it for advertising, or send marketing emails.</p>
             <p>
-                <strong>Security cameras.</strong> Some properties have a video doorbell and outdoor security cameras
-                covering the entrances and the outside of the house. Each property&apos;s page lists its cameras. We use
+                <strong>Security cameras.</strong> Our properties have a video doorbell, and some also have security
+                cameras covering the outside of the house. Each property&apos;s page lists its cameras. We use
                 them to keep the property and guests safe and to deal with damage or break-ins (our legitimate
-                interests). Footage is kept for up to 6 months, then deleted automatically, unless we need it for an
-                incident or the police ask for it. There are no cameras in bedrooms or bathrooms, and any indoor camera
-                is switched off or covered while guests are staying.
+                interests). Footage is kept for 30 days, then deleted automatically, unless we need it for an
+                incident or the police ask for it.
+            </p>
+            <p>
+                There are no cameras inside any of our properties.
             </p>
         </Section>
 

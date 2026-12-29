@@ -20,6 +20,7 @@ export interface EarningsReservation {
 export interface EarningsRequest {
     reservationId: string | null;
     paymentStatus: string | null;
+    paidBefore?: number | null; // paid so far, when the dates moved and there's more to pay
 }
 
 // A booking cancelled after the guest paid, where the policy lets the host keep some of it
@@ -96,7 +97,7 @@ export function computeEarnings({
 }): YearEarnings {
     const homes = new Set(listingIds);
     const paymentByReservation = new Map(
-        requests.filter((r) => r.reservationId).map((r) => [r.reservationId!, r.paymentStatus])
+        requests.filter((r) => r.reservationId).map((r) => [r.reservationId!, r])
     );
     const months = Array.from({ length: 12 }, (_, m) => emptyMonth(m));
     const yearKey = String(year);
@@ -137,9 +138,13 @@ export function computeEarnings({
         const m = months[Number(start.slice(5, 7)) - 1];
         m.bookings++;
         if (kind === 'website') {
+            const payment = paymentByReservation.get(reservation.id);
             m.revenue.website += reservation.totalPrice;
-            if (paymentByReservation.get(reservation.id) === 'PAID') m.paid += reservation.totalPrice;
-            else if (paymentByReservation.has(reservation.id)) m.awaiting += reservation.totalPrice;
+            if (payment?.paymentStatus === 'PAID') m.paid += reservation.totalPrice;
+            else if (payment) {
+                m.paid += payment.paidBefore ?? 0;
+                m.awaiting += roundMoney(reservation.totalPrice - (payment.paidBefore ?? 0));
+            }
         } else if (kind === 'manual') {
             m.revenue.manual += reservation.totalPrice;
         }

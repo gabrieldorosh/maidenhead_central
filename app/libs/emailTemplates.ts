@@ -209,8 +209,9 @@ function refundText(paid: number, refund: number | null | undefined, cancelledBy
 
 // An accepted request: the stay, the total and how to pay. With card payments
 // on there's a button for each way, and the bank details are on that page.
-function createAcceptedEmail({ guestName, hostMessage, payment, totalPrice, ...booking }: BookingDecisionEmailProps): string {
-  const { bank, dueBy, payUrl, reference } = payment ?? {};
+// How to pay: buttons with card payments on, else the bank details
+function howToPay(payment: BookingDecisionEmailProps['payment']): string {
+  const { bank, payUrl, reference } = payment ?? {};
   // PNG, as many email apps don't show SVG
   const icon = (file: string) =>
     `<img src="${siteUrl()}/images/${file}.png" alt="" width="20" height="20" style="display: inline-block; border: 0; margin-right: 8px; vertical-align: -4px;">`;
@@ -220,7 +221,13 @@ function createAcceptedEmail({ guestName, hostMessage, payment, totalPrice, ...b
                     ${bank ? `<p style="margin: 0; font-size: 14px; color: #2b3550;">Pay by bank transfer and use the reference, so we can match your payment.</p>${detailsTable(rowsHtml([
                       ['Reference', reference], ['Account name', bank.accountName], ['Sort code', bank.sortCode], ['Account number', bank.accountNumber],
                     ]))}` : `<p style="margin: 0; font-size: 14px; color: #2b3550;">We'll send you our bank details shortly. Please use the reference <strong>${escapeHtml(payment.reference)}</strong> when you pay.</p>`}` : '';
+  return `${byBank}
+                    ${payUrl ? button(payUrl, `${icon('email-card')}Pay by card`) : ''}
+                    ${payUrl && bank ? button(`${payUrl}?pay=bank`, `${icon('email-bank')}Pay by bank transfer`, 'background: #ffffff; border: 1px solid #d3dbe8; color: #0d1b3a;') : ''}`;
+}
 
+function createAcceptedEmail({ guestName, hostMessage, payment, totalPrice, ...booking }: BookingDecisionEmailProps): string {
+  const { dueBy, payUrl, reference } = payment ?? {};
   return emailPage(
     'Your request is accepted',
     `Hi ${escapeHtml(guestName)}, please pay${dueBy ? ` by ${escapeHtml(dueBy)}` : ''} to confirm your stay.`,
@@ -228,10 +235,45 @@ function createAcceptedEmail({ guestName, hostMessage, payment, totalPrice, ...b
       ['Check-in', booking.checkInDate],
       ['Check-out', booking.checkOutDate],
       ['Reference', payUrl ? reference : null],
-    ])}${totalHtml('Total', totalPrice)}`)}${byBank}
-                    ${payUrl ? button(payUrl, `${icon('email-card')}Pay by card`) : ''}
-                    ${payUrl && bank ? button(`${payUrl}?pay=bank`, `${icon('email-bank')}Pay by bank transfer`, 'background: #ffffff; border: 1px solid #d3dbe8; color: #0d1b3a;') : ''}
+    ])}${totalHtml('Total', totalPrice)}`)}${howToPay(payment)}
                     ${smallPrint(`${dueBy && !payUrl ? "If payment hasn't arrived by then, we may cancel the booking and release the dates. " : ''}${cancellationPolicy}`)}`
+  );
+}
+
+interface DatesChangedEmailProps extends GuestBooking {
+  oldDates: string; // e.g. "Fri 5 – Mon 8 Mar 2027"
+  hostMessage?: string | null;
+  alreadyPaid: number; // before the change
+  due: number; // left to pay now
+  refund: number; // to give back now, because the new dates cost less
+  maxRefundPercent: 0 | 50 | 100; // the most they can get back if they cancel later
+  payment: NonNullable<BookingDecisionEmailProps['payment']>;
+}
+
+// To the guest when the host moves their booking to other dates.
+export function createDatesChangedEmail({ guestName, hostMessage, oldDates, alreadyPaid, due, refund, maxRefundPercent, payment, totalPrice, ...booking }: DatesChangedEmailProps): string {
+  const { dueBy, reference } = payment;
+  const by = dueBy ? ` by ${escapeHtml(dueBy)}` : '';
+  const next = due > 0
+    ? alreadyPaid > 0 ? `The new dates cost more, so please pay the ${formatPounds(due)} difference${by}.` : `Please pay${by} to confirm your stay.`
+    : refund > 0 ? `The new dates cost less, so we'll refund ${formatPounds(refund)} the same way you paid, within 14 days.`
+    : "There's nothing more to pay.";
+  const ifYouCancel = maxRefundPercent === 100 ? 'If you cancel later: full refund up to 6 weeks before your new check-in date, 50% up to 1 month before, and no refund after that.'
+    : maxRefundPercent === 50 ? `If you cancel later: 50% refund up to 1 month before your new check-in date, and no refund after that.`
+    : 'This booking can no longer be refunded if you cancel.';
+  return emailPage(
+    'Your dates have changed',
+    `Hi ${escapeHtml(guestName)}, we've moved your stay to the dates below. ${next}`,
+    `${hostMessage ? inBox(escapeHtml(hostMessage)) : ''}${homeHtml(booking)}${detailsTable(`${rowsHtml([
+      ['Check-in', booking.checkInDate],
+      ['Check-out', booking.checkOutDate],
+      ['Old dates', oldDates],
+      ['Reference', reference],
+      ['Total', due > 0 && alreadyPaid > 0 ? formatPounds(totalPrice) : null],
+      ['Already paid', due > 0 && alreadyPaid > 0 ? formatPounds(alreadyPaid) : null],
+    ])}${due > 0 && alreadyPaid > 0 ? totalHtml('Left to pay', due) : totalHtml('Total', totalPrice)}`)}${due > 0 ? howToPay(payment) : ''}
+                    ${smallPrint(ifYouCancel)}
+                    ${smallPrint('Is something wrong? Reply to this email.')}`
   );
 }
 

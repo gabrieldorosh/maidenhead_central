@@ -108,6 +108,23 @@ export const GUIDE: { title: string; blocks: Block[] }[] = [
         ],
     },
     {
+        title: 'Change the dates of a booking',
+        blocks: [
+            "When a guest asks to move their stay, open the booking in **Bookings** and tap **Change dates**. Pick the new dates and the day they asked. You'll see straight away if the dates are free and what it means for the price.",
+            {
+                columns: ['The new dates', 'What happens'],
+                rows: [
+                    ['Cost more', 'The guest is asked to pay the difference. Mark it as paid when it arrives'],
+                    ['Cost less, and they could still cancel for a full refund', 'You pay back the difference'],
+                    ['Cost less, but later than that', 'The price stays the same'],
+                ],
+            },
+            "Guests can move once, if they ask at least 1 month before check-in. You can still agree to a later or second move, and the website reminds you that you don't have to.",
+            "Moving a stay never gets the guest a bigger refund. If they cancel afterwards, the website works it out from the day they asked to move.",
+            "The guest is emailed and the old dates open up again. If you blocked the old dates on Airbnb yourself, open them there and **block the new ones**.",
+        ],
+    },
+    {
         title: 'Cancel a booking',
         blocks: [
             "Open the booking and tap **Cancel booking** at the bottom. If the guest has paid, choose who is cancelling. If it's the guest, also pick the day they asked. The website then shows how much to refund.",
@@ -115,12 +132,14 @@ export const GUIDE: { title: string; blocks: Block[] }[] = [
             {
                 columns: ['Who cancels, and when', 'Refund'],
                 rows: [
+                    ['Guest, within 24 hours of their payment being confirmed, if that was 7 days or more before check-in', 'All of it'],
                     ['Guest, 6 weeks or more before check-in', 'All of it'],
                     ['Guest, between 1 month and 6 weeks before', 'Half'],
                     ['Guest, less than 1 month before', 'Nothing'],
                     ['You, at any time', 'All of it'],
                 ],
             },
+            "The website counts all of the day after you marked it as paid as within 24 hours, because it only knows the day the guest asked.",
             "The guest is emailed and the dates open up again. The website doesn't move any money, so **send the refund from your bank yourself, within 14 days**. That's what the guest's email promises.",
             'Airbnb bookings can only be cancelled on Airbnb.',
         ],

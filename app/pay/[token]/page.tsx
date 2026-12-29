@@ -8,7 +8,7 @@ import DrawnTick from '@/app/components/DrawnTick';
 import { settleCardPayments } from '@/app/libs/cardPayments.server';
 import { formatPounds } from '@/app/libs/money';
 import { requestIdFromPayToken } from '@/app/libs/payLink';
-import { getBankDetails, isPaid } from '@/app/libs/payments';
+import { getBankDetails, amountDue, isPaid } from '@/app/libs/payments';
 import prisma from '@/app/libs/prismadb';
 import { cardPaymentsOn } from '@/app/libs/sumup';
 import { BankRows, CheckingPayment, PayOptions } from './PayByCard';
@@ -45,7 +45,7 @@ const PayPage = async ({ params, searchParams }: { params: Promise<{ token: stri
     const booking = await prisma.bookingRequest.findUnique({
         where: { id: requestId },
         select: {
-            status: true, startDate: true, endDate: true, nights: true, guestCount: true, totalPrice: true, paymentStatus: true, paymentReference: true, paymentDueAt: true,
+            status: true, startDate: true, endDate: true, nights: true, guestCount: true, totalPrice: true, paidBefore: true, paymentStatus: true, paymentReference: true, paymentDueAt: true,
             listing: { select: { title: true, imageSrc: true } },
         },
     });
@@ -86,9 +86,15 @@ const PayPage = async ({ params, searchParams }: { params: Promise<{ token: stri
                 {(payable || confirmed) && (
                     <dl className="mt-5 flex flex-col gap-1 border-t border-line pt-4 text-sm">
                         <div className="flex items-baseline justify-between gap-4">
-                            <dt className="text-base font-bold text-ink">{paid ? 'Paid' : 'Total'}</dt>
-                            <dd className="text-xl font-extrabold text-ink">{formatPounds(booking.totalPrice)}</dd>
+                            <dt className="text-base font-bold text-ink">{paid ? 'Paid' : booking.paidBefore ? 'Left to pay' : 'Total'}</dt>
+                            <dd className="text-xl font-extrabold text-ink">{formatPounds(paid ? booking.totalPrice : amountDue(booking))}</dd>
                         </div>
+                        {payable && !!booking.paidBefore && (
+                            <div className="flex justify-between gap-4 text-slate-600">
+                                <dt>Already paid</dt>
+                                <dd>{formatPounds(booking.paidBefore)} of {formatPounds(booking.totalPrice)}</dd>
+                            </div>
+                        )}
                         {payable && paymentDueAt && (
                             <div className="flex justify-between gap-4 text-slate-600">
                                 <dt>Due</dt>

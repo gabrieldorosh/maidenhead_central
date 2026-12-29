@@ -366,6 +366,15 @@ type CardCheckout {
 
 // A guest's request to book. Guests don't need an account, so contact details live here.
 // When the host accepts, a Reservation is created and linked via reservationId.
+type DateChange {
+  changedAt DateTime
+  askedOn String // UK date the guest asked, YYYY-MM-DD
+  startDate DateTime
+  endDate DateTime
+  totalPrice Float
+  paidAt DateTime? // when it had been paid by then
+}
+
 model BookingRequest {
   id String @id @default(auto()) @map("_id") @db.ObjectId
   listingId String @db.ObjectId
@@ -407,6 +416,9 @@ model BookingRequest {
   cancelledBy String?
   cancelRequestedOn String? // UK date, YYYY-MM-DD
   refundAmount Float?
+  // Moved to other dates; see app/libs/dateChange.ts
+  dateChanges DateChange[] // the dates and price before each move, oldest first
+  paidBefore Float? // while AWAITING after a move: what the guest had already paid of totalPrice
   // Door code (#58), encrypted with DOOR_CODE_SECRET; see app/libs/doorCode.ts
   doorCodeEncrypted String?
   doorCodeSetAt DateTime?

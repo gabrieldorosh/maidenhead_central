@@ -41,7 +41,7 @@ export default async function getBookingRequests(manager: Manager, accepted: Acc
         // Queued with Resend and past its time: it has gone out
         const sentAt = stored.checkInEmailSentAt
             ?? (stored.checkInEmailScheduledFor && stored.checkInEmailScheduledFor <= now ? stored.checkInEmailScheduledFor : null);
-        return { ...stored, paidByCard: !!cardPaidCheckoutId, checkInEmailSentAt: sentAt, doorCodeEncrypted };
+        return { ...stored, paidByCard: !!cardPaidCheckoutId, refundInSumUp: !!cardPaidCheckoutId || !!stored.cardTransactionCode, checkInEmailSentAt: sentAt, doorCodeEncrypted };
     }).map(({ doorCodeEncrypted, ...request }) => ({
         ...request,
         practice: isPractice(request, teamEmails),
@@ -61,6 +61,9 @@ export default async function getBookingRequests(manager: Manager, accepted: Acc
         hostReminderSentAt: request.hostReminderSentAt?.toISOString() || null,
         checkInEmailSentAt: request.checkInEmailSentAt?.toISOString() || null,
         receiptSentAt: request.receiptSentAt?.toISOString() || null,
+        dateChanges: request.dateChanges.map((move) => ({
+            ...move, changedAt: move.changedAt.toISOString(), startDate: move.startDate.toISOString(), endDate: move.endDate.toISOString(), paidAt: move.paidAt?.toISOString() || null,
+        })),
         startDate: request.startDate.toISOString(),
         endDate: request.endDate.toISOString(),
         createdAt: request.createdAt.toISOString(),

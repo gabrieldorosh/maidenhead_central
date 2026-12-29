@@ -1,5 +1,7 @@
 import { randomInt } from 'crypto';
 
+export { amountDue, amountPaid } from './amountPaid';
+
 // Bank transfer payments (#53). The host accepts a request, the guest gets
 // bank details and a reference by email, and the host marks it paid once the
 // money arrives.

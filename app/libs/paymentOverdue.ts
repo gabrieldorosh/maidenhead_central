@@ -1,7 +1,7 @@
 import { formatUkDate } from './bookingRules';
 import { createPaymentOverdueEmail } from './hostEmails';
 import { notifyHosts } from './notifyHosts';
-import { isPaymentOverdue, PAYMENT_STATUS } from './payments';
+import { amountDue, isPaymentOverdue, PAYMENT_STATUS } from './payments';
 import prisma from './prismadb';
 
 /**
@@ -36,7 +36,7 @@ export async function sendPaymentOverdueNoticeIfDue(requestId: string, now = new
             startDate: request.startDate,
             endDate: request.endDate,
             reference: request.paymentReference,
-            amount: request.totalPrice,
+            amount: amountDue(request),
             dueAt: request.paymentDueAt!,
             guestEmail: request.guestEmail,
             guestPhone: request.guestPhone,

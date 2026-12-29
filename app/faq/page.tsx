@@ -79,9 +79,16 @@ const FaqPage = () => {
             </Question>
             <Question title="Can I cancel?">
                 <p>
-                    Yes. You get a full refund if you cancel at least 6 weeks before check-in, and 50% if you cancel at
-                    least 1 month before. After that there is no refund. Our{' '}
+                    Yes. You get a full refund within 24 hours of our email confirming your payment, if we sent it at least
+                    7 days before check-in. After that it&apos;s a full refund up to 6 weeks before check-in, 50% up to 1 month
+                    before, and no refund later than that. Our{' '}
                     <Link href="/terms" className={link}>booking terms</Link> have the details.
+                </p>
+            </Question>
+            <Question title="Can I change my dates?">
+                <p>
+                    Yes, once, if you ask at least 1 month before check-in and the new dates are free. If they cost more, you
+                    pay the difference. Reply to any of our booking emails with the dates you&apos;d like.
                 </p>
             </Question>
         </Group>
