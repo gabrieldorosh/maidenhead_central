@@ -55,7 +55,7 @@ export default async function DemoInboxPage({ searchParams }: { searchParams: Pr
                                     >
                                         <span className="block font-semibold text-ink">{email.subject || '(no subject)'}</span>
                                         <span className="block truncate text-slate-600">To {email.to.join(', ')}</span>
-                                        <span className="block text-xs text-slate-500">{formatTime(email.createdAt)}</span>
+                                        <span className="block text-xs text-slate-600">{formatTime(email.createdAt)}</span>
                                     </Link>
                                 </li>
                             ))}

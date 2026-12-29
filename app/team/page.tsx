@@ -7,6 +7,8 @@ import quickPage from '@/app/components/quickPage';
 
 export const dynamic = 'force-dynamic';
 
+export const metadata = { title: 'Team' };
+
 const TeamPage = async () => {
     const currentUser = await getCurrentUser();
 

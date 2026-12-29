@@ -9,9 +9,9 @@ import { RESERVATION_KIND_LABEL, ReservationKind } from '@/app/libs/reservationS
 
 const KIND_CLASS: Record<ReservationKind, string> = {
     website: 'bg-primary text-white',
-    airbnb: 'bg-rose-500 text-white',
-    manual: 'bg-emerald-600 text-white',
-    blocked: 'bg-slate-400 text-white',
+    airbnb: 'bg-rose-600 text-white',
+    manual: 'bg-emerald-700 text-white',
+    blocked: 'bg-slate-500 text-white',
 };
 
 const monthName = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });

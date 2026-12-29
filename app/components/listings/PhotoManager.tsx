@@ -173,7 +173,7 @@ interface PhotoTileProps {
     onRemove: (tile: HTMLElement | null) => void;
 }
 
-const iconButton = "flex h-10 w-10 items-center justify-center rounded-lg bg-white/95 text-ink hover:bg-band disabled:opacity-50 md:h-8 md:w-8 md:shadow";
+const iconButton = "on-photo flex h-10 w-10 items-center justify-center rounded-lg bg-white/95 text-ink hover:bg-band disabled:opacity-50 md:h-8 md:w-8 md:shadow";
 
 const LIFT = {
     scale: '1.04',
@@ -255,7 +255,7 @@ const PhotoTile: React.FC<PhotoTileProps> = ({ src, index, disabled, droppedAt, 
             <button
                 ref={setActivatorNodeRef}
                 type="button"
-                className="flex h-11 w-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-slate-600 hover:bg-band active:cursor-grabbing md:absolute md:bottom-1.5 md:left-1.5 md:z-10 md:h-9 md:w-9 md:bg-white/95 md:text-ink md:shadow"
+                className="on-photo flex h-11 w-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-slate-600 hover:bg-band active:cursor-grabbing md:absolute md:bottom-1.5 md:left-1.5 md:z-10 md:h-9 md:w-9 md:bg-white/95 md:text-ink md:shadow"
                 aria-label={`Move photo ${index + 1}${isCover ? ', cover' : ''}. Press space to pick up and move with the arrow keys.`}
                 {...attributes}
                 {...listeners}

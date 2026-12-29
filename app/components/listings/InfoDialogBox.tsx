@@ -131,7 +131,7 @@ const InfoDialogBox: React.FC<InfoDialogBoxProps> = ({ id, icon: Icon, title, su
                 type="button"
                 onClick={() => setOpen(true)}
                 aria-haspopup="dialog"
-                className="flex h-full w-full items-center gap-4 rounded-2xl border border-line bg-white p-4 text-left transition hover:border-primary/40 hover:bg-band focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20"
+                className="flex h-full w-full items-center gap-4 rounded-2xl border border-line bg-white p-4 text-left transition hover:border-primary/40 hover:bg-band"
             >
                 <Icon size={24} className="shrink-0 text-primary" aria-hidden="true" />
                 <span className="min-w-0 flex-1">
@@ -156,7 +156,7 @@ const InfoDialogBox: React.FC<InfoDialogBoxProps> = ({ id, icon: Icon, title, su
                         </div>
                         <div className="flex items-start justify-between gap-4">
                             <h2 id={`${id}-title`} className="text-xl font-bold text-ink">{title}</h2>
-                            <button type="button" onClick={close} aria-label="Close" className="-m-2 rounded-full p-2 text-slate-600 hover:bg-band focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+                            <button type="button" onClick={close} aria-label="Close" className="-m-2 rounded-full p-2 text-slate-600 hover:bg-band">
                                 <IoClose size={22} aria-hidden="true" />
                             </button>
                         </div>

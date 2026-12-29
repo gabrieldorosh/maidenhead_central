@@ -217,8 +217,10 @@ const ListingManageClient: React.FC<ListingManageClientProps> = ({
                                 <p className="mb-1.5 text-sm text-slate-600">You can use Markdown: **bold**, *italic*, lists starting with -, and ## headings.</p>
                                 <textarea id="description" rows={8} disabled={isLoading}
                                     {...register('description', { required: 'Enter a description' })}
+                                    aria-invalid={errors.description ? true : undefined}
+                                    aria-describedby={errors.description ? 'description-error' : undefined}
                                     className="w-full rounded-xl border border-line p-3 outline-none transition focus:border-primary disabled:cursor-not-allowed disabled:opacity-70" />
-                                {errors.description && <p className="mt-1.5 text-sm text-rose-600">{String(errors.description.message)}</p>}
+                                {errors.description && <p id="description-error" role="alert" className="mt-1.5 text-sm font-medium text-rose-700">{String(errors.description.message)}</p>}
                             </div>
                         </div>
                         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

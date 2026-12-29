@@ -11,6 +11,8 @@ import quickPage from '@/app/components/quickPage';
 
 export const dynamic = 'force-dynamic';
 
+export const metadata = { title: 'Analytics' };
+
 interface Props {
     searchParams: Promise<YearHomeParams>;
 }

@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { IoChevronBack, IoChevronForward, IoClose } from "react-icons/io5";
 
+import { useFocusTrap } from "@/app/hooks/useFocusTrap";
 import { useEdgeFade } from "@/app/hooks/useEdgeFade";
 
 interface ListingGalleryProps {
@@ -18,6 +19,8 @@ const ListingGallery: React.FC<ListingGalleryProps> = ({ title, photos }) => {
     const [stripIndex, setStripIndex] = useState(0);
     const stripRef = useRef<HTMLDivElement>(null);
     const viewerRef = useRef<HTMLDivElement>(null);
+    const dialogRef = useRef<HTMLDivElement>(null);
+    useFocusTrap(dialogRef, viewerIndex !== null);
     const thumbsRef = useRef<HTMLDivElement>(null);
     useEdgeFade(thumbsRef, viewerIndex !== null);
     const indexRef = useRef(0);
@@ -93,7 +96,7 @@ const ListingGallery: React.FC<ListingGalleryProps> = ({ title, photos }) => {
             <div className="relative -mx-4 sm:-mx-6 md:hidden">
                 <div ref={stripRef} onScroll={onStripScroll} className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]">
                     {photos.map((src, i) => (
-                        <button key={src + i} type="button" onClick={() => open(i)} className="relative aspect-[4/3] w-full shrink-0 snap-center bg-band" aria-label={`Open photo ${i + 1} of ${photos.length}`}>
+                        <button key={src + i} type="button" onClick={() => open(i)} className="focus-inside relative aspect-[4/3] w-full shrink-0 snap-center bg-band" aria-label={`Open photo ${i + 1} of ${photos.length}`}>
                             <Image src={src} alt="" fill sizes="100vw" className="object-cover" preload={i === 0} />
                         </button>
                     ))}
@@ -113,7 +116,7 @@ const ListingGallery: React.FC<ListingGalleryProps> = ({ title, photos }) => {
                         type="button"
                         onClick={() => open(i)}
                         aria-label={`Open photo ${i + 1} of ${photos.length}`}
-                        className={`group relative overflow-hidden bg-band ${i === 0 && grid.length > 1 ? 'col-span-2 row-span-2' : ''} ${grid.length === 2 && i === 1 ? 'col-span-2 row-span-2' : ''} ${grid.length === 3 && i > 0 ? 'col-span-2' : ''}`}
+                        className={`focus-inside group relative overflow-hidden bg-band ${i === 0 && grid.length > 1 ? 'col-span-2 row-span-2' : ''} ${grid.length === 2 && i === 1 ? 'col-span-2 row-span-2' : ''} ${grid.length === 3 && i > 0 ? 'col-span-2' : ''}`}
                     >
                         <Image src={src} alt={i === 0 ? title : ''} fill sizes={i === 0 ? '(max-width: 1280px) 50vw, 640px' : '320px'} className="object-cover transition duration-500 group-hover:scale-[1.03]" preload={i === 0} fetchPriority={i === 0 ? 'high' : undefined} />
                     </button>
@@ -126,7 +129,7 @@ const ListingGallery: React.FC<ListingGalleryProps> = ({ title, photos }) => {
             </div>
 
             {viewerIndex !== null && (
-                <div role="dialog" aria-modal="true" aria-label={`${title} photos`} className={`photo-viewer fixed inset-0 z-[60] flex flex-col bg-white ${closing ? 'is-closing' : ''}`}>
+                <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={`${title} photos`} className={`photo-viewer fixed inset-0 z-[60] flex flex-col bg-white ${closing ? 'is-closing' : ''}`}>
                     <div className="flex items-center justify-between border-b border-line px-4 py-3 md:px-6">
                         <span className="font-semibold text-ink">{viewerIndex + 1} of {photos.length}</span>
                         <button type="button" onClick={close} aria-label="Close photos" className="grid h-11 w-11 place-items-center rounded-full text-ink hover:bg-band">
@@ -134,7 +137,7 @@ const ListingGallery: React.FC<ListingGalleryProps> = ({ title, photos }) => {
                         </button>
                     </div>
                     <div className="relative flex min-h-0 flex-1">
-                        <div ref={viewerRef} tabIndex={-1} onScroll={onViewerScroll} className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto outline-none focus-visible:outline-none [scrollbar-width:none]">
+                        <div ref={viewerRef} tabIndex={0} role="group" aria-label="Photos, use the arrow keys" onScroll={onViewerScroll} className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto focus-visible:[outline-offset:-3px] [scrollbar-width:none]">
                             {photos.map((src, i) => (
                                 <div key={src + i} className="relative h-full w-full shrink-0 snap-center">
                                     {/* Same frame for every photo, whatever its shape */}

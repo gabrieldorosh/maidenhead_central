@@ -94,8 +94,39 @@ body {
 }
 
 :focus-visible {
-    outline: 3px solid #7fb2ff;
+    outline: 3px solid var(--mc-primary);
     outline-offset: 2px;
+}
+
+/* Photos cut off at their frame's edge: the outline goes inside, with a white
+   line so it shows on any photo */
+.focus-inside:focus-visible {
+    outline: none;
+}
+.focus-inside:focus-visible::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 4px var(--mc-primary), inset 0 0 0 6px #ffffff;
+    pointer-events: none;
+}
+
+/* Buttons on top of a photo: a white line around the blue one, for dark photos */
+.on-photo:focus-visible {
+    outline-offset: 0;
+    box-shadow: 0 0 0 5px #ffffff;
+}
+
+.leaflet-container:focus-visible::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 3px var(--mc-primary);
+    pointer-events: none;
 }
 
 .leaflet-bottom,
@@ -114,6 +145,12 @@ body {
     width: 100% !important;
     margin: 0 auto;
     font-family: inherit !important;
+}
+
+/* The calendar's own styles take the keyboard outline away */
+.rdrCalendarWrapper :is(button, select):focus-visible {
+    outline: 3px solid var(--mc-primary) !important;
+    outline-offset: -1px;
 }
 
 .rdrMonthAndYearPickers select {

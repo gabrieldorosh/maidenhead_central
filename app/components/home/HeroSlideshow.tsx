@@ -111,7 +111,7 @@ const HeroSlideshow: React.FC<{ slides: HeroSlide[] }> = ({ slides }) => {
     const dotsFrom = firstDot(index, slides.length);
     const dotsTo = Math.min(dotsFrom + MAX_DOTS, slides.length) - 1;
     const go = (step: number) => setIndex((i) => (i + step + slides.length) % slides.length);
-    const arrow = "absolute top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink shadow-md transition hover:bg-white focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/60 md:opacity-0 md:group-hover:opacity-100";
+    const arrow = "on-photo absolute top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink shadow-md transition hover:bg-white focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100";
 
     return (
         <div
@@ -136,7 +136,7 @@ const HeroSlideshow: React.FC<{ slides: HeroSlide[] }> = ({ slides }) => {
                     href={slide.href}
                     tabIndex={i === index ? 0 : -1}
                     aria-hidden={i === index ? undefined : true}
-                    className={`absolute inset-0 transition-opacity duration-700 ease-out ${i === index ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+                    className={`focus-inside absolute inset-0 transition-opacity duration-700 ease-out ${i === index ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
                 >
                     {isNear(i) && (
                         <Image
@@ -197,7 +197,7 @@ const HeroSlideshow: React.FC<{ slides: HeroSlide[] }> = ({ slides }) => {
                                         aria-hidden={inView ? undefined : true}
                                         aria-label={`Show photo ${i + 1} of ${slides.length}`}
                                         aria-current={i === index ? 'true' : undefined}
-                                        className="grid h-6 w-6 shrink-0 place-items-center"
+                                        className="focus-inside relative grid h-6 w-6 shrink-0 place-items-center rounded-md"
                                     >
                                         <span className={`block rounded-full bg-white shadow transition-all ${i === index ? 'h-2 w-5' : more ? 'h-1.5 w-1.5 opacity-70' : 'h-2 w-2 opacity-70'}`} />
                                     </button>

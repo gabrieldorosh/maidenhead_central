@@ -106,8 +106,7 @@ const UserMenu: React.FC<UserMenuProps> = ({ currentUser, pendingCount = 0 }) =>
                             {currentUser?.isAdmin && (
                                 <li><button type="button" className={`${itemClass} !flex items-center gap-3 !text-primary`} onClick={rentModal.onOpen}><PiPlus aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />Add a property</button></li>
                             )}
-                            <li role="separator" className="my-1 h-px bg-line" />
-                            <li><button type="button" className={`${itemClass} !flex items-center gap-3`} onClick={() => signOut()}><PiSignOut aria-hidden="true" className={iconClass} />Log out</button></li>
+                            <li className="mt-1 border-t border-line pt-1"><button type="button" className={`${itemClass} !flex items-center gap-3`} onClick={() => signOut()}><PiSignOut aria-hidden="true" className={iconClass} />Log out</button></li>
                         </>
                     ) : (
                         <>

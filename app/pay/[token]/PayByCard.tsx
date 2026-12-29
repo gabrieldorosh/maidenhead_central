@@ -92,7 +92,8 @@ const CopyRow: React.FC<{ label: string; value: string }> = ({ label, value }) =
     return (
         <div className="flex items-center gap-4 text-sm">
             <dt className="shrink-0 text-slate-600">{label}</dt>
-            <dd className="min-w-0 flex-1 break-words text-right font-semibold text-ink">{value}</dd>
+            <dd className="flex min-w-0 flex-1 items-center gap-4 font-semibold text-ink">
+            <span className="min-w-0 flex-1 break-words text-right">{value}</span>
             <button
                 type="button"
                 onClick={() => copy(value)}
@@ -101,6 +102,7 @@ const CopyRow: React.FC<{ label: string; value: string }> = ({ label, value }) =
             >
                 <CopyTick copied={copied} />
             </button>
+            </dd>
         </div>
     );
 };

@@ -93,7 +93,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
         <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white transition hover:-translate-y-0.5 hover:shadow-[0_24px_48px_-32px_rgba(0,40,110,0.45)]">
             <Link
                 href={`${listingPath(data)}${stayQuery({ guests, startDate, endDate })}`}
-                className="absolute inset-0 z-10 rounded-2xl"
+                className="focus-inside absolute inset-0 z-10 rounded-2xl"
                 aria-label={`Open ${data.title}`}
                 // Fetched once the page has settled, or sooner for a card someone points at
                 // or touches, so it's there by the click

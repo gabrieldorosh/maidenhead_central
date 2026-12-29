@@ -9,6 +9,8 @@ import quickPage from '@/app/components/quickPage';
 
 export const dynamic = 'force-dynamic';
 
+export const metadata = { title: 'Cleaning schedule' };
+
 const DAYS_AHEAD = 60;
 
 const CleaningPage = async () => {

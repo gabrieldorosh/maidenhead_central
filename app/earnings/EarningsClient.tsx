@@ -55,7 +55,7 @@ const EarningsClient: React.FC<EarningsClientProps> = ({ earnings, homes, select
                 ))}
             </div>
 
-            <div className="overflow-hidden rounded-2xl border border-line bg-white has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/30">
+            <div className="overflow-hidden rounded-2xl border border-line bg-white has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-primary">
                 <div ref={tableRef} tabIndex={0} role="group" aria-label="Earnings by month" className="overflow-x-auto outline-none">
                     <table className="w-full min-w-[860px] text-sm">
                         <caption className="sr-only">Earnings by month in {year}</caption>

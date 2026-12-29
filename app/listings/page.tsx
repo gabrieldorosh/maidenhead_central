@@ -6,6 +6,8 @@ import getListings from "../actions/getListings";
 import PageLoader from "@/app/components/PageLoader";
 import quickPage from "@/app/components/quickPage";
 
+export const metadata = { title: 'Homes' };
+
 const ListingsPage = async () => {
     const currentUser = await getCurrentUser();
 

@@ -44,7 +44,7 @@ const ReviewForm: React.FC<{ token: string; defaultName: string }> = ({ token, d
                 <legend className="mb-1 text-sm font-semibold text-ink">Your rating</legend>
                 <div className="-ml-1.5 flex">
                     {[1, 2, 3, 4, 5].map((n) => (
-                        <label key={n} className="press cursor-pointer rounded-lg p-1.5 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20">
+                        <label key={n} className="press cursor-pointer rounded-lg p-1.5 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-primary">
                             <input type="radio" name="rating" value={n} checked={rating === n} onChange={() => setRating(n)} className="sr-only" />
                             <span className="sr-only">{n} star{n === 1 ? '' : 's'}</span>
                             <IoStar size={34} aria-hidden="true" className={`transition-colors ${n <= rating ? 'text-gold' : 'text-slate-300'}`} />

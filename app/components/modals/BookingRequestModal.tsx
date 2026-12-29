@@ -142,8 +142,9 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
     const totalPrice = quote.total;
 
     const summary = (
-        <dl className="rounded-2xl border border-line bg-band p-4 text-sm">
+        <div className="rounded-2xl border border-line bg-band p-4 text-sm">
             <p className="mb-2 font-bold text-ink">{listing.title}</p>
+            <dl>
             {[
                 ['Check-in', checkInDate],
                 ['Check-out', checkOutDate],
@@ -189,7 +190,8 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
                 <dt className="font-bold text-ink">Total</dt>
                 <dd className="font-extrabold text-ink" data-testid="request-total"><RollingAmount value={formatPounds(totalPrice)} /></dd>
             </div>
-        </dl>
+            </dl>
+        </div>
     );
 
     if (sentTo) {
@@ -300,6 +302,8 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
                     <input
                         type="checkbox"
                         {...register('acceptedTerms', { required: true })}
+                        aria-invalid={errors.acceptedTerms ? true : undefined}
+                        aria-describedby={errors.acceptedTerms ? 'terms-error' : undefined}
                         disabled={isLoading}
                         className="mt-0.5 h-5 w-5 accent-primary"
                     />
@@ -311,7 +315,7 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
                     </span>
                 </label>
                 {errors.acceptedTerms && (
-                    <p className="mt-2 text-sm text-rose-600">Please accept the booking terms to send your request.</p>
+                    <p id="terms-error" role="alert" className="mt-2 text-sm font-medium text-rose-700">Please accept the booking terms to send your request.</p>
                 )}
             </div>
         </div>

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { IoMdClose } from "react-icons/io";
 import Button from "../Button";
+import { useFocusTrap } from "@/app/hooks/useFocusTrap";
 
 interface ModalProps {
     isOpen: boolean;
@@ -77,6 +78,8 @@ const Modal: React.FC<ModalProps> = ({
             }
         };
     }, [isOpen]);
+
+    useFocusTrap(dialogRef, isOpen);
 
     // Close on Escape
     useEffect(() => {
@@ -245,11 +248,11 @@ const Modal: React.FC<ModalProps> = ({
                                         right-3
                                     "
                                 >
-                                    <IoMdClose size={18} />
+                                    <IoMdClose size={18} aria-hidden="true" />
                                 </button>
-                                <div className="text-lg font-bold text-ink">
+                                <h2 className="text-lg font-bold text-ink">
                                     {title}
-                                </div>
+                                </h2>
                             </header>
                             {/* Body */}
                             <div className="relative min-h-0 flex-1 overflow-y-auto p-6 md:p-7">

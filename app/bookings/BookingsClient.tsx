@@ -205,13 +205,26 @@ const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations,
                 </section>
             )}
 
-            <div role="tablist" aria-label="Show" className="group relative mb-5 flex gap-5 overflow-x-auto border-b border-line sm:gap-7">
+            <div
+                role="tablist"
+                aria-label="Show"
+                // Left and right arrows move between the tabs, as screen readers say they do
+                onKeyDown={(event) => {
+                    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+                    if (!step) return;
+                    event.preventDefault();
+                    const next = (views.findIndex((tab) => tab.value === view) + step + views.length) % views.length;
+                    setView(views[next].value);
+                    event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
+                }}
+                className="group relative mb-5 flex gap-5 overflow-x-auto border-b border-line sm:gap-7">
                 {views.map((tab) => (
                     <button
                         key={tab.value}
                         type="button"
                         role="tab"
                         aria-selected={view === tab.value}
+                        tabIndex={view === tab.value ? 0 : -1}
                         onClick={() => setView(tab.value)}
                         className={`-mb-px min-h-[44px] shrink-0 border-b-2 text-sm font-semibold transition-[color] ${view === tab.value ? 'border-primary text-primary group-data-[sliding]:border-transparent' : 'border-transparent text-slate-600 hover:text-ink'}`}
                     >

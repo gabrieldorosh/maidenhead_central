@@ -42,12 +42,15 @@ const Calendar: React.FC<CalendarProps> = ({
         () => endsOfRuns([...(bookedDates ?? []), ...(tooShortDates ?? [])]),
         [bookedDates, tooShortDates]
     );
+    // The same list each time, or the calendar jumps back to the first month
+    // whenever the page around it updates
+    const ranges = useMemo(() => [value], [value]);
     const renderDay = (day: Date) => {
         const key = dayKey(day);
         const isBooked = booked.has(key);
         const reason = isBooked ? "booked" : tooShort.has(key) ? "gap too short for the minimum stay" : null;
         return (
-            <span className={isBooked ? "mc-booked" : undefined} aria-label={reason ? `${format(day, "d MMMM")}, ${reason}` : undefined}>
+            <span className={isBooked ? "mc-booked" : undefined} aria-label={[format(day, "EEEE d MMMM"), reason].filter(Boolean).join(", ")}>
                 {format(day, "d")}
             </span>
         );
@@ -55,7 +58,7 @@ const Calendar: React.FC<CalendarProps> = ({
     return (
         <DateRange 
             rangeColors={["#0047ab"]}
-            ranges={[value]}
+            ranges={ranges}
             date={today}
             onChange={onChange}
             direction="vertical"

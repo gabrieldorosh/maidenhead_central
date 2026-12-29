@@ -43,7 +43,7 @@ const SearchResultsHeader: React.FC<SearchResultsHeaderProps> = ({
                 <button
                     type="button"
                     onClick={() => router.push('/')}
-                    className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
+                    className="-my-3 min-h-[44px] text-sm font-semibold text-primary underline-offset-4 sm:my-0 hover:underline"
                 >
                     Clear filters
                 </button>

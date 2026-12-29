@@ -72,6 +72,13 @@ export default async function RootLayout({
   return (
     <html lang="en">
       <body className={`${bodyFont.variable} font-body min-h-screen antialiased flex flex-col`}>
+        {/* First in the page, so it is the first Tab stop */}
+        <a
+          href="#content"
+          className="sr-only focus:not-sr-only focus:!fixed focus:left-4 focus:top-3 focus:z-40 focus:!rounded-xl focus:bg-white focus:!px-5 focus:!py-3 focus:font-bold focus:text-primary focus:shadow-lg"
+        >
+          Skip to content
+        </a>
         <ClientOnly>
           <ToasterProvider />
           <SiteModals isAdmin={Boolean(currentUser?.isAdmin)} />
@@ -79,7 +86,7 @@ export default async function RootLayout({
         <Navbar currentUser={currentUser} pendingCount={pendingCount} />
         <main className="site-shell flex flex-1 flex-col pt-[69px]">
           <DemoBanner isAdmin={Boolean(currentUser?.isAdmin)} signedInEmail={currentUser?.email} />
-          <div className="flex-1">
+          <div id="content" tabIndex={-1} className="flex-1 scroll-mt-20 outline-none">
             <AccountFrame currentUser={currentUser} pendingCount={pendingCount}>
               {children}
             </AccountFrame>

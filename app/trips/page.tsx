@@ -6,6 +6,8 @@ import TripsClient from "./TripsClient";
 import PageLoader from "@/app/components/PageLoader";
 import quickPage from "@/app/components/quickPage";
 
+export const metadata = { title: 'My trips' };
+
 const TripsPage = async () => {
     const currentUser = await getCurrentUser();
 

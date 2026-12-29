@@ -139,7 +139,7 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
                     "
                 />
                 {icsUrl && !isValidUrl && (
-                    <p className="text-red-500 text-sm mt-1">
+                    <p role="alert" className="text-red-700 text-sm mt-1">
                         Please enter an https calendar link (Airbnb, Booking.com, Vrbo or Google Calendar)
                     </p>
                 )}
@@ -169,14 +169,16 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
 
             {/* Advanced Options Toggle */}
             <div className="flex items-center justify-between">
-                <div className="flex-1 space-y-1 text-xs text-slate-500">
+                <div className="flex-1 space-y-1 text-xs text-slate-600">
                     {showAdvancedOptions && (
                         <p><span className="font-medium text-rose-600">Re-import all:</span> deletes every synced booking and imports them again. Only use it if something looks wrong.</p>
                     )}
                 </div>
                 <button
+                    type="button"
+                    aria-expanded={showAdvancedOptions}
                     onClick={() => setShowAdvancedOptions(!showAdvancedOptions)}
-                    className="ml-4 flex items-center gap-1 text-xs font-medium text-primary hover:text-[#00367f]"
+                    className="ml-4 flex min-h-[44px] items-center gap-1 text-xs font-medium text-primary hover:text-[#00367f]"
                 >
                     {showAdvancedOptions ? (
                         <>

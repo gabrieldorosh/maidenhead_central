@@ -6,6 +6,8 @@ import ListingManageClient from "./ListingManageClient";
 import PageLoader from "@/app/components/PageLoader";
 import quickPage from "@/app/components/quickPage";
 
+export const metadata = { title: 'Edit home' };
+
 interface IParams {
     listingId?: string;
 }
