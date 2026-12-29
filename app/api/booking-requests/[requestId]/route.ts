@@ -10,6 +10,7 @@ import { createHostDecisionEmail, decisionTitle } from '@/app/libs/hostEmails';
 import { notifyHosts } from '@/app/libs/notifyHosts';
 import { PAYMENT_STATUS } from '@/app/libs/payments';
 import prisma from '@/app/libs/prismadb';
+import { cancelScheduledStayEmail } from '@/app/libs/stayEmails.server';
 import { accept, cancel, decline, findBooking } from './decisions';
 
 const decide = { accept, decline, cancel };
@@ -67,8 +68,11 @@ export async function PATCH(
         const cancelled = booking.status === 'CANCELLED';
         // A door code already queued for today must not go out for a cancelled stay
         const codeStopped = !cancelled || (await cancelScheduledCheckInEmail(booking));
-        // The payment page must not take money for a cancelled booking
-        if (cancelled) after(() => closeCardCheckouts(booking.id));
+        if (cancelled) {
+            await cancelScheduledStayEmail(booking);
+            // The payment page must not take money for a cancelled booking
+            after(() => closeCardCheckouts(booking.id));
+        }
 
         const host = await getCurrentUser();
         const decision = {

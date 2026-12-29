@@ -36,6 +36,10 @@ export const GuestMessage: React.FC<FieldProps> = ({ value, onChange, disabled }
     </label>
 );
 
+// Hosts are emailed about this too
+export const sayDoorCodeMayStillSend = () =>
+    toast.error('The door code email for today could not be stopped. Change the lockbox code.', { duration: 10000 });
+
 // What changed, anything to pay back, and whether the guest was told
 export function sayDone(done: string, request: SafeBookingRequest, { refund, emailSent }: { refund?: number | null; emailSent: boolean }) {
     if (refund) toast.success(`${done}. Pay back ${formatPounds(refund)}${request.refundInSumUp ? ' in SumUp' : ''}.`, { duration: 10000 });

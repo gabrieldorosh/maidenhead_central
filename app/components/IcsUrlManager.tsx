@@ -21,67 +21,48 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
     const router = useRouter();
     const [icsUrl, setIcsUrl] = useState(currentIcsUrl);
     const [isLoading, setIsLoading] = useState(false);
-    const [isSyncing, setIsSyncing] = useState(false);
-    const [isForceResyncing, setIsForceResyncing] = useState(false);
+    const [syncing, setSyncing] = useState<'new' | 'all' | null>(null);
     const [showForceResyncConfirm, setShowForceResyncConfirm] = useState(false);
     const [showAdvancedOptions, setShowAdvancedOptions] = useState(false);
 
-    const handleSave = async () => {
+    const link = icsUrl.trim() || null;
+
+    // Whether it was saved
+    const save = async () => {
         setIsLoading(true);
-        
         try {
-            await axios.patch(`/api/listings/${listingId}/ics`, {
-                icsUrl: icsUrl.trim() || null
-            });
-            
-            toast.success('Calendar link saved');
-            onUpdate?.(icsUrl.trim() || null);
+            await axios.patch(`/api/listings/${listingId}/ics`, { icsUrl: link });
+            onUpdate?.(link);
+            return true;
         } catch (error) {
-            toast.error(errorMessage(error, 'Couldn\'t save the calendar link'));
+            toast.error(errorMessage(error, "Couldn't save the calendar link"));
+            return false;
         } finally {
             setIsLoading(false);
         }
     };
 
-    const handleForceResyncConfirm = () => {
-        setShowForceResyncConfirm(false);
-        handleSync(true);
+    const handleSave = async () => {
+        if (await save()) toast.success('Calendar link saved');
     };
 
-    const handleSync = async (forceResync = false) => {
-        if (!icsUrl.trim()) {
-            toast.error('Save a calendar link first');
-            return;
-        }
+    const sync = async (kind: 'new' | 'all') => {
+        // The server syncs the saved link, so one just typed has to be saved first
+        if (link !== (currentIcsUrl || null) && !await save()) return;
 
-        if (forceResync) {
-            setIsForceResyncing(true);
-        } else {
-            setIsSyncing(true);
-        }
-        
+        setSyncing(kind);
         try {
-            const response = await axios.post('/api/calendar/sync', {
-                listingId,
-                forceResync
-            });
-            
-            const result = response.data.result;
-            if (forceResync) {
-                toast.success(`Re-imported: ${result.deleted} cleared, ${result.created} imported`);
-            } else {
-                toast.success(`Calendar synced: ${result.created} new, ${result.updated} changed, ${result.deleted} removed`);
-            }
+            const { data } = await axios.post('/api/calendar/sync', { listingId, forceResync: kind === 'all' });
+            const { created, updated, deleted } = data.result;
+            toast.success(kind === 'all'
+                ? `Re-imported: ${deleted} cleared, ${created} imported`
+                : `Calendar synced: ${created} new, ${updated} changed, ${deleted} removed`);
         } catch (error) {
-            toast.error(errorMessage(error, 'Couldn\'t sync the calendar'));
+            toast.error(errorMessage(error, "Couldn't sync the calendar"));
         } finally {
             // Show the new sync status on the page
             router.refresh();
-            if (forceResync) {
-                setIsForceResyncing(false);
-            } else {
-                setIsSyncing(false);
-            }
+            setSyncing(null);
         }
     };
 
@@ -145,16 +126,16 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
                     disabled={isLoading || !isValidUrl}
                 />
                 <Button
-                    label={isSyncing ? "Syncing..." : "Sync now"}
-                    onClick={() => handleSync(false)}
-                    disabled={isSyncing || isForceResyncing || !icsUrl.trim() || !isValidUrl}
+                    label={syncing === 'new' ? "Syncing..." : "Sync now"}
+                    onClick={() => sync('new')}
+                    disabled={isLoading || !!syncing || !link || !isValidUrl}
                     outline
                 />
                 {showAdvancedOptions && (
                     <Button
-                        label={isForceResyncing ? "Re-importing..." : "Re-import all"}
+                        label={syncing === 'all' ? "Re-importing..." : "Re-import all"}
                         onClick={() => setShowForceResyncConfirm(true)}
-                        disabled={isSyncing || isForceResyncing || !icsUrl.trim() || !isValidUrl}
+                        disabled={isLoading || !!syncing || !link || !isValidUrl}
                         outline
                     />
                 )}
@@ -219,7 +200,10 @@ const IcsUrlManager: React.FC<IcsUrlManagerProps> = ({
                         />
                         <Button
                             label="Yes, re-import"
-                            onClick={handleForceResyncConfirm}
+                            onClick={() => {
+                                setShowForceResyncConfirm(false);
+                                sync('all');
+                            }}
                             small
                         />
                     </div>

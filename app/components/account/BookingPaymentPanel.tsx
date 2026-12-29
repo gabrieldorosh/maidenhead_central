@@ -8,6 +8,7 @@ import { format } from 'date-fns';
 
 import type { SafeBookingRequest } from '@/app/actions/getBookingRequests';
 import CopyTick from '@/app/components/CopyTick';
+import { sayDoorCodeMayStillSend } from '@/app/components/account/BookingDialogParts';
 import { useCopied } from '@/app/hooks/useCopied';
 import { amountDue } from '@/app/libs/amountPaid';
 import { errorMessage } from '@/app/libs/errorMessage';
@@ -75,6 +76,7 @@ const BookingPaymentPanel: React.FC<BookingPaymentPanelProps> = ({ request, deta
         try {
             const { data } = await axios.patch(`/api/booking-requests/${request.id}/payment`, { paid: !paid });
             toast.success(paid ? 'Marked as not paid' : 'Marked as paid');
+            if (data.doorCodeMayStillSend) sayDoorCodeMayStillSend();
             if (data.receiptSent) toast.success('Receipt emailed to the guest');
             if (data.receiptFailed) toast.error("Couldn't email the receipt. Mark it unpaid and paid again to retry.");
             if (data.checkInEmailSent) toast.success('Check-in email sent to the guest');

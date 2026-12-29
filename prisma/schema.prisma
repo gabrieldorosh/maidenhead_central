@@ -453,6 +453,9 @@ model BookingRequest {
   preArrivalSentAt DateTime? // "almost time" email, 8 days before check-in
   checkoutReminderSentAt DateTime? // evening before check-out
   thankYouSentAt DateTime? // after check-out
+  // The stay email handed to Resend for later the same day, if any
+  stayEmailScheduledFor DateTime?
+  stayEmailScheduledId String?
   receiptSentAt DateTime? // payment receipt emailed to the guest (#60), once
   // True until the "new request" emails have gone, so failed ones are tried again
   hostEmailPending Boolean?

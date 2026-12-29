@@ -37,7 +37,7 @@ export default async function getBookingRequests(manager: Manager, accepted: Acc
         return !!first && first < startDate;
     };
 
-    return requests.map(({ doorCodeEncrypted, checkInEmailScheduledId: _scheduledId, cardCheckouts: _checkouts, cardCheckoutLockedAt: _locked, cardPaidCheckoutId, answeredAt: _answered, ...stored }) => {
+    return requests.map(({ doorCodeEncrypted, checkInEmailScheduledId: _scheduledId, stayEmailScheduledFor: _stayEmailFor, stayEmailScheduledId: _stayEmailId, cardCheckouts: _checkouts, cardCheckoutLockedAt: _locked, cardPaidCheckoutId, answeredAt: _answered, ...stored }) => {
         // Queued with Resend and past its time: it has gone out
         const sentAt = stored.checkInEmailSentAt
             ?? (stored.checkInEmailScheduledFor && stored.checkInEmailScheduledFor <= now ? stored.checkInEmailScheduledFor : null);

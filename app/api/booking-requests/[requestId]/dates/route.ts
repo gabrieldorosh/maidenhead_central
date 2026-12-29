@@ -12,6 +12,7 @@ import { checkFree, holdDates } from '@/app/libs/holdDates';
 import { notifyHosts } from '@/app/libs/notifyHosts';
 import { computePaymentDueAt, getPaymentDeadlineDays, PAYMENT_STATUS } from '@/app/libs/payments';
 import prisma from '@/app/libs/prismadb';
+import { cancelScheduledStayEmail } from '@/app/libs/stayEmails.server';
 
 /**
  * Host moves an accepted booking to other dates, after the guest asked.
@@ -110,6 +111,8 @@ export async function POST(
         };
         if (preview) return NextResponse.json(summary);
 
+        // One queued for today is about the old dates
+        await cancelScheduledStayEmail(before);
         // Any payment page still open asks for the old amount
         after(() => closeCardCheckouts(before.id));
         const currentUser = await getCurrentUser();

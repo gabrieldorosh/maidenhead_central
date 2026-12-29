@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { toast } from 'react-hot-toast';
 
 import type { SafeBookingRequest } from '../actions/getBookingRequests';
-import { AskedOn, GuestMessage, sayDone, Warning } from '../components/account/BookingDialogParts';
+import { AskedOn, GuestMessage, sayDone, sayDoorCodeMayStillSend, Warning } from '../components/account/BookingDialogParts';
 import Modal from '../components/modals/Modal';
 import { amountPaid } from '../libs/amountPaid';
 import { bookingRefund } from '../libs/cancellation';
@@ -77,7 +77,7 @@ const DecisionModal: React.FC<DecisionModalProps> = ({ request, action, today, o
                 ...(calendarUnchecked && { skipCalendarCheck: true }),
             });
             sayDone(done, request, { refund: data.refundAmount, emailSent: data.emailSent });
-            if (data.doorCodeMayStillSend) toast.error('The door code email for today could not be stopped. Change the lockbox code.', { duration: 10000 });
+            if (data.doorCodeMayStillSend) sayDoorCodeMayStillSend();
             onDone();
         } catch (error) {
             if (errorCode(error) === 'calendar-unchecked') setCalendarUnchecked(true);

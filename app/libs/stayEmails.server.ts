@@ -52,11 +52,37 @@ export async function sendStayEmailIfDue(kind: StayEmailKind, requestId: string,
                     html: createThankYouEmail({ ...common, thankYouNote: info?.thankYouNote, reviewUrl: reviewUrl(request.id), siteUrl: siteUrl(), discountPercent: DIRECT_BOOKING_DISCOUNT_PERCENT }),
                 };
 
-    const result = await sendOnce(request.id, SENT_FIELD[kind], now, async () => sendEmail({
-        to: [request.guestEmail],
-        replyTo: await getNotificationEmails(request.listing.user.email),
-        ...email,
-        ...(laterToday ? { scheduledAt: laterToday.toISOString() } : {}),
-    }));
+    let emailId: string | undefined;
+    const result = await sendOnce(request.id, SENT_FIELD[kind], now, async () => {
+        emailId = await sendEmail({
+            to: [request.guestEmail],
+            replyTo: await getNotificationEmails(request.listing.user.email),
+            ...email,
+            ...(laterToday ? { scheduledAt: laterToday.toISOString() } : {}),
+        });
+    });
+    // So it can be stopped if the stay is cancelled or moved before then. One
+    // is enough: no two stay emails go out on the same day.
+    if (result === 'sent' && laterToday && emailId) {
+        await prisma.bookingRequest.update({
+            where: { id: request.id },
+            data: { stayEmailScheduledFor: laterToday, stayEmailScheduledId: emailId },
+        });
+    }
     return result === 'sent';
+}
+
+/** Stops a stay email queued for later today, once the stay is cancelled or moved. Never throws. */
+export async function cancelScheduledStayEmail(
+    request: { stayEmailScheduledFor?: Date | null; stayEmailScheduledId?: string | null },
+    now = new Date()
+): Promise<void> {
+    const { stayEmailScheduledFor: goesAt, stayEmailScheduledId: emailId } = request;
+    if (!goesAt || goesAt <= now || !emailId) return;
+    try {
+        const { error } = (await createMailer().emails.cancel?.(emailId)) ?? {};
+        if (error) throw error;
+    } catch (error) {
+        console.error('Could not stop a scheduled stay email:', error);
+    }
 }
