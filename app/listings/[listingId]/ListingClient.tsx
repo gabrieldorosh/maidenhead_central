@@ -34,6 +34,7 @@ interface ListingClientProps {
     reviews?: PublicReview[];
     initialGuests?: number | null; // from a search
     initialStay?: { start: string | null; end: string | null }; // from a search
+    replyTime: string; // e.g. "We usually answer booking requests within 3 hours."
     whatsappHref?: string | null; // null when no number is set
 }
 
@@ -46,6 +47,7 @@ const ListingClient: React.FC<ListingClientProps> = ({
     reviews = [],
     initialGuests,
     initialStay,
+    replyTime,
     whatsappHref,
 }) => {
 
@@ -171,6 +173,7 @@ const ListingClient: React.FC<ListingClientProps> = ({
                 // Its own boundary, or the whole page would blink while it loads
                 <Suspense fallback={null}>
                     <BookingRequestModal
+                        replyTime={replyTime}
                         isOpen={bookingRequestModal.isOpen}
                         onClose={bookingRequestModal.onClose}
                         listing={{

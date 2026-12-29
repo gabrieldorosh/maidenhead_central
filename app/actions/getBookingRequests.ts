@@ -3,6 +3,8 @@ import { Prisma } from '@prisma/client';
 import prisma from '@/app/libs/prismadb';
 import { checkInEmailBlocker } from '@/app/libs/checkIn';
 import { manageableListingWhere } from '@/app/libs/admin';
+import { isPractice } from '@/app/libs/replyTime';
+import { getTeamEmails } from '@/app/libs/replyTime.server';
 import { payUrl } from '@/app/libs/payLink';
 import { cardPaymentsOn } from '@/app/libs/sumup';
 import { isPaymentOverdue, PAYMENT_STATUS } from '@/app/libs/payments';
@@ -15,13 +17,13 @@ export type AcceptedStay = { listingId: string; startDate: Date; doorCodeEncrypt
 
 // Booking requests the user can manage (all of them for admins), newest first
 export default async function getBookingRequests(manager: Manager, accepted: AcceptedStay[], where: Prisma.BookingRequestWhereInput) {
-    const requests = await prisma.bookingRequest.findMany({
+    const [requests, teamEmails] = await Promise.all([prisma.bookingRequest.findMany({
         where: { AND: [{ listing: manageableListingWhere(manager) }, where] },
         include: {
             listing: { select: { id: true, title: true, imageSrc: true, guestInfo: { select: { checkInTime: true } } } },
         },
         orderBy: { createdAt: 'desc' },
-    });
+    }), getTeamEmails()]);
 
     const now = new Date();
 
@@ -35,13 +37,14 @@ export default async function getBookingRequests(manager: Manager, accepted: Acc
         return !!first && first < startDate;
     };
 
-    return requests.map(({ doorCodeEncrypted, checkInEmailScheduledId: _scheduledId, cardCheckouts: _checkouts, cardCheckoutLockedAt: _locked, cardPaidCheckoutId, ...stored }) => {
+    return requests.map(({ doorCodeEncrypted, checkInEmailScheduledId: _scheduledId, cardCheckouts: _checkouts, cardCheckoutLockedAt: _locked, cardPaidCheckoutId, answeredAt: _answered, ...stored }) => {
         // Queued with Resend and past its time: it has gone out
         const sentAt = stored.checkInEmailSentAt
             ?? (stored.checkInEmailScheduledFor && stored.checkInEmailScheduledFor <= now ? stored.checkInEmailScheduledFor : null);
         return { ...stored, paidByCard: !!cardPaidCheckoutId, checkInEmailSentAt: sentAt, doorCodeEncrypted };
     }).map(({ doorCodeEncrypted, ...request }) => ({
         ...request,
+        practice: isPractice(request, teamEmails),
         usesLastDoorCode: !doorCodeEncrypted && hasEarlierCode(request),
         // For the host to send again if the guest can't find the email
         payLink: cardPaymentsOn() && request.status === 'ACCEPTED' && request.paymentStatus === PAYMENT_STATUS.AWAITING ? payUrl(request.id) : null,

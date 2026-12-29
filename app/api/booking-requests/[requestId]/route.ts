@@ -205,6 +205,7 @@ export async function PATCH(
                     status: nextStatus[action],
                     hostMessage,
                     decidedAt: new Date(),
+                    ...(action !== 'cancel' && { answeredAt: new Date() }), // for the reply time guests see
                     reservationId,
                     ...(payment || {}),
                     ...(cancellation || {}),

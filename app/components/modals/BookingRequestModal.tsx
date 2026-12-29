@@ -38,6 +38,7 @@ interface BookingRequestModalProps {
     dateRange: Range;
     datesPassed?: boolean; // check-in has gone by while the page was open
     initialGuestCount?: number | null; // from a search
+    replyTime: string;
 }
 
 const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
@@ -47,6 +48,7 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
     dateRange,
     datesPassed,
     initialGuestCount,
+    replyTime,
 }) => {
     const [isLoading, setIsLoading] = useState(false);
     const [guestCount, setGuestCount] = useState(initialGuestCount ?? Math.min(2, listing.guestCount));
@@ -207,7 +209,7 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
                         <div>
                             <h3 className="text-2xl font-extrabold text-ink">Thanks, your request is with the host</h3>
                             <p className="mt-2 text-neutral-600">
-                                We&apos;ve emailed a copy to <span className="font-semibold text-ink">{sentTo}</span>. The host will reply by email.
+                                We&apos;ve emailed a copy to <span className="font-semibold text-ink">{sentTo}</span>. The host will reply by email. {replyTime}
                                 Your stay isn&apos;t booked until they accept, and you won&apos;t pay anything until then.
                             </p>
                         </div>
@@ -222,7 +224,7 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
     const bodyContent = (
         <div className="flex flex-col gap-6">
             <p className="text-neutral-600">
-                The host will look at your request and reply by email. You won&apos;t pay anything yet.
+                The host will look at your request and reply by email. {replyTime} You won&apos;t pay anything yet.
             </p>
 
             {summary}

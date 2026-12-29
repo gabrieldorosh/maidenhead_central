@@ -5,6 +5,7 @@ import InfoPage, { InfoSection } from '../components/InfoPage';
 import { CONTACT_EMAIL, CONTACT_PHONE } from '../libs/contact';
 import { publicListingWhere } from '../libs/listingVisibility';
 import prisma from '../libs/prismadb';
+import { getReplyTime } from '../libs/replyTime.server';
 import { whatsappLink } from '../libs/whatsapp';
 import { getPublicWhatsAppSettings } from '../libs/whatsapp.server';
 import EnquiryForm from './EnquiryForm';
@@ -28,13 +29,13 @@ async function getHomes() {
 }
 
 const ContactPage = async ({ searchParams }: { searchParams: Promise<{ home?: string }> }) => {
-    const [homes, { home }, whatsapp] = await Promise.all([getHomes(), searchParams, getPublicWhatsAppSettings()]);
+    const [homes, { home }, whatsapp, replyTime] = await Promise.all([getHomes(), searchParams, getPublicWhatsAppSettings(), getReplyTime()]);
     const whatsappHref = whatsappLink(whatsapp, homes.find((h) => h.id === home));
 
     return (
-        <InfoPage title="Contact us" intro="Questions about a home, dates or a booking? Send us a message and we'll reply by email, usually within a day.">
+        <InfoPage title="Contact us" intro={`Questions about a home, dates or a booking? Send us a message and we'll reply by email. ${replyTime}`}>
             <InfoSection title="Send us a message">
-                <EnquiryForm homes={homes} defaultListingId={homes.some((h) => h.id === home) ? home : undefined} />
+                <EnquiryForm replyTime={replyTime} homes={homes} defaultListingId={homes.some((h) => h.id === home) ? home : undefined} />
             </InfoSection>
             {whatsappHref && (
                 <InfoSection title="Prefer WhatsApp?">

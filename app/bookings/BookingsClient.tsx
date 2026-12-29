@@ -487,6 +487,26 @@ const BookingRow: React.FC<BookingRowProps> = ({ booking, today, isPast, expande
     );
 };
 
+// So a try-out doesn't count towards the reply time guests are shown
+const PracticeTick: React.FC<{ request: SafeBookingRequest }> = ({ request }) => {
+    const [practice, setPractice] = useState(request.practice);
+    const change = async (value: boolean) => {
+        setPractice(value);
+        try {
+            await axios.put(`/api/booking-requests/${request.id}/practice`, { practice: value });
+        } catch {
+            setPractice(!value);
+            toast.error("That couldn't be saved. Please try again.");
+        }
+    };
+    return (
+        <label className="mt-3 flex min-h-[44px] cursor-pointer items-center gap-3 text-sm text-slate-700">
+            <input type="checkbox" checked={practice} onChange={(event) => change(event.target.checked)} className="h-5 w-5 shrink-0 accent-primary" />
+            Practice booking, leave it out of our reply time
+        </label>
+    );
+};
+
 // Everything about a website booking as one list: guest, price, payment and door code
 const RequestDetails: React.FC<{ request: SafeBookingRequest; isPast: boolean; onCancel?: (r: SafeBookingRequest) => void }> = ({ request, isPast, onCancel }) => {
     const details: DetailRow[] = [
@@ -520,6 +540,7 @@ const RequestDetails: React.FC<{ request: SafeBookingRequest; isPast: boolean; o
                     ))}
                 </dl>
             )}
+            <PracticeTick request={request} />
         </div>
     );
 };

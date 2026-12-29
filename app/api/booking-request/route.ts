@@ -1,5 +1,6 @@
 import { after, NextRequest, NextResponse } from 'next/server';
 import prismadb from '@/app/libs/prismadb';
+import getCurrentUser from '@/app/actions/getCurrentUser';
 import { overlappingReservations, validateBooking } from '@/app/libs/bookingRules';
 import { isPubliclyVisible } from '@/app/libs/listingVisibility';
 import { COOLDOWN, syncIfStale } from '@/app/libs/calendarFreshness';
@@ -109,6 +110,9 @@ export async function POST(request: NextRequest) {
             );
         }
 
+        // Sent while signed in as one of the team: a try-out, whatever email it gives
+        const sender = await getCurrentUser().catch(() => null);
+
         // Save the request first so it is never lost, even if the email fails
         const bookingRequest = await prismadb.bookingRequest.create({
             data: {
@@ -129,6 +133,7 @@ export async function POST(request: NextRequest) {
                 message: booking.message,
                 termsAcceptedAt: new Date(),
                 termsVersion: currentTermsVersion(cardPaymentsOn()),
+                ...((sender?.isAdmin || sender?.isCleaner) && { practice: true }),
                 hostEmailPending: true,
                 guestEmailPending: true,
             },

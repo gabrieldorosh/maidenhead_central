@@ -10,7 +10,7 @@ import { ENQUIRY_LIMITS } from '../libs/enquiries';
 
 const field = 'w-full rounded-xl border border-field bg-white px-4 py-3 text-base text-ink outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/20';
 
-const EnquiryForm: React.FC<{ homes: { id: string; title: string }[]; defaultListingId?: string }> = ({ homes, defaultListingId }) => {
+const EnquiryForm: React.FC<{ homes: { id: string; title: string }[]; defaultListingId?: string; replyTime: string }> = ({ homes, defaultListingId, replyTime }) => {
     const [isLoading, setIsLoading] = useState(false);
     const [sent, setSent] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -36,7 +36,7 @@ const EnquiryForm: React.FC<{ homes: { id: string; title: string }[]; defaultLis
         return (
             <div role="status" className="rounded-2xl bg-band p-6">
                 <p className="font-bold text-ink">Thanks, your message is on its way.</p>
-                <p className="mt-1 text-slate-700">We&apos;ll reply by email, usually within a day.</p>
+                <p className="mt-1 text-slate-700">We&apos;ll reply by email. {replyTime}</p>
                 <button type="button" className="mt-3 text-sm font-semibold text-primary underline" onClick={() => setSent(false)}>Send another message</button>
             </div>
         );

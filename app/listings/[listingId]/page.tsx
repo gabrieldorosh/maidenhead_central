@@ -19,6 +19,7 @@ import { PROPERTY_TOWN } from "@/app/libs/siteLocation";
 import { dayParam, guestsParam } from "@/app/libs/pricing";
 import { whatsappLink } from "@/app/libs/whatsapp";
 import { getPublicWhatsAppSettings } from "@/app/libs/whatsapp.server";
+import { getReplyTime } from "@/app/libs/replyTime.server";
 import { getPublicReviews } from "@/app/libs/reviews.server";
 import Markdown, { stripMarkdown } from "@/app/components/Markdown";
 import { ListingPageSkeleton } from "@/app/components/Skeletons";
@@ -93,7 +94,7 @@ const ListingPage = async ({ params, searchParams }: { params: Promise<IParams>;
     // Once the page is sent, so visitors don't wait: keeps the dates fresh for the next look
     after(() => syncIfStale(listing.id, COOLDOWN.visit));
 
-    const [reservations, stayRules, reviews, whatsapp] = await Promise.all([
+    const [reservations, stayRules, reviews, whatsapp, replyTime] = await Promise.all([
         getBookedDates(listing.id),
         // Only the public parts of the check-in details: never the address, Wi-Fi or arrival notes
         prisma.listingGuestInfo.findUnique({
@@ -102,6 +103,7 @@ const ListingPage = async ({ params, searchParams }: { params: Promise<IParams>;
         }),
         getPublicReviews(listing.id),
         getPublicWhatsAppSettings(),
+        getReplyTime(),
     ]);
 
     return (
@@ -114,6 +116,7 @@ const ListingPage = async ({ params, searchParams }: { params: Promise<IParams>;
                 currentUser={currentUser}
                 stayRules={stayRules}
                 reviews={reviews}
+                replyTime={replyTime}
                 whatsappHref={whatsappLink(whatsapp, listing)}
                 initialGuests={searchedGuests ? Math.min(searchedGuests, listing.guestCount) : null}
                 initialStay={{ start: dayParam(query?.startDate), end: dayParam(query?.endDate) }}

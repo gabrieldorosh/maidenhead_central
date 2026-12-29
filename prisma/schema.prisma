@@ -389,6 +389,8 @@ model BookingRequest {
   status BookingRequestStatus @default(PENDING)
   hostMessage String? // optional note sent to the guest with the host's decision
   decidedAt DateTime?
+  answeredAt DateTime? // when it was accepted or declined; kept if it's cancelled later
+  practice Boolean? // a host's own try-out, left out of the reply time; unset = go by the email address
   reservationId String? @db.ObjectId
   // Bank transfer (#53): set when the host accepts
   paymentReference String? // shown to the guest, e.g. MC5DY0315K7 (older ones have dashes)

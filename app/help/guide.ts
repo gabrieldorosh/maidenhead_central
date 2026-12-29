@@ -63,6 +63,7 @@ export const GUIDE: { title: string; blocks: Block[] }[] = [
             '**To say no,** tap **Decline**. You can add a message, such as other dates that are free. The guest gets an email.',
             { pictures: [{ image: accept, caption: 'Accepting a request' }, { image: acceptAnyway, caption: "If Airbnb can't be checked" }] },
             "The website checks Airbnb when you accept. If it can't reach Airbnb, you'll see the yellow message above. Look at your Airbnb calendar yourself, and only tap **Accept anyway** if the dates are free.",
+            "The website tells guests how quickly you usually answer, worked out from recent requests. Practice bookings from your own email address aren't counted. For any other, open the booking and tick **Practice booking**.",
             "If two guests ask for the same dates, you can only accept one. Decline the other so they aren't left waiting.",
         ],
     },
