@@ -10,7 +10,7 @@ import HomeShowcase from "@/app/components/home/HomeShowcase";
 import SearchResultsHeader from "@/app/components/home/SearchResultsHeader";
 import ListingCard from "@/app/components/listings/ListingCard";
 import JsonLd from "@/app/components/JsonLd";
-import { businessData } from "@/app/libs/structuredData";
+import { businessData, siteData } from "@/app/libs/structuredData";
 import { siteUrl } from "@/app/libs/siteUrl";
 import { cardPrice, guestsParam } from "@/app/libs/pricing";
 import { HomeSkeleton } from "@/app/components/Skeletons";
@@ -59,6 +59,7 @@ const Home = async ({ searchParams: searchParamsPromise }: HomeProps) => {
   if (!hasActiveFilters) {
     return (
       <>
+        <JsonLd data={siteData(siteUrl())} />
         <JsonLd data={businessData(siteUrl())} />
         <HomeShowcase
           coreListings={coreListings}

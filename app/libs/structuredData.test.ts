@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { homeData } from './structuredData';
+import { homeData, siteData } from './structuredData';
 
 const home = {
     id: 'a'.repeat(24), title: 'Stonefield Park', description: '**Bright** home', imageSrc: '/a.jpg', images: ['https://img.test/b.jpg'],
@@ -18,5 +18,11 @@ describe('homeData', () => {
         expect(data).not.toHaveProperty('latitude');
         expect(data.containsPlace.amenityFeature.map((a) => a.name)).toEqual(['Wi-Fi']);
         expect(JSON.stringify(data)).not.toMatch(/postalCode|streetAddress/);
+    });
+});
+
+describe('siteData', () => {
+    it('gives the site name and its home page address', () => {
+        expect(siteData('https://site.test')).toMatchObject({ '@type': 'WebSite', name: 'Maidenhead Central', url: 'https://site.test/' });
     });
 });

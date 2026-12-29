@@ -18,6 +18,15 @@ export const businessData = (site: string) => ({
     address: ADDRESS,
 });
 
+// The name Google shows above our results, read from the home page only
+export const siteData = (site: string) => ({
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'Maidenhead Central',
+    alternateName: ['maidenheadcentral.com'],
+    url: `${site}/`,
+});
+
 interface Home {
     id: string;
     title: string;
