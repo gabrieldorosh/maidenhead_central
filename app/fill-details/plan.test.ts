@@ -23,6 +23,14 @@ describe('planHome', () => {
         expect(planHome(after, edith)).toEqual({ listing: {}, info: {}, summary: [], changedRules: [] });
     });
 
+    it('replaces the old descriptions, which start with a heading mark', () => {
+        const old = ['# 4 Bed 3 Bathroom Detached, Parking x 2 + street\n\nA great home', '# 3 large doubles, private parkingx2, 5 mins 2 train\n\nEnjoy', '# 6-7 Bedroom, 260sqm, 4 x parking + street\n\nBring'];
+        HOMES.forEach(({ details }, i) => {
+            expect(planHome({ ...before, description: old[i] }, details).listing.description).toBe(details.description);
+            expect(planHome({ ...before, description: details.description }, details).listing.description).toBeUndefined();
+        });
+    });
+
     it('keeps what the host has written', () => {
         const rooms = [{ kind: 'bedroom', name: 'Bedroom 1', details: '', optional: false }];
         const { listing, info } = planHome({

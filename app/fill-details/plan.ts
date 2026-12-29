@@ -37,7 +37,7 @@ export const HOMES: { id: string; name: string; path: string; details: HomeDetai
 
 const ALARMS = ['smoke-alarm', 'carbon-monoxide-alarm'];
 // The notes the descriptions started as. Once one is rewritten, it's left alone.
-const OLD_DESCRIPTION = /^(4 Bed 3 Bathroom Detached|3 large doubles, private parking|6-7 Bedroom, 260sqm)/;
+const OLD_DESCRIPTION = /^#*\s*(4 Bed 3 Bathroom Detached|3 large doubles, private parking|6-7 Bedroom, 260sqm)/;
 
 // Lines the host has added or reworded since the new rules were written. Edith Road's
 // line about bedroom 3 may have changed; the list of rooms takes its place.
