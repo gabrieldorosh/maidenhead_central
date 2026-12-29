@@ -2,9 +2,10 @@ import type { Prisma } from '@prisma/client';
 
 import prisma from './prismadb';
 
-// When each one-off email about a booking went out
+// When each one-off email or text about a booking went out
 type SentField =
     | 'receiptSentAt' | 'checkInEmailSentAt' | 'hostReminderSentAt' | 'noDoorCodeAlertAt' | 'paymentOverdueNoticeAt'
+    | 'checkInTextSentAt' | 'checkInTextAlertAt'
     | 'preArrivalSentAt' | 'checkoutReminderSentAt' | 'thankYouSentAt';
 
 /**
@@ -39,7 +40,7 @@ export async function sendOnce(
     } catch (error) {
         failure = error;
     }
-    console.error(`Email not sent (${field}, booking ${requestId}):`, failure ?? 'see the error above');
+    console.error(`Not sent (${field}, booking ${requestId}):`, failure ?? 'see the error above');
     await prisma.bookingRequest.updateMany({ where: { id: requestId, [field]: now }, data: { [field]: null } });
     return 'email-failed';
 }

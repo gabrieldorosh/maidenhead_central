@@ -4,6 +4,8 @@ import { createMailer } from '@/app/libs/mailer';
 
 import prisma from './prismadb';
 import { formatUkDate } from './bookingRules';
+import { getArrivalPhone } from './arrivalPhone.server';
+import { sendCheckInTextIfDue } from './checkInText';
 import { checkInEmailBlocker, CheckInBlocker, isHostReminderDue, sendInstantFor } from './checkIn';
 import { ukDateKey } from './ukTime';
 import { decryptDoorCode } from './doorCode';
@@ -30,10 +32,22 @@ export type SendResult =
  * Earlier on check-in day the email is handed to Resend to send at the right
  * minute, so it doesn't depend on a job of ours running on time. Cancelling,
  * marking unpaid or changing the code stops it (cancelScheduledCheckInEmail).
+ *
+ * The door code text goes at the same time, when texts are on. The result is
+ * only about the email.
  */
 export async function sendCheckInEmailIfDue(
     requestId: string,
-    { resend: isResend = false, now = new Date() }: { resend?: boolean; now?: Date } = {}
+    options: { resend?: boolean; now?: Date } = {}
+): Promise<SendResult> {
+    const result = await sendEmailIfDue(requestId, options);
+    await sendCheckInTextIfDue(requestId, options);
+    return result;
+}
+
+async function sendEmailIfDue(
+    requestId: string,
+    { resend: isResend = false, now = new Date() }: { resend?: boolean; now?: Date }
 ): Promise<SendResult> {
     const request = await prisma.bookingRequest.findUnique({
         where: { id: requestId },
@@ -66,6 +80,7 @@ export async function sendCheckInEmailIfDue(
         { checkInTime, anyTimeOnTheDay: isResend }
     );
 
+    const phone = await getArrivalPhone();
     const email = () => ({
         to: [request.guestEmail],
         subject: `Your check-in details - ${request.listing.title}`,
@@ -77,6 +92,7 @@ export async function sendCheckInEmailIfDue(
             doorCode: decryptDoorCode(doorCode.encrypted!),
             reference: request.paymentReference,
             info: request.listing.guestInfo,
+            phone,
         }),
     });
 

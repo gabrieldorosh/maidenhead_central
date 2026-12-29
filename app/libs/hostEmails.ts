@@ -113,6 +113,15 @@ export function createNoDoorCodeEmail(guestName: string, listingTitle: string): 
   );
 }
 
+export function createTextProblemEmail({ guestName, guestPhone, listingTitle, emailed }: { guestName: string; guestPhone: string; listingTitle: string; emailed: boolean }): string {
+  return emailPage(
+    'A door code text may not have arrived',
+    `We couldn't confirm that ${escapeHtml(guestName)} got the text with the door code for ${escapeHtml(listingTitle)}. ${emailed ? 'It was emailed to them as well, but ring them to check they have it.' : "It hasn't been emailed to them either, so ring them with it."}`,
+    `${detailsTable(linkRow('Phone', `tel:${guestPhone.replace(/[^+\d]/g, '')}`, guestPhone))}
+                    ${openBookings('Open bookings for the code')}`
+  );
+}
+
 export function createLoginCodeEmail(code: string, minutes: number): string {
   return emailPage(
     'Your login code',

@@ -6,6 +6,7 @@ import { manageableListingWhere } from '@/app/libs/admin';
 import { isPractice } from '@/app/libs/replyTime';
 import { getTeamEmails } from '@/app/libs/replyTime.server';
 import { payUrl } from '@/app/libs/payLink';
+import { textsOn, ukMobile } from '@/app/libs/smsWorks';
 import { cardPaymentsOn } from '@/app/libs/sumup';
 import { isPaymentOverdue, PAYMENT_STATUS } from '@/app/libs/payments';
 
@@ -37,7 +38,7 @@ export default async function getBookingRequests(manager: Manager, accepted: Acc
         return !!first && first < startDate;
     };
 
-    return requests.map(({ doorCodeEncrypted, checkInEmailScheduledId: _scheduledId, stayEmailScheduledFor: _stayEmailFor, stayEmailScheduledId: _stayEmailId, cardCheckouts: _checkouts, cardCheckoutLockedAt: _locked, cardPaidCheckoutId, answeredAt: _answered, ...stored }) => {
+    return requests.map(({ doorCodeEncrypted, checkInEmailScheduledId: _scheduledId, stayEmailScheduledFor: _stayEmailFor, stayEmailScheduledId: _stayEmailId, cardCheckouts: _checkouts, cardCheckoutLockedAt: _locked, checkInTextId: _textId, checkInTextAlertAt: _textAlert, cardPaidCheckoutId, answeredAt: _answered, ...stored }) => {
         // Queued with Resend and past its time: it has gone out
         const sentAt = stored.checkInEmailSentAt
             ?? (stored.checkInEmailScheduledFor && stored.checkInEmailScheduledFor <= now ? stored.checkInEmailScheduledFor : null);
@@ -49,6 +50,9 @@ export default async function getBookingRequests(manager: Manager, accepted: Acc
         // For the host to send again if the guest can't find the email
         payLink: cardPaymentsOn() && request.status === 'ACCEPTED' && request.paymentStatus === PAYMENT_STATUS.AWAITING ? payUrl(request.id) : null,
         paymentOverdue: isPaymentOverdue(request, now),
+        checkInTextSentAt: request.checkInTextSentAt?.toISOString() || null,
+        // Not a UK mobile, so the code only goes by email
+        emailOnly: textsOn() && !ukMobile(request.guestPhone),
         checkInEmailScheduledFor: request.checkInEmailScheduledFor?.toISOString() || null,
         paymentOverdueNoticeAt: request.paymentOverdueNoticeAt?.toISOString() || null,
         noDoorCodeAlertAt: null,

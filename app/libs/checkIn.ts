@@ -34,6 +34,15 @@ export function parseClockTime(value: string | null | undefined): number | null 
     return hours * 60 + minutes;
 }
 
+// "16:30" as "4:30pm", or null if it isn't a time
+export function clockLabel(value: string | null | undefined): string | null {
+    const total = parseClockTime(value);
+    if (total === null) return null;
+    const hours = Math.floor(total / 60);
+    const minutes = total % 60;
+    return `${hours % 12 || 12}${minutes ? `:${String(minutes).padStart(2, '0')}` : ''}${hours < 12 ? 'am' : 'pm'}`;
+}
+
 // "HH:MM" when the check-in email goes out for a check-in time
 export function sendTimeFor(checkInTime: string | null | undefined): string {
     const minutes = (parseClockTime(checkInTime) ?? parseClockTime(DEFAULT_CHECK_IN_TIME)!) - SEND_MINUTES_BEFORE_CHECK_IN;

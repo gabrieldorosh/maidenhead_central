@@ -1,10 +1,13 @@
 import Link from 'next/link';
 
+import { textsOn } from '../libs/smsWorks';
 import InfoPage, { InfoSection } from '../components/InfoPage';
 
 export const metadata = { title: 'Check-in help' };
 
-const CheckInPage = () => (
+const CheckInPage = () => {
+    const texts = textsOn();
+    return (
     <InfoPage title="Check-in help" intro="Everything you need to get into your home on arrival day.">
         <InfoSection title="Your check-in email">
             <p>
@@ -13,7 +16,7 @@ const CheckInPage = () => (
             </p>
             <p>
                 Thirty minutes before check-in, we email your door code and the Wi-Fi details. Both emails go to the email
-                address on your booking.
+                address on your booking.{texts && ' If you gave us a UK mobile number, we also text you the code. The text comes from MhdCentral.'}
             </p>
         </InfoSection>
         <InfoSection title="Can't find it?">
@@ -27,6 +30,7 @@ const CheckInPage = () => (
             <p>Please keep it private and don&apos;t share it beyond your group.</p>
         </InfoSection>
     </InfoPage>
-);
+    );
+};
 
 export default CheckInPage;

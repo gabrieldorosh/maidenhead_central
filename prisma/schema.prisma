@@ -132,6 +132,8 @@ model SiteSettings {
   // Guests' WhatsApp button (app/libs/whatsapp.ts). Empty: hidden.
   whatsappNumber String?
   whatsappHomes WhatsAppHome[] // homes with a number of their own
+  // For paid guests to ring: in their emails and door code text, never on the website
+  arrivalPhone String?
   updatedAt DateTime @updatedAt
 }
 
@@ -449,6 +451,11 @@ model BookingRequest {
   // Handed to Resend on the morning of check-in, to go out at this time
   checkInEmailScheduledFor DateTime?
   checkInEmailScheduledId String?
+  // The door code by text as well; see app/libs/checkInText.ts
+  checkInTextSentAt DateTime?
+  checkInTextId String? // The SMS Works' id, to look up if it arrived
+  checkInTextStatus String? // SENT (not known yet), DELIVERED or FAILED
+  checkInTextAlertAt DateTime? // the hosts were told it may not have arrived
   noDoorCodeAlertAt DateTime?
   preArrivalSentAt DateTime? // "almost time" email, 8 days before check-in
   checkoutReminderSentAt DateTime? // evening before check-out

@@ -2,6 +2,7 @@ import Link from 'next/link';
 
 import { cardPaymentsOn } from '../libs/sumup';
 
+import { textsOn } from '../libs/smsWorks';
 import LegalPage, { BUSINESS_ADDRESS, BUSINESS_NAME, LEGAL_DRAFT, List, Mail, Section } from '../components/legal/LegalPage';
 import { whatsappOn } from '../libs/whatsapp';
 import { getPublicWhatsAppSettings } from '../libs/whatsapp.server';
@@ -21,6 +22,7 @@ export const dynamic = 'force-dynamic';
 
 const PrivacyPage = async () => {
     const cards = cardPaymentsOn();
+    const texts = textsOn();
     // WhatsApp is mentioned only while its button is on
     const whatsapp = whatsappOn(await getPublicWhatsAppSettings());
     return (
@@ -76,6 +78,7 @@ const PrivacyPage = async () => {
                     'Vercel (website hosting)',
                     'MongoDB Atlas (database)',
                     'Resend (sending emails)',
+                    ...(texts ? ['The SMS Works (texting your door code: your mobile number, the home\u2019s name and the code)'] : []),
                     'Cloudinary (property photos)',
                     'Google (only if you choose to sign in with it)',
                     ...(whatsapp ? ['WhatsApp (only if you choose to message us there)'] : []),
