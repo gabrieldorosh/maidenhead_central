@@ -102,6 +102,15 @@ export function createNoDoorCodeEmail(guestName: string, listingTitle: string): 
   );
 }
 
+export function createLoginCodeEmail(code: string, minutes: number): string {
+  return emailPage(
+    'Your login code',
+    `Type this code to finish logging in. It works for ${minutes} minutes.`,
+    `<div style="margin-top: 16px; padding: 16px; background: #f3f7fd; border-radius: 12px; text-align: center; font-size: 30px; line-height: 36px; font-weight: 800; letter-spacing: 6px; color: #0d1b3a;">${escapeHtml(code)}</div>
+                    ${smallPrint(`If you're not logging in, someone else knows your password. <a href="${siteUrl()}/forgot-password" style="color: #0047ab;">Reset it now</a>, and never share this code.`)}`
+  );
+}
+
 export function createNewLoginEmail(name: string | null): string {
   return emailPage(
     'New login to your account',

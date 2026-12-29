@@ -16,6 +16,7 @@ interface InputProps {
     // Message when a required field is empty; defaults to "Enter your <label>"
     requiredMessage?: string;
     autoComplete?: string;
+    inputMode?: 'numeric';
     register: UseFormRegister<FieldValues>;
     errors: FieldErrors;
 }
@@ -33,6 +34,7 @@ const Input: React.FC<InputProps> = ({
     hint,
     requiredMessage,
     autoComplete,
+    inputMode,
     register,
     errors
 }) => {
@@ -63,7 +65,7 @@ const Input: React.FC<InputProps> = ({
                     type={type}
                     // Prices can have pence
                     step={formatPrice ? '0.01' : undefined}
-                    inputMode={formatPrice ? 'decimal' : undefined}
+                    inputMode={formatPrice ? 'decimal' : inputMode}
                     autoComplete={autoComplete}
                     aria-invalid={error ? true : undefined}
                     aria-describedby={describedBy}

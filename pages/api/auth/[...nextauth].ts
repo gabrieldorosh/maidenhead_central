@@ -13,6 +13,7 @@ import {
 } from "../../../app/libs/emailVerification"
 import { WRONG_LOGIN_ERROR } from "../../../app/libs/emailVerificationMessages"
 import { allowLoginAttempt, clearLoginAttempts, clientIp, TOO_MANY_ATTEMPTS_ERROR } from "../../../app/libs/loginLimit"
+import { checkLoginCode, needsLoginCode } from "../../../app/libs/loginCode"
 import { noticeNewDevice } from "../../../app/libs/hostSecurity"
 
 // Checked when there's no such account, so the answer takes as long either way
@@ -29,7 +30,8 @@ export const authOptions: AuthOptions = {
             name: "Credentials",
             credentials: {
                 email: { label: "Email", type: "text" },
-                password: { label: "Password", type: "password" }
+                password: { label: "Password", type: "password" },
+                code: { label: "Login code", type: "text" }, // hosts only, once we've emailed it
             },
             async authorize(credentials, req) {
                 if (!credentials?.email || !credentials?.password) {
@@ -68,8 +70,6 @@ export const authOptions: AuthOptions = {
                     throw new Error(WRONG_LOGIN_ERROR)
                 }
 
-                await clearLoginAttempts(email)
-
                 // Email-and-password accounts must confirm their email before
                 // signing in, including accounts made before this was required.
                 // Only reached with the right password, so this can't be used
@@ -84,6 +84,11 @@ export const authOptions: AuthOptions = {
                     }
                     throw new Error(EMAIL_NOT_VERIFIED_ERROR)
                 }
+
+                if (needsLoginCode(user)) await checkLoginCode(user, credentials.code)
+
+                // Only now, so guesses at the code count towards the limit too
+                await clearLoginAttempts(email)
 
                 const userAgent = req.headers?.["user-agent"]
                 await noticeNewDevice(user, typeof userAgent === "string" ? userAgent : "")

@@ -4,7 +4,7 @@ import Link from 'next/link';
 
 import { FcGoogle } from 'react-icons/fc';
 import { signIn } from 'next-auth/react';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { FieldValues, SubmitHandler, useForm } from 'react-hook-form';
 
 import useRegisterModal from '../../hooks/useRegisterModal';
@@ -17,6 +17,9 @@ import Button from '../Button';
 import { useRouter } from 'next/navigation';
 import { shake } from '@/app/libs/shake';
 import { VERIFICATION_ERRORS, WRONG_LOGIN_ERROR } from '@/app/libs/emailVerificationMessages';
+import {
+    LOGIN_CODE_EXPIRED, LOGIN_CODE_LENGTH, LOGIN_CODE_RECENT, LOGIN_CODE_SENT, WRONG_LOGIN_CODE,
+} from '@/app/libs/loginCodeMessages';
 
 const LogInModal = () => {
     const router = useRouter();
@@ -25,24 +28,36 @@ const LogInModal = () => {
     const logInModal = useLogInModal();
 
     const [isLoading, setIsLoading] = useState(false);
+    // Where a host's login code went; null until their password is accepted
+    const [codeSentTo, setCodeSentTo] = useState<string | null>(null);
 
     const {
         register,
         handleSubmit,
         setError,
+        getValues,
+        resetField,
+        reset,
         formState: { errors },
     } = useForm<FieldValues>({
         defaultValues: {
             email: '',
             password: '',
+            code: '',
         }
     });
 
-    const onSubmit: SubmitHandler<FieldValues> = (data) => {
+    useEffect(() => {
+        if (codeSentTo) document.getElementById('code')?.focus();
+    }, [codeSentTo]);
+
+    const logIn = ({ email, password, code }: FieldValues) => {
         setIsLoading(true);
 
         signIn('credentials', {
-            ...data,
+            email,
+            password,
+            ...(code ? { code } : {}),
             redirect: false,
         })
         .then((callback) => {
@@ -52,9 +67,27 @@ const LogInModal = () => {
                 toast.success("You're logged in.");
                 router.refresh();
                 logInModal.onClose();
+                setCodeSentTo(null);
+                reset();
+                return;
             }
 
-            if (callback?.error === WRONG_LOGIN_ERROR) {
+            if (callback?.error === LOGIN_CODE_SENT || callback?.error === LOGIN_CODE_RECENT) {
+                if (codeSentTo) {
+                    resetField('code');
+                    toast(callback.error === LOGIN_CODE_SENT
+                        ? "We've sent a new code. The old one no longer works."
+                        : 'We sent a code less than a minute ago. Check your spam folder too.');
+                }
+                setCodeSentTo(email);
+            } else if (callback?.error === WRONG_LOGIN_CODE || callback?.error === LOGIN_CODE_EXPIRED) {
+                setError('code', {
+                    message: callback.error === WRONG_LOGIN_CODE
+                        ? "That code isn't right. Use the one in the newest email."
+                        : 'That code no longer works. Send a new one below.',
+                });
+                shake(document.getElementById('code'));
+            } else if (callback?.error === WRONG_LOGIN_ERROR) {
                 setError('password', { message: "That email or password isn't right. Please try again." });
                 shake(document.getElementById('password'));
             } else if (callback?.error) {
@@ -64,12 +97,54 @@ const LogInModal = () => {
                 });
             }
         })
+        .catch(() => {
+            setIsLoading(false);
+            toast.error('Something went wrong. Check your connection and try again.');
+        })
+    };
+
+    const onSubmit: SubmitHandler<FieldValues> = (data) => logIn(codeSentTo ? data : { ...data, code: '' });
+
+    const sendNewCode = () => logIn({ ...getValues(), code: '' });
+
+    const startAgain = () => {
+        setCodeSentTo(null);
+        resetField('password');
+        resetField('code');
     };
 
     const toggle = useCallback(() => {
         logInModal.onClose();
         registerModal.onOpen();
     }, [logInModal, registerModal]);
+
+    const codeContent = (
+        <div className="flex flex-col gap-4">
+            <Heading
+                title="Check your email"
+                subtitle={`We sent a ${LOGIN_CODE_LENGTH}-digit code to ${codeSentTo}.`}
+            />
+            <Input
+                id="code"
+                label="Login code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                requiredMessage="Enter the code from the email"
+                disabled={isLoading}
+                register={register}
+                errors={errors}
+                required
+            />
+            <div className="-mt-1 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-primary">
+                <button type="button" disabled={isLoading} onClick={sendNewCode} className="hover:underline">
+                    Send a new code
+                </button>
+                <button type="button" disabled={isLoading} onClick={startAgain} className="hover:underline">
+                    Use another account
+                </button>
+            </div>
+        </div>
+    )
 
     const bodyContent = (
         <div className="flex flex-col gap-4">
@@ -156,8 +231,8 @@ const LogInModal = () => {
             actionLabel="Log in"
             onClose={logInModal.onClose}
             onSubmit={handleSubmit(onSubmit)}
-            body={bodyContent}
-            footer={footerContent}
+            body={codeSentTo ? codeContent : bodyContent}
+            footer={codeSentTo ? undefined : footerContent}
         />
     )
 }

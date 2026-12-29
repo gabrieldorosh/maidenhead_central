@@ -63,6 +63,16 @@ model LoginAttempt {
   @@index([ipHash, createdAt])
 }
 
+// The code last emailed to a host logging in. Its id is the user's id, so there
+// is only ever one, and only a keyed hash is stored; see app/libs/loginCode.ts
+model LoginCode {
+  id String @id @map("_id") @db.ObjectId
+  codeHash String
+  tries Int
+  createdAt DateTime
+  expiresAt DateTime
+}
+
 // Messages sent from the contact page. Kept so the hosts have a record and
 // so the form can be rate-limited.
 // A guest's review of their stay. Its id is the booking's id, so each booking

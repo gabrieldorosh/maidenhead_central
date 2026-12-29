@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-    createCheckCardPaymentEmail, createDoorCodeMayStillSendEmail, createDoubleBookingEmail, createEnquiryEmail, createHostDecisionEmail, createNewHostEmail,
+    createCheckCardPaymentEmail, createDoorCodeMayStillSendEmail, createDoubleBookingEmail, createEnquiryEmail, createHostDecisionEmail, createLoginCodeEmail, createNewHostEmail,
     createNewLoginEmail, createNewReviewEmail, createNoDoorCodeEmail, createPaidByCardEmail, createPaymentOverdueEmail,
 } from './hostEmails';
 
@@ -19,6 +19,7 @@ const emails = {
     doorCode: createDoorCodeMayStillSendEmail(XSS),
     noCode: createNoDoorCodeEmail(XSS, XSS),
     login: createNewLoginEmail(XSS),
+    loginCode: createLoginCodeEmail(XSS, 10),
     host: createNewHostEmail({ name: XSS, email: 'new@example.test' }, XSS),
     review: createNewReviewEmail({ name: XSS, rating: 5, text: XSS, listingTitle: XSS, reviewUrl: 'https://example.test/#reviews' }),
     enquiry: createEnquiryEmail({ name: XSS, email: 'sam@example.test', phone: null, message: XSS, listingTitle: XSS }),

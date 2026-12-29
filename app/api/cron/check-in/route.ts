@@ -5,6 +5,7 @@ import prisma from '@/app/libs/prismadb';
 import { sendCheckInEmailIfDue, sendHostReminderIfDue, sendNoDoorCodeAlertIfDue } from '@/app/libs/checkInEmail';
 import { settleOpenCardPayments } from '@/app/libs/cardPayments.server';
 import { COOLDOWN, syncAllIfStale } from '@/app/libs/calendarFreshness';
+import { deleteOldLoginCodes } from '@/app/libs/loginCode';
 import { deleteOldLoginAttempts } from '@/app/libs/loginLimit';
 import { sendPaymentOverdueNoticeIfDue } from '@/app/libs/paymentOverdue';
 import { PAYMENT_STATUS } from '@/app/libs/payments';
@@ -88,6 +89,7 @@ export async function GET(request: Request) {
         // Last, so a slow Airbnb never holds up a guest's email
         calendars: () => syncAllIfStale(COOLDOWN.timer, now),
         oldLogins: () => deleteOldLoginAttempts(now),
+        oldLoginCodes: () => deleteOldLoginCodes(now),
     }, now);
 
     return NextResponse.json({ ...results, ...counts, stayEmails, errors }, { status: errors.length ? 500 : 200 });

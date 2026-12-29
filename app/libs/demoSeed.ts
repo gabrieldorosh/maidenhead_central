@@ -63,6 +63,7 @@ export async function resetDemoData(prisma: PrismaClient, now = new Date()) {
     await prisma.cleanerScheduleSnapshot.deleteMany();
     await prisma.emailVerificationToken.deleteMany();
     await prisma.loginAttempt.deleteMany();
+    await prisma.loginCode.deleteMany();
     await prisma.review.deleteMany();
     await prisma.bookingRequest.deleteMany();
     await prisma.reservation.deleteMany();
