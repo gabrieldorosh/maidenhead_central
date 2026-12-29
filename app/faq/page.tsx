@@ -119,8 +119,8 @@ const FaqPage = () => {
             </Question>
             <Question title="Can I have a party?">
                 <p>
-                    Sorry, no. Our homes have neighbours close by, so they aren&apos;t suitable for parties, or stag and hen
-                    groups.
+                    Not at Edith Road, which isn&apos;t suitable for parties or stag dos. For our other homes, please{' '}
+                    <Link href="/contact" className={link}>ask us</Link> before you book.
                 </p>
             </Question>
         </Group>
