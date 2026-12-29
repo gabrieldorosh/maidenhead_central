@@ -98,6 +98,12 @@ body {
     outline-offset: 2px;
 }
 
+/* Boxes you type in show it on a click too, so it sits close to the edge */
+:is(input:not([type="checkbox"], [type="radio"]), select, textarea):focus-visible {
+    outline-width: 2px;
+    outline-offset: 0;
+}
+
 /* Photos cut off at their frame's edge: the outline goes inside, with a white
    line so it shows on any photo */
 .focus-inside:focus-visible {
