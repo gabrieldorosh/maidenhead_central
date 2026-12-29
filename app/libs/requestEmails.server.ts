@@ -1,12 +1,10 @@
 import { formatUkDate } from './bookingRules';
 import { createBookingRequestEmail, createRequestReceivedEmail } from './emailTemplates';
-import { createMailer } from './mailer';
+import { sendEmail } from './sendEmail';
 import { getNotificationEmails } from './notificationEmails.server';
 import prisma from './prismadb';
 import { forEachSafely } from './jobRuns';
 
-const resend = createMailer();
-const from = () => `${process.env.EMAIL_FROM_NAME} <${process.env.EMAIL_FROM_ADDRESS}>`;
 const MINUTE = 60 * 1000;
 
 /**
@@ -30,8 +28,7 @@ export async function sendRequestEmails(requestId: string): Promise<boolean> {
     const toHosts = async () => {
         if (!request.hostEmailPending) return;
         if (waiting && hosts.length) {
-            const { error } = await resend.emails.send({
-                from: from(),
+            await sendEmail({
                 to: hosts,
                 replyTo: [request.guestEmail],
                 subject: `New Booking Request - ${listing.title} - ${checkInDate}`,
@@ -42,21 +39,18 @@ export async function sendRequestEmails(requestId: string): Promise<boolean> {
                     message: request.message ?? undefined,
                 }),
             });
-            if (error) throw error;
         }
         await prisma.bookingRequest.update({ where: { id: request.id }, data: { hostEmailPending: false } });
     };
     const toGuest = async () => {
         if (!request.guestEmailPending) return;
         if (waiting) {
-            const { error } = await resend.emails.send({
-                from: from(),
+            await sendEmail({
                 to: [request.guestEmail],
                 replyTo: hosts,
                 subject: `Booking request received - ${listing.title}`,
                 html: createRequestReceivedEmail({ guestName: request.guestName, listingTitle: listing.title, imageSrc: listing.imageSrc, ...stay }),
             });
-            if (error) throw error;
         }
         await prisma.bookingRequest.update({ where: { id: request.id }, data: { guestEmailPending: false } });
     };

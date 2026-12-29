@@ -3,6 +3,7 @@ import { createPaymentOverdueEmail } from './hostEmails';
 import { notifyHosts } from './notifyHosts';
 import { amountDue, isPaymentOverdue, PAYMENT_STATUS } from './payments';
 import prisma from './prismadb';
+import { sendOnce } from './sendOnce';
 
 /**
  * Tells the hosts, once, that a booking is past its payment date. Nothing is
@@ -16,19 +17,7 @@ export async function sendPaymentOverdueNoticeIfDue(requestId: string, now = new
     });
     if (!request || request.paymentOverdueNoticeAt || !isPaymentOverdue(request, now)) return false;
 
-    // Null or missing: on MongoDB a null filter doesn't match a missing field
-    const { count } = await prisma.bookingRequest.updateMany({
-        where: {
-            id: request.id,
-            status: 'ACCEPTED',
-            paymentStatus: PAYMENT_STATUS.AWAITING,
-            OR: [{ paymentOverdueNoticeAt: null }, { paymentOverdueNoticeAt: { isSet: false } }],
-        },
-        data: { paymentOverdueNoticeAt: now },
-    });
-    if (count !== 1) return false;
-
-    const sent = await notifyHosts(
+    const result = await sendOnce(request.id, 'paymentOverdueNoticeAt', now, () => notifyHosts(
         `Payment overdue: ${request.guestName}, ${formatUkDate(request.startDate)}`,
         createPaymentOverdueEmail({
             guestName: request.guestName,
@@ -42,10 +31,6 @@ export async function sendPaymentOverdueNoticeIfDue(requestId: string, now = new
             guestPhone: request.guestPhone,
         }),
         request.listing.user.email
-    );
-    if (!sent) {
-        // Let the next run try again
-        await prisma.bookingRequest.updateMany({ where: { id: request.id, paymentOverdueNoticeAt: now }, data: { paymentOverdueNoticeAt: null } });
-    }
-    return sent;
+    ), { status: 'ACCEPTED', paymentStatus: PAYMENT_STATUS.AWAITING });
+    return result === 'sent';
 }

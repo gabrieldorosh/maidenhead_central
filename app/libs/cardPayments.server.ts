@@ -9,6 +9,7 @@ import { payToken, payUrl } from './payLink';
 import { sendPaymentReceipt } from './paymentReceipt';
 import { amountDue, isPaid, PAYMENT_STATUS } from './payments';
 import prisma from './prismadb';
+import { isEmpty } from './sendOnce';
 import { siteUrl } from './siteUrl';
 import { cardPaymentsOn, createCheckout, deactivateCheckout, getCheckout, getSumUpConfig, type SumUpCheckout } from './sumup';
 
@@ -250,7 +251,7 @@ export async function settleOpenCardPayments(now = new Date()): Promise<number> 
             status: 'ACCEPTED',
             paymentStatus: PAYMENT_STATUS.PAID,
             cardPaidCheckoutId: { isSet: true, not: null },
-            OR: [{ receiptSentAt: null }, { receiptSentAt: { isSet: false } }],
+            ...isEmpty('receiptSentAt'),
         },
         select: { id: true },
     });

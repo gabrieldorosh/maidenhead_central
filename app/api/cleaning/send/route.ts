@@ -1,13 +1,12 @@
 import { siteUrl } from '@/app/libs/siteUrl';
 import { NextResponse } from 'next/server';
-import { createMailer } from '@/app/libs/mailer';
+import { sendEmail } from '@/app/libs/sendEmail';
 
 import prisma from '@/app/libs/prismadb';
 import { requireAdmin } from '@/app/libs/admin';
 import { getTurnovers, withAssignments } from '@/app/libs/cleaningSchedule.server';
 import { createCleanerAllocationEmail } from '@/app/libs/cleanerEmails';
 
-const resend = createMailer();
 const OBJECT_ID = /^[a-f0-9]{24}$/i;
 const MAX_DAYS = 120;
 
@@ -46,19 +45,19 @@ export async function POST(request: Request) {
 
     const listings = await prisma.listing.findMany({ select: { id: true, title: true } });
     const period = key ? 'this clean' : days === 1 ? 'today' : `the next ${days} days`;
-    const { error } = await resend.emails.send({
-        from: `${process.env.EMAIL_FROM_NAME} <${process.env.EMAIL_FROM_ADDRESS}>`,
-        to: [cleaner.email],
-        subject: key ? 'Your next clean' : `Your cleans for ${period}`,
-        html: createCleanerAllocationEmail({
-            name: cleaner.name,
-            titles: Object.fromEntries(listings.map((l) => [l.id, l.title])),
-            scheduleUrl: `${siteUrl()}/cleaning`,
-            period,
-            cleans,
-        }),
-    });
-    if (error) {
+    try {
+        await sendEmail({
+            to: [cleaner.email],
+            subject: key ? 'Your next clean' : `Your cleans for ${period}`,
+            html: createCleanerAllocationEmail({
+                name: cleaner.name,
+                titles: Object.fromEntries(listings.map((l) => [l.id, l.title])),
+                scheduleUrl: `${siteUrl()}/cleaning`,
+                period,
+                cleans,
+            }),
+        });
+    } catch (error) {
         console.error('Cleaner allocation email failed:', error);
         return NextResponse.json({ error: "Couldn't send the email. Try again." }, { status: 502 });
     }

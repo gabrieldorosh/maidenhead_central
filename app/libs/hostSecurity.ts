@@ -1,7 +1,7 @@
 import { isAdminUser, isCleanerUser } from './admin';
 import { createNewHostEmail, createNewLoginEmail } from './hostEmails';
 import { loginKey } from './loginLimit';
-import { createMailer } from './mailer';
+import { sendEmail } from './sendEmail';
 import { notifyHosts } from './notifyHosts';
 import prisma from './prismadb';
 
@@ -40,13 +40,11 @@ export async function noticeNewDevice(
             where: { id: user.id },
             data: { knownDevices: [...user.knownDevices, key].slice(-MAX_KNOWN_DEVICES) },
         });
-        const { error } = await createMailer().emails.send({
-            from: `${process.env.EMAIL_FROM_NAME || 'Maidenhead Central'} <${process.env.EMAIL_FROM_ADDRESS}>`,
+        await sendEmail({
             to: [user.email],
             subject: 'New login to your Maidenhead Central account',
             html: createNewLoginEmail(user.name),
         });
-        if (error) throw error;
     } catch (error) {
         console.error('New login email error:', error);
     }

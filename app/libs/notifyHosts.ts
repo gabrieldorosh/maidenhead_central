@@ -1,4 +1,4 @@
-import { createMailer } from '@/app/libs/mailer';
+import { sendEmail } from '@/app/libs/sendEmail';
 
 import { getNotificationEmails } from './notificationEmails.server';
 
@@ -11,13 +11,11 @@ export async function notifyHosts(subject: string, html: string, fallback?: stri
         const skip = except?.trim().toLowerCase();
         const to = (await getNotificationEmails(fallback)).filter((email) => email.trim().toLowerCase() !== skip);
         if (!to.length) return false;
-        const { error } = await createMailer().emails.send({
-            from: `${process.env.EMAIL_FROM_NAME || 'Maidenhead Central'} <${process.env.EMAIL_FROM_ADDRESS}>`,
+        await sendEmail({
             to,
             subject,
             html,
         });
-        if (error) throw error;
         return true;
     } catch (error) {
         console.error(`Host email failed (${subject}):`, error);

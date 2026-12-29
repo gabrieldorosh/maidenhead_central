@@ -1,6 +1,6 @@
 import { siteUrl } from '@/app/libs/siteUrl';
 import { NextResponse } from 'next/server';
-import { createMailer } from '@/app/libs/mailer';
+import { sendEmail } from '@/app/libs/sendEmail';
 
 import { isAuthorizedCronRequest } from '@/app/libs/cronAuth';
 import prisma from '@/app/libs/prismadb';
@@ -10,8 +10,6 @@ import { ukDateKey } from '@/app/libs/ukTime';
 import { createCleanerScheduleEmail } from '@/app/libs/cleanerEmails';
 
 export const dynamic = 'force-dynamic';
-
-const resend = createMailer();
 
 // Vercel Cron calls this daily (see vercel.json). Each cleaner gets an email
 // when cleans allocated to them are added, cancelled or the next arrival
@@ -71,8 +69,7 @@ export async function GET(request: Request) {
             const changes = scheduleChangesSince(previous, schedule, todayKey);
             if (!hasChanges(changes)) continue;
 
-            const { error } = await resend.emails.send({
-                from: `${process.env.EMAIL_FROM_NAME} <${process.env.EMAIL_FROM_ADDRESS}>`,
+            await sendEmail({
                 to: [cleaner.email!],
                 subject: 'Your cleaning schedule has changed',
                 html: createCleanerScheduleEmail({
@@ -82,7 +79,6 @@ export async function GET(request: Request) {
                     changes,
                 }),
             });
-            if (error) throw error;
 
             // Only remember what we told them once the email has gone
             await prisma.cleanerScheduleSnapshot.upsert({

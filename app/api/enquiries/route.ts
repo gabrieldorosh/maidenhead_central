@@ -1,13 +1,11 @@
 import { NextResponse } from 'next/server';
 
-import { createMailer } from '@/app/libs/mailer';
+import { sendEmail } from '@/app/libs/sendEmail';
 import { createEnquiryEmail } from '@/app/libs/hostEmails';
 import { publicListingWhere } from '@/app/libs/listingVisibility';
 import { getNotificationEmails } from '@/app/libs/notificationEmails.server';
 import prisma from '@/app/libs/prismadb';
 import { MAX_ENQUIRIES_PER_EMAIL_PER_DAY, MAX_ENQUIRIES_PER_HOUR, validateEnquiry } from '@/app/libs/enquiries';
-
-const resend = createMailer();
 
 // Contact page form: saves the message and emails it to the booking
 // notification list, with Reply-To set to the guest so the hosts can just reply.
@@ -45,14 +43,12 @@ export async function POST(request: Request) {
     }
 
     try {
-        const { error } = await resend.emails.send({
-            from: `${process.env.EMAIL_FROM_NAME || 'Maidenhead Central'} <${process.env.EMAIL_FROM_ADDRESS}>`,
+        await sendEmail({
             to,
             replyTo: [enquiry.email],
             subject: `Enquiry from ${enquiry.name}${listing ? ` - ${listing.title}` : ''}`,
             html: createEnquiryEmail({ ...enquiry, listingTitle: listing?.title }),
         });
-        if (error) throw error;
     } catch (error) {
         console.error('Enquiry email error:', JSON.stringify(error));
         return NextResponse.json({ error: "We couldn't send your message just now. Please try again later." }, { status: 502 });

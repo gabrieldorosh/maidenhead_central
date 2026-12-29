@@ -6,6 +6,7 @@ import { PAYMENT_STATUS } from '@/app/libs/payments';
 import { cancelScheduledCheckInEmail, sendCheckInEmailIfDue } from '@/app/libs/checkInEmail';
 import { closeCardCheckouts, settleCardPayments } from '@/app/libs/cardPayments.server';
 import { sendPaymentReceipt } from '@/app/libs/paymentReceipt';
+import { isEmpty } from '@/app/libs/sendOnce';
 
 /**
  * Host marks a bank transfer as received (or undoes it). Card payments mark
@@ -45,7 +46,7 @@ export async function PATCH(
     // Only while it's still accepted and not paid by card: someone may have
     // cancelled it, or the guest paid, since it was looked up
     const { count } = await prisma.bookingRequest.updateMany({
-        where: { id: request.id, status: 'ACCEPTED', OR: [{ cardPaidCheckoutId: null }, { cardPaidCheckoutId: { isSet: false } }] },
+        where: { id: request.id, status: 'ACCEPTED', ...isEmpty('cardPaidCheckoutId') },
         data: updated,
     });
     if (count !== 1) {

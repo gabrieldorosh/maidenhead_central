@@ -9,6 +9,7 @@ import {
 import { loginKey } from './loginLimit';
 import { createMailer } from './mailer';
 import prisma from './prismadb';
+import { emailFrom } from './sendEmail';
 
 // Hosts logging in with a password also type a code we email them (#78), so a
 // stolen password isn't enough. Google logins skip it: Google does its own checks.
@@ -40,7 +41,7 @@ async function emailCode(user: CodeUser, code: string): Promise<'sent' | 'busy' 
         try {
             const { error } = await Promise.race([
                 createMailer().emails.send({
-                    from: `${process.env.EMAIL_FROM_NAME || 'Maidenhead Central'} <${process.env.EMAIL_FROM_ADDRESS}>`,
+                    from: emailFrom(),
                     to: [user.email!],
                     subject: `${code} is your Maidenhead Central login code`,
                     html: createLoginCodeEmail(code, LOGIN_CODE_MINUTES),

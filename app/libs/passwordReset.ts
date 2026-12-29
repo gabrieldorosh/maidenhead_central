@@ -1,7 +1,7 @@
 import bcrypt from 'bcrypt';
 import { createHash, randomBytes } from 'node:crypto';
 
-import { createMailer } from '@/app/libs/mailer';
+import { sendEmail } from '@/app/libs/sendEmail';
 import { siteUrl } from '@/app/libs/siteUrl';
 
 import { clearLoginAttempts } from './loginLimit';
@@ -17,8 +17,6 @@ import { createPasswordResetEmail } from './emailTemplates';
 
 export const RESET_TOKEN_TTL_MINUTES = 60;
 export const RESET_COOLDOWN_MS = 60 * 1000;
-
-const from = () => `${process.env.EMAIL_FROM_NAME || 'Maidenhead Central'} <${process.env.EMAIL_FROM_ADDRESS}>`;
 
 export function hashResetToken(token: string): string {
     return createHash('sha256').update(token).digest('hex');
@@ -64,13 +62,11 @@ export async function requestPasswordReset(rawEmail: string, now = new Date()): 
     });
 
     try {
-        const { error } = await createMailer().emails.send({
-            from: from(),
+        await sendEmail({
             to: [user.email],
             subject: hasPassword ? 'Reset your password - Maidenhead Central' : 'Set a password - Maidenhead Central',
             html: createPasswordResetEmail({ name: user.name, resetUrl: resetUrl(token), expiresInMinutes: RESET_TOKEN_TTL_MINUTES, hasPassword }),
         });
-        if (error) throw error;
         return 'sent';
     } catch (error) {
         console.error('Password reset email error:', JSON.stringify(error));

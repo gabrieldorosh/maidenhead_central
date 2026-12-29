@@ -1,6 +1,6 @@
 import { siteUrl } from '@/app/libs/siteUrl';
 import { createHash, randomBytes } from 'node:crypto';
-import { createMailer } from '@/app/libs/mailer';
+import { sendEmail } from '@/app/libs/sendEmail';
 
 import prisma from './prismadb';
 import { createVerifyEmailEmail } from './emailTemplates';
@@ -14,8 +14,6 @@ export const VERIFICATION_TOKEN_TTL_HOURS = 24;
 export const VERIFICATION_RESEND_COOLDOWN_MS = 60 * 1000;
 
 export { EMAIL_NOT_VERIFIED_ERROR, VERIFICATION_EMAIL_FAILED_ERROR } from './emailVerificationMessages';
-
-const from = () => `${process.env.EMAIL_FROM_NAME || 'Maidenhead Central'} <${process.env.EMAIL_FROM_ADDRESS}>`;
 
 export function hashVerificationToken(token: string): string {
     return createHash('sha256').update(token).digest('hex');
@@ -65,8 +63,7 @@ export async function sendVerificationEmail(
     const token = await createVerificationToken(user.id, now);
 
     try {
-        const { error } = await createMailer().emails.send({
-            from: from(),
+        await sendEmail({
             to: [user.email],
             subject: 'Confirm your email - Maidenhead Central',
             html: createVerifyEmailEmail({
@@ -75,7 +72,6 @@ export async function sendVerificationEmail(
                 expiresInHours: VERIFICATION_TOKEN_TTL_HOURS,
             }),
         });
-        if (error) throw error;
         return { sent: true };
     } catch (error) {
         // Shows in Vercel's logs, e.g. an unverified sending domain in Resend

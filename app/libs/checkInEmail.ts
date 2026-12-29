@@ -12,10 +12,10 @@ import { createDoorCodeMayStillSendEmail, createNoDoorCodeEmail } from './hostEm
 import { notifyHosts } from './notifyHosts';
 import { createCheckInEmail, createHostLockboxReminderEmail } from './emailTemplates';
 import { isPaid } from './payments';
+import { sendEmail } from './sendEmail';
+import { isEmpty, sendOnce } from './sendOnce';
 
 const resend = createMailer();
-
-const from = () => `${process.env.EMAIL_FROM_NAME} <${process.env.EMAIL_FROM_ADDRESS}>`;
 
 export type SendResult =
     | { sent: true }
@@ -67,7 +67,6 @@ export async function sendCheckInEmailIfDue(
     );
 
     const email = () => ({
-        from: from(),
         to: [request.guestEmail],
         subject: `Your check-in details - ${request.listing.title}`,
         html: createCheckInEmail({
@@ -85,19 +84,19 @@ export async function sendCheckInEmailIfDue(
         const sendAt = sendInstantFor(request.startDate, checkInTime);
         // Claimed first, so two runs can't both queue it
         const { count } = await prisma.bookingRequest.updateMany({
-            where: { id: request.id, OR: [{ checkInEmailScheduledFor: null }, { checkInEmailScheduledFor: { isSet: false } }] },
+            where: { id: request.id, ...isEmpty('checkInEmailScheduledFor') },
             // Kept on this booking too, so it's clear which code they were given
             data: { checkInEmailScheduledFor: sendAt, doorCodeEncrypted: doorCode.encrypted },
         });
         if (count !== 1) return { sent: false, reason: 'scheduled' };
         try {
-            const { data, error } = await resend.emails.send({
+            const emailId = await sendEmail({
                 ...email(),
                 replyTo: await getNotificationEmails(request.listing.user.email),
                 scheduledAt: sendAt.toISOString(),
             });
-            if (error || !data?.id) throw error ?? new Error('No email id');
-            await prisma.bookingRequest.update({ where: { id: request.id }, data: { checkInEmailScheduledId: data.id } });
+            if (!emailId) throw new Error('No email id');
+            await prisma.bookingRequest.update({ where: { id: request.id }, data: { checkInEmailScheduledId: emailId } });
             return { sent: false, reason: 'scheduled' };
         } catch (error) {
             console.error('Check-in email scheduling error:', error);
@@ -107,41 +106,21 @@ export async function sendCheckInEmailIfDue(
     }
     if (blocker) return { sent: false, reason: blocker };
 
-    // Sent by hand before the queued one: that one would be a second copy
-    if (isResend) await cancelScheduledCheckInEmail(request);
-
-    // Claim the send so the daily job and a host action can't both send it.
-    // Bookings never sent one have no checkInEmailSentAt field at all, and on
-    // MongoDB a null filter doesn't match a missing field, so check for both.
+    const send = async () => sendEmail({ ...email(), replyTo: await getNotificationEmails(request.listing.user.email) });
     if (!isResend) {
-        const { count } = await prisma.bookingRequest.updateMany({
-            where: { id: request.id, OR: [{ checkInEmailSentAt: null }, { checkInEmailSentAt: { isSet: false } }] },
-            data: { checkInEmailSentAt: now },
-        });
-        if (count !== 1) return { sent: false, reason: 'already-sent' };
+        const result = await sendOnce(request.id, 'checkInEmailSentAt', now, send);
+        return result === 'sent' ? { sent: true } : { sent: false, reason: result };
     }
 
+    // Sent by hand before the queued one: that one would be a second copy
+    await cancelScheduledCheckInEmail(request);
     try {
-        const { error } = await resend.emails.send({
-            ...email(),
-            replyTo: await getNotificationEmails(request.listing.user.email),
-        });
-        if (error) throw error;
+        await send();
     } catch (error) {
         console.error('Check-in email error:', error);
-        if (!isResend) {
-            // Let the next run try again
-            await prisma.bookingRequest.updateMany({
-                where: { id: request.id, checkInEmailSentAt: now },
-                data: { checkInEmailSentAt: null },
-            });
-        }
         return { sent: false, reason: 'email-failed' };
     }
-
-    if (isResend) {
-        await prisma.bookingRequest.update({ where: { id: request.id }, data: { checkInEmailSentAt: now } });
-    }
+    await prisma.bookingRequest.update({ where: { id: request.id }, data: { checkInEmailSentAt: now } });
     return { sent: true };
 }
 
@@ -203,18 +182,12 @@ export async function sendNoDoorCodeAlertIfDue(requestId: string, now = new Date
     if (now >= request.endDate || ukDateKey(now) < ukDateKey(request.startDate)) return false;
     if ((await effectiveDoorCode(request)).encrypted) return false;
 
-    const { count } = await prisma.bookingRequest.updateMany({
-        where: { id: request.id, OR: [{ noDoorCodeAlertAt: null }, { noDoorCodeAlertAt: { isSet: false } }] },
-        data: { noDoorCodeAlertAt: now },
-    });
-    if (count !== 1) return false;
-    const sent = await notifyHosts(
+    const result = await sendOnce(request.id, 'noDoorCodeAlertAt', now, () => notifyHosts(
         `No door code for today's guest: ${request.guestName}`,
         createNoDoorCodeEmail(request.guestName, request.listing.title),
         request.listing.user.email
-    );
-    if (!sent) await prisma.bookingRequest.update({ where: { id: request.id }, data: { noDoorCodeAlertAt: null } });
-    return sent;
+    ));
+    return result === 'sent';
 }
 
 /** Emails the host to set the lockbox, from the day before check-in. */
@@ -227,37 +200,19 @@ export async function sendHostReminderIfDue(requestId: string, now = new Date())
     const notify = await getNotificationEmails(request.listing.user.email);
     if (!notify.length) return false;
 
-    const { count } = await prisma.bookingRequest.updateMany({
-        // Null or missing (see the check-in email claim above)
-        where: { id: request.id, OR: [{ hostReminderSentAt: null }, { hostReminderSentAt: { isSet: false } }] },
-        data: { hostReminderSentAt: now },
-    });
-    if (count !== 1) return false;
-
     const doorCode = await effectiveDoorCode(request);
-    try {
-        const { error } = await resend.emails.send({
-            from: from(),
-            to: notify,
-            subject: `Set the lockbox: ${request.guestName} checks in ${formatUkDate(request.startDate)}`,
-            html: createHostLockboxReminderEmail({
-                listingTitle: request.listing.title,
-                guestName: request.guestName,
-                checkInDate: formatUkDate(request.startDate),
-                doorCode: doorCode.encrypted ? decryptDoorCode(doorCode.encrypted) : null,
-                codeFromPrevious: doorCode.fromPrevious,
-                paid: isPaid(request),
-                requestsUrl: `${siteUrl()}/bookings`,
-            }),
-        });
-        if (error) throw error;
-        return true;
-    } catch (error) {
-        console.error('Host lockbox reminder error:', error);
-        await prisma.bookingRequest.updateMany({
-            where: { id: request.id, hostReminderSentAt: now },
-            data: { hostReminderSentAt: null },
-        });
-        return false;
-    }
+    const result = await sendOnce(request.id, 'hostReminderSentAt', now, () => sendEmail({
+        to: notify,
+        subject: `Set the lockbox: ${request.guestName} checks in ${formatUkDate(request.startDate)}`,
+        html: createHostLockboxReminderEmail({
+            listingTitle: request.listing.title,
+            guestName: request.guestName,
+            checkInDate: formatUkDate(request.startDate),
+            doorCode: doorCode.encrypted ? decryptDoorCode(doorCode.encrypted) : null,
+            codeFromPrevious: doorCode.fromPrevious,
+            paid: isPaid(request),
+            requestsUrl: `${siteUrl()}/bookings`,
+        }),
+    }));
+    return result === 'sent';
 }
