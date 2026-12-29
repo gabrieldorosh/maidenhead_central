@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkInEmailBlocker, CheckInState, isCheckInEmailDue, isHostReminderDue, parseClockTime, sendTimeFor, ukDateKey } from './checkIn';
+import { checkInEmailBlocker, CheckInState, isCheckInEmailDue, isHostReminderDue, parseClockTime, sendTimeFor } from './checkIn';
+import { ukDateKey } from './ukTime';
 
 // A summer website booking: browser local midnights (BST) for 20-23 July
 const base: CheckInState = {

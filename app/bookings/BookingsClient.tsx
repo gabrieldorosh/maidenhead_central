@@ -23,7 +23,8 @@ import Modal from '../components/modals/Modal';
 import { formatPounds } from '../libs/money';
 import { bookingRefund } from '../libs/cancellation';
 import { toCalendarDay } from '../libs/stayDates';
-import { bookingTodo, groupHostBookings, HostBooking, stayDayKey, ukToday } from '../libs/hostBookings';
+import { bookingTodo, groupHostBookings, HostBooking } from '../libs/hostBookings';
+import { stayDayKey, ukDateKey } from '../libs/ukTime';
 import { amountPaid } from '../libs/amountPaid';
 import { collapseRow } from '../libs/collapseRow';
 import { shake } from '../libs/shake';
@@ -99,7 +100,7 @@ interface BookingsClientProps {
 
 const BookingsClient: React.FC<BookingsClientProps> = ({ requests, reservations, past, pastCount, closedCount }) => {
     const router = useRouter();
-    const today = ukToday();
+    const today = ukDateKey();
     const groups = useMemo(() => groupHostBookings(requests, reservations, today), [requests, reservations, today]);
 
     const [view, setView] = useState<View>('upcoming');
@@ -626,7 +627,7 @@ const ActionBody: React.FC<{
                             <input
                                 type="date"
                                 value={requestedOn}
-                                min={ukToday(new Date(r.createdAt))}
+                                min={ukDateKey(new Date(r.createdAt))}
                                 max={today}
                                 onChange={(event) => onRequestedOn(event.target.value)}
                                 disabled={disabled}

@@ -3,6 +3,7 @@
 // for a no-show. If the host cancels, the guest gets everything back.
 // Also free for 24 hours after the booking is confirmed (29 Dec 2026).
 import { roundMoney } from './money';
+import { DAY_MS, ukDateKey } from './ukTime';
 
 export const FULL_REFUND_DAYS = 42; // 6 weeks
 export const HALF_REFUND_MONTHS = 1;
@@ -28,11 +29,8 @@ export const DATE_CHANGE_LINES = [
 
 export const DATE_CHANGE_SHORT = 'Need other dates? You can move your stay once if you ask at least 1 month before check-in.';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-const ukDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' });
-
 // UTC midnight of a UK calendar day, so whole days can be counted
-const ukMidnight = (date: Date) => new Date(`${ukDay.format(date)}T00:00:00Z`);
+const ukMidnight = (date: Date) => new Date(`${ukDateKey(date)}T00:00:00Z`);
 
 export interface Refund {
     percent: 0 | 50 | 100;

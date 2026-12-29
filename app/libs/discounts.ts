@@ -1,9 +1,10 @@
 // Host discounts (special offers) set on the manage page. Each is a percentage
 // or a fixed amount off the stay, optionally only for stays of a minimum
-// length or with check-in between two dates. Every discount that applies is
-// taken off (like Airbnb's stacked special offers), up to MAX_OFFER_SHARE of
-// the stay; the 5% direct booking discount then comes off what is left and cleaning.
+// length or with check-in between two dates. A stay gets the one that takes
+// the most off, up to MAX_OFFER_SHARE of the stay; the 5% direct booking
+// discount then comes off what is left and cleaning.
 import { roundMoney, parseMoney } from './money';
+import { ukDateKey } from './ukTime';
 
 export interface ListingDiscount {
     id: string;
@@ -146,9 +147,7 @@ export function validateDiscounts(input: unknown, makeId: () => string): Result 
     return { ok: true, discounts };
 }
 
-const ukToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-
 // Offers still open to new bookings (not past their last check-in date), for listing cards
-export function currentOffers(discounts: ListingDiscount[] | null | undefined, today = ukToday()): ListingDiscount[] {
+export function currentOffers(discounts: ListingDiscount[] | null | undefined, today = ukDateKey()): ListingDiscount[] {
     return (discounts ?? []).filter((discount) => !discount.endDate || discount.endDate >= today);
 }

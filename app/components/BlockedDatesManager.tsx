@@ -2,6 +2,7 @@
 
 import { collapseRow } from '@/app/libs/collapseRow';
 import { formatPounds } from '@/app/libs/money';
+import { stayDayKey } from '@/app/libs/ukTime';
 import axios from 'axios';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-hot-toast';
@@ -25,10 +26,6 @@ type Entry = {
 type Kind = Entry['source'];
 
 const inputClass = 'w-full min-h-[48px] rounded-xl border border-field bg-white px-4 py-3 text-base outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-70';
-
-// Stay dates are stored as midnight UTC; round in case an old one is a little off
-const DAY_MS = 24 * 60 * 60 * 1000;
-const dayInput = (value: string) => new Date(Math.round(new Date(value).getTime() / DAY_MS) * DAY_MS).toISOString().slice(0, 10);
 
 const emptyForm = { startDate: '', endDate: '', guestName: '', totalPrice: '', note: '', websiteOnly: false };
 
@@ -56,8 +53,8 @@ const BlockedDatesManager: React.FC<BlockedDatesManagerProps> = ({ listingId }) 
         setEditingId(entry.id);
         setKind(entry.source);
         setForm({
-            startDate: dayInput(entry.startDate),
-            endDate: dayInput(entry.endDate),
+            startDate: stayDayKey(entry.startDate),
+            endDate: stayDayKey(entry.endDate),
             guestName: entry.guestName ?? '',
             totalPrice: entry.source === 'manual' && entry.totalPrice > 0 ? String(entry.totalPrice) : '',
             note: entry.note ?? '',

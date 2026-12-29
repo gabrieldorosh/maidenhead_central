@@ -1,6 +1,7 @@
 import prisma from '@/app/libs/prismadb';
 import { manageableListingWhere } from '@/app/libs/admin';
-import { countPastStays, firstCheckOut, ukToday } from '@/app/libs/hostBookings';
+import { countPastStays, firstCheckOut } from '@/app/libs/hostBookings';
+import { ukDateKey } from '@/app/libs/ukTime';
 import getBookingRequests from './getBookingRequests';
 import getReservations from './getReservations';
 
@@ -11,7 +12,7 @@ import getReservations from './getReservations';
  */
 export default async function getHostBookings(manager: { id: string; isAdmin?: boolean }) {
     const listing = manageableListingWhere(manager);
-    const since = firstCheckOut(ukToday());
+    const since = firstCheckOut(ukDateKey());
     const stays = { authorId: manager.id, isAdmin: manager.isAdmin };
 
     const acceptedQuery = prisma.bookingRequest.findMany({

@@ -4,7 +4,8 @@ import { createMailer } from '@/app/libs/mailer';
 
 import prisma from './prismadb';
 import { formatUkDate } from './bookingRules';
-import { checkInEmailBlocker, CheckInBlocker, isHostReminderDue, sendInstantFor, ukDateKey } from './checkIn';
+import { checkInEmailBlocker, CheckInBlocker, isHostReminderDue, sendInstantFor } from './checkIn';
+import { ukDateKey } from './ukTime';
 import { decryptDoorCode } from './doorCode';
 import { effectiveDoorCode } from './doorCodeFallback';
 import { createDoorCodeMayStillSendEmail, createNoDoorCodeEmail } from './hostEmails';

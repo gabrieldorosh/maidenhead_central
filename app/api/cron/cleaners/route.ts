@@ -5,7 +5,8 @@ import { createMailer } from '@/app/libs/mailer';
 import { isAuthorizedCronRequest } from '@/app/libs/cronAuth';
 import prisma from '@/app/libs/prismadb';
 import { getTurnovers, withAssignments } from '@/app/libs/cleaningSchedule.server';
-import { hasChanges, NOTIFY_DAYS_AHEAD, scheduleChangesSince, Turnover, ukDateKey } from '@/app/libs/cleaningSchedule';
+import { hasChanges, NOTIFY_DAYS_AHEAD, scheduleChangesSince, Turnover } from '@/app/libs/cleaningSchedule';
+import { ukDateKey } from '@/app/libs/ukTime';
 import { createCleanerScheduleEmail } from '@/app/libs/cleanerEmails';
 
 export const dynamic = 'force-dynamic';

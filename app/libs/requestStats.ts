@@ -1,6 +1,6 @@
 // Booking requests for the analytics page: how many arrive each month and how
 // many are accepted. Pure, so it can be tested without a database.
-import { ukDateKey } from './cleaningSchedule';
+import { ukDateKey } from './ukTime';
 
 export interface StatsRequest {
     listingId: string;

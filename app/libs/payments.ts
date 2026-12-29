@@ -1,5 +1,6 @@
 import { randomInt } from 'crypto';
 
+import { ukDateKey } from './ukTime';
 export { amountDue, amountPaid } from './amountPaid';
 
 // Bank transfer payments (#53). The host accepts a request, the guest gets
@@ -90,8 +91,6 @@ export function computePaymentDueAt(acceptedAt: Date, startDate: Date, days: num
     return new Date(due);
 }
 
-const ukDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' });
-
 // Guests are told a day ("pay by Friday"), so it's only late once that UK day is over
 export function isPaymentOverdue(
     request: { status: string; paymentStatus?: string | null; paymentDueAt?: Date | null },
@@ -101,6 +100,6 @@ export function isPaymentOverdue(
         request.status === 'ACCEPTED' &&
         request.paymentStatus === PAYMENT_STATUS.AWAITING &&
         !!request.paymentDueAt &&
-        ukDay.format(now) > ukDay.format(request.paymentDueAt)
+        ukDateKey(now) > ukDateKey(request.paymentDueAt)
     );
 }

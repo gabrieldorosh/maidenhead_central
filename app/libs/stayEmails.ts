@@ -1,5 +1,6 @@
 import { isPaid } from './payments';
-import { parseClockTime, ukDateKey } from './checkIn';
+import { parseClockTime } from './checkIn';
+import { addDaysToKey, ukDateKey, ukInstant, ukMinutes } from './ukTime';
 
 // The three guest emails around a stay, matching the messages the host used
 // to send on WhatsApp. Kept free of Prisma and email so it can be tested.
@@ -32,18 +33,6 @@ export interface StayEmailState {
     thankYouSentAt?: Date | null;
 }
 
-const ukClock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-function ukMinutes(date: Date): number {
-    const [h, m] = ukClock.format(date).split(':').map(Number);
-    return h * 60 + m;
-}
-
-export function addDays(dateKey: string, days: number): string {
-    const date = new Date(`${dateKey}T12:00:00Z`);
-    date.setUTCDate(date.getUTCDate() + days);
-    return date.toISOString().slice(0, 10);
-}
-
 export function isStayEmailDue(
     kind: StayEmailKind,
     request: StayEmailState,
@@ -59,7 +48,7 @@ export function isStayEmailDue(
 
     if (kind === 'pre-arrival') {
         if (request.preArrivalSentAt) return false;
-        const from = addDays(checkInDay, -PRE_ARRIVAL_DAYS);
+        const from = addDaysToKey(checkInDay, -PRE_ARRIVAL_DAYS);
         if (today < from || today >= checkInDay) return false;
         // Paid within the last 8 days: the receipt already had the address and guide
         if (request.receiptSentAt && ukDateKey(request.receiptSentAt) >= from) return false;
@@ -68,11 +57,11 @@ export function isStayEmailDue(
 
     if (kind === 'checkout-reminder') {
         if (request.checkoutReminderSentAt) return false;
-        return today === addDays(checkOutDay, -1) && today >= checkInDay && minutes >= parseClockTime(CHECKOUT_REMINDER_FROM)!;
+        return today === addDaysToKey(checkOutDay, -1) && today >= checkInDay && minutes >= parseClockTime(CHECKOUT_REMINDER_FROM)!;
     }
 
     if (request.thankYouSentAt) return false;
-    if (today < checkOutDay || today > addDays(checkOutDay, THANK_YOU_GRACE_DAYS)) return false;
+    if (today < checkOutDay || today > addDaysToKey(checkOutDay, THANK_YOU_GRACE_DAYS)) return false;
     if (today > checkOutDay) return true;
     const out = parseClockTime(checkOutTime) ?? parseClockTime(DEFAULT_CHECK_OUT_TIME)!;
     return minutes >= out + THANK_YOU_MINUTES_AFTER_CHECK_OUT;
@@ -90,11 +79,9 @@ export function stayEmailLaterToday(
     options: { checkOutTime?: string | null } = {}
 ): Date | null {
     if (kind === 'pre-arrival' || isStayEmailDue(kind, request, now, options)) return null;
-    const midnight = Date.parse(`${ukDateKey(now)}T00:00:00Z`);
-    const offset = ukMinutes(new Date(midnight + 12 * 60 * 60 * 1000)) - 12 * 60;
     const minutes = kind === 'checkout-reminder'
         ? parseClockTime(CHECKOUT_REMINDER_FROM)!
         : (parseClockTime(options.checkOutTime) ?? parseClockTime(DEFAULT_CHECK_OUT_TIME)!) + THANK_YOU_MINUTES_AFTER_CHECK_OUT;
-    const at = new Date(midnight + (minutes - offset) * 60 * 1000);
+    const at = ukInstant(ukDateKey(now), minutes);
     return at > now && isStayEmailDue(kind, request, at, options) ? at : null;
 }

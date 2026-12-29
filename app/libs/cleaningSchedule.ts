@@ -1,18 +1,7 @@
 // Cleaning schedule (#62): a clean after every check-out, with the next
 // check-in at that property so cleaners know how long they have. Pure logic,
 // so it can be tested without a database.
-
-const ukDay = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/London',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-});
-
-// "YYYY-MM-DD" in UK time; works for browser local midnights and UTC midnights.
-export function ukDateKey(date: Date): string {
-    return ukDay.format(date);
-}
+import { addDaysToKey, ukDateKey } from './ukTime';
 
 export interface ScheduleReservation {
     listingId: string;
@@ -69,12 +58,6 @@ export function buildTurnovers(reservations: ScheduleReservation[], fromKey: str
     });
 
     return turnovers.sort((a, b) => a.checkOut.localeCompare(b.checkOut) || a.listingId.localeCompare(b.listingId) || (a.kind ?? '').localeCompare(b.kind ?? ''));
-}
-
-export function addDaysToKey(dateKey: string, days: number): string {
-    const date = new Date(`${dateKey}T12:00:00Z`);
-    date.setUTCDate(date.getUTCDate() + days);
-    return date.toISOString().slice(0, 10);
 }
 
 // A stable string for comparing schedules between runs (#63), and for

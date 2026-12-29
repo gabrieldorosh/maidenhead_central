@@ -1,26 +1,8 @@
 import { isPaid } from './payments';
+import { addDaysToKey, ukDateKey, ukInstant, ukMinutes } from './ukTime';
 
 // When the check-in email (#59) and the host's lockbox reminder (#58) are due.
 // Kept free of Prisma and email so it can be tested on its own.
-
-const ukDay = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/London',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-});
-
-// "YYYY-MM-DD" of the given moment in UK time. Works for both browser local
-// midnights (website bookings) and UTC midnights (imported bookings).
-export function ukDateKey(date: Date): string {
-    return ukDay.format(date);
-}
-
-function addDays(dateKey: string, days: number): string {
-    const date = new Date(`${dateKey}T12:00:00Z`);
-    date.setUTCDate(date.getUTCDate() + days);
-    return date.toISOString().slice(0, 10);
-}
 
 export interface CheckInState {
     status: string;
@@ -38,14 +20,6 @@ export type CheckInBlocker = 'not-accepted' | 'not-paid' | 'no-door-code' | 'too
 export const SEND_MINUTES_BEFORE_CHECK_IN = 30;
 // When a home has no check-in time saved
 export const DEFAULT_CHECK_IN_TIME = '15:00';
-
-const ukClock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-
-// Minutes since midnight, UK time
-function ukMinutes(date: Date): number {
-    const [h, m] = ukClock.format(date).split(':').map(Number);
-    return h * 60 + m;
-}
 
 // "16:00" or "4pm"-ish input to minutes since midnight, or null
 export function parseClockTime(value: string | null | undefined): number | null {
@@ -69,10 +43,7 @@ export function sendTimeFor(checkInTime: string | null | undefined): string {
 
 // The moment the check-in email goes out: that UK time on check-in day
 export function sendInstantFor(startDate: Date, checkInTime: string | null | undefined): Date {
-    const midnight = Date.parse(`${ukDateKey(startDate)}T00:00:00Z`);
-    // UK clocks are 0 or 60 minutes ahead of UTC; read it at noon, after any change
-    const offset = ukMinutes(new Date(midnight + 12 * 60 * 60 * 1000)) - 12 * 60;
-    return new Date(midnight + (parseClockTime(sendTimeFor(checkInTime))! - offset) * 60 * 1000);
+    return ukInstant(ukDateKey(startDate), parseClockTime(sendTimeFor(checkInTime))!);
 }
 
 export interface BlockerOptions {
@@ -107,5 +78,5 @@ export function isCheckInEmailDue(request: CheckInState, now: Date, options: Blo
 export function isHostReminderDue(request: CheckInState, now: Date): boolean {
     if (request.status !== 'ACCEPTED' || request.hostReminderSentAt) return false;
     if (now >= request.endDate) return false;
-    return ukDateKey(now) >= addDays(ukDateKey(request.startDate), -1);
+    return ukDateKey(now) >= addDaysToKey(ukDateKey(request.startDate), -1);
 }

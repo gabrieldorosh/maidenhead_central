@@ -1,5 +1,7 @@
 import { randomBytes } from 'crypto';
 
+import { ukDateKey } from './ukTime';
+
 // Builds the iCal feed that Airbnb and other platforms import, so dates
 // booked on this website are blocked there too (#44).
 
@@ -13,15 +15,8 @@ export function isWellFormedExportToken(value: string): boolean {
 
 // Reservations store the guest's chosen day as a timestamp at local midnight,
 // so read the calendar date in UK time (otherwise summer dates shift a day).
-const londonDate = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/London',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-});
-
 function icalDate(date: Date): string {
-    return londonDate.format(date).replace(/-/g, '');
+    return ukDateKey(date).replace(/-/g, '');
 }
 
 function icalTimestamp(date: Date): string {

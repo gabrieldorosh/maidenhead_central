@@ -6,7 +6,8 @@ import { encryptDoorCode } from './doorCode';
 import { generatePaymentReference, PAYMENT_STATUS, referencePropertyCode } from './payments';
 import { quoteStay } from './pricing';
 import { RESERVATION_SOURCE } from './reservationSource';
-import { turnoverKey, ukDateKey } from './cleaningSchedule';
+import { turnoverKey } from './cleaningSchedule';
+import { ukDateKey } from './ukTime';
 import { SITE_SETTINGS_KEY } from './notificationEmails.server';
 
 // Sample data for the demo site (#88). Resetting wipes the demo database and

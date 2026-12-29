@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { addMonths, buildCalendarRows, monthDays, stayDayKey } from './reservationCalendar';
+import { addMonths, buildCalendarRows, monthDays } from './reservationCalendar';
+import { stayDayKey } from './ukTime';
 
 const listings = [
     { id: 'a', title: 'Stonefield Park' },

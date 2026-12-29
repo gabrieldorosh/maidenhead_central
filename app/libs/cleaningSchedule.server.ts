@@ -1,6 +1,7 @@
 import prisma from './prismadb';
 import { guestStayWhere } from './reservationSource';
-import { addDaysToKey, buildTurnovers, Turnover, turnoverKey, ukDateKey } from './cleaningSchedule';
+import { buildTurnovers, Turnover, turnoverKey } from './cleaningSchedule';
+import { addDaysToKey, ukDateKey } from './ukTime';
 
 /**
  * Turnovers for the given listings over the next `days` days (from today, UK

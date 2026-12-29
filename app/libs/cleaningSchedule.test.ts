@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-    addDaysToKey,
     buildTurnovers,
     turnoverKey,
     diffSchedules,
@@ -9,8 +8,8 @@ import {
     scheduleChangesSince,
     ScheduleReservation,
     Turnover,
-    ukDateKey,
 } from './cleaningSchedule';
+import { addDaysToKey, ukDateKey } from './ukTime';
 
 const utc = (d: string) => new Date(`${d}T00:00:00.000Z`);
 const bst = (d: string) => new Date(new Date(`${d}T00:00:00.000Z`).getTime() - 60 * 60 * 1000); // browser midnight in summer

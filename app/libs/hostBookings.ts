@@ -1,22 +1,11 @@
 import { reservationKind, ReservationKind } from './reservationSource';
+import { DAY_MS, stayDayKey } from './ukTime';
 
 // One list of everything booked or asked for across the homes, for the host's
 // Bookings page. Booking requests and reservations used to live on separate
 // pages; an accepted request is the same stay as the website reservation it
 // created, so it shows once, as the request (which has the guest, payment and
 // door code).
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-// A stored stay date as YYYY-MM-DD (rounds old local-midnight dates, see stayDates.ts)
-export function stayDayKey(value: string | Date): string {
-    const time = new Date(value).getTime();
-    return new Date(Math.round(time / DAY_MS) * DAY_MS).toISOString().slice(0, 10);
-}
-
-export function ukToday(now = new Date()): string {
-    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(now);
-}
 
 // The earliest stored check-out that stayDayKey() counts as `today` or later
 export function firstCheckOut(today: string): Date {

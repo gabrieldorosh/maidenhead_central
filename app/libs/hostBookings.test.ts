@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { bookingTodo, groupHostBookings, stayDayKey, countPastStays, firstCheckOut } from './hostBookings';
+import { bookingTodo, groupHostBookings, countPastStays, firstCheckOut } from './hostBookings';
+import { stayDayKey } from './ukTime';
 
 const req = (id: string, status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED', start: string, end: string, extra = {}) => ({
     id, status, startDate: `${start}T00:00:00.000Z`, endDate: `${end}T00:00:00.000Z`,

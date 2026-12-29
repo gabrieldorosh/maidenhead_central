@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { ukToday } from '@/app/libs/hostBookings';
+import { ukDateKey } from '@/app/libs/ukTime';
 
 const CHECK_EVERY_MS = 30_000;
 
@@ -19,7 +19,7 @@ function subscribe(onChange: () => void) {
     };
 }
 
-const today = () => ukToday();
+const today = () => ukDateKey();
 
 // Today in the UK as YYYY-MM-DD, kept current in a tab left open overnight
 export default function useUkToday(): string {

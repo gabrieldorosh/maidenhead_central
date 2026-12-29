@@ -6,6 +6,7 @@ import { IoChevronBack, IoChevronForward } from 'react-icons/io5';
 import { useEdgeFade } from '@/app/hooks/useEdgeFade';
 import { addMonths, buildCalendarRows, CalendarReservation } from '@/app/libs/reservationCalendar';
 import { RESERVATION_KIND_LABEL, ReservationKind } from '@/app/libs/reservationSource';
+import { ukDateKey } from '@/app/libs/ukTime';
 
 const KIND_CLASS: Record<ReservationKind, string> = {
     website: 'bg-primary text-white',
@@ -18,8 +19,6 @@ const monthName = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numer
 const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'narrow', timeZone: 'UTC' });
 const longDay = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 
-const ukToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date());
-
 interface HostCalendarProps {
     listings: { id: string; title: string }[];
     reservations: CalendarReservation[];
@@ -27,7 +26,7 @@ interface HostCalendarProps {
 
 // Month view of every home's bookings (#48): a row per home, a column per day
 const HostCalendar: React.FC<HostCalendarProps> = ({ listings, reservations }) => {
-    const today = ukToday();
+    const today = ukDateKey();
     const [view, setView] = useState(() => ({ year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) - 1 }));
 
     const rows = useMemo(

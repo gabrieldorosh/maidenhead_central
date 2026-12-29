@@ -1,6 +1,7 @@
 import { roundMoney } from './money';
 import { AppliedOffer, ListingDiscount, applyOffers, currentOffers, featuredOffer } from './discounts';
 import { ChosenExtra } from './extras';
+import { ukDateKey } from './ukTime';
 
 // Website prices (#52): guests booking direct get a discount on the nightly
 // price and the cleaning fee. With the same prices as Airbnb, whose totals
@@ -152,7 +153,7 @@ export function cardPrice(
     const nights = datesSearched ? searchedNights : minStay;
     let checkIn = datesSearched ? start : null;
     if (!datesSearched) {
-        const today = search.today ?? new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date());
+        const today = search.today ?? ukDateKey();
         const offer = featuredOffer(currentOffers(listing.discounts, today).filter((d) => (d.minNights ?? 0) <= nights));
         checkIn = offer?.startDate && offer.startDate > today ? offer.startDate : today;
     }

@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/app/libs/prismadb';
 import { isAdminEmail, requireAdmin } from '@/app/libs/admin';
 import { MAX_CLEANER_PAY, readCleanerPay } from '@/app/libs/cleanerPay';
-import { ukDateKey } from '@/app/libs/cleaningSchedule';
+import { ukDateKey } from '@/app/libs/ukTime';
 import { noticeNewHost } from '@/app/libs/hostSecurity';
 import { isRole } from '@/app/libs/roles';
 

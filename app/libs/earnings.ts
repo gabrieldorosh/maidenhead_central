@@ -1,7 +1,8 @@
 // Earnings overview (#79): revenue, the 5.5% service fee (#56) and cleaner pay
 // (#81). Other expenses (#82) aren't tracked yet. Pure, so it can be tested without a database.
 import { roundMoney } from './money';
-import { monthDays, stayDayKey } from './reservationCalendar';
+import { monthDays } from './reservationCalendar';
+import { stayDayKey } from './ukTime';
 import { ReservationKind, reservationKind } from './reservationSource';
 
 // Service fee (#56): 5.5% of website bookings only, decided 18 Dec 2026
