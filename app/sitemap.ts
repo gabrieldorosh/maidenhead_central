@@ -16,6 +16,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         select: { id: true, title: true, slug: true },
         orderBy: { createdAt: 'asc' },
     });
-    const paths = ['/', ...homes.map(listingPath), '/faq', '/contact', '/check-in', '/terms', '/privacy'];
+    const paths = ['/', ...homes.map(listingPath), '/about', '/faq', '/contact', '/check-in', '/terms', '/privacy'];
     return paths.map((path) => ({ url: `${siteUrl()}${path === '/' ? '' : path}` }));
 }

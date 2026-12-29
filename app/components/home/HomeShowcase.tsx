@@ -27,7 +27,7 @@ const bookingSteps = (cardPayments?: boolean) => [
         title: cardPayments ? 'Pay by card or bank transfer' : 'Pay by bank transfer',
         text: 'Your booking is confirmed as soon as the payment reaches us.',
     },
-    { icon: LuKeyRound, title: 'Arrive', text: 'Your door code and check-in details arrive by email 30 minutes before check-in.' },
+    { icon: LuKeyRound, title: 'Arrive', text: "We email the address and directions once you've paid, and your door code 30 minutes before check-in." },
 ];
 
 const HomeShowcase: React.FC<HomeShowcaseProps> = ({

@@ -80,7 +80,7 @@ const RegisterModal = () => {
         <div className="flex flex-col gap-4">
             <Heading 
                 title="Welcome to Maidenhead Central"
-                subtitle="Save homes you like and keep track of your trips."
+                subtitle="See your bookings in one place. You don't need an account to book."
             />
             <Input 
                 id="name"

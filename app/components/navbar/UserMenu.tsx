@@ -2,9 +2,10 @@
 
 import { signOut } from "next-auth/react";
 import { useCallback, useEffect, useRef } from "react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AiOutlineMenu } from "react-icons/ai";
-import { PiPlus, PiSignIn, PiSignOut, PiUserPlus } from "react-icons/pi";
+import { PiChatCircle, PiPlus, PiQuestion, PiSignIn, PiSignOut, PiUserPlus, PiUsersThree } from "react-icons/pi";
 
 import Avatar from "../Avatar";
 import AccountNavIcon from "../account/AccountNavIcon";
@@ -24,6 +25,13 @@ interface UserMenuProps {
 
 const itemClass = "oam__item min-h-[44px] px-3 py-2.5 text-[0.95rem] font-medium text-ink";
 const iconClass = "h-[18px] w-[18px] shrink-0 text-slate-500";
+
+// Pages for guests, signed in or not. Hosts and cleaners only get their own pages.
+const guestLinks = [
+    { href: '/about', label: 'About us', icon: PiUsersThree },
+    { href: '/faq', label: 'FAQs', icon: PiQuestion },
+    { href: '/contact', label: 'Contact us', icon: PiChatCircle },
+];
 
 // Account menu that springs open from its button (ui-patterns C04).
 const UserMenu: React.FC<UserMenuProps> = ({ currentUser, pendingCount = 0 }) => {
@@ -49,6 +57,9 @@ const UserMenu: React.FC<UserMenuProps> = ({ currentUser, pendingCount = 0 }) =>
 
     const go = useCallback((path: string) => router.push(path), [router]);
     const nav = accountNavFor(currentUser);
+    const guestItems = currentUser?.isAdmin || currentUser?.isCleaner ? null : guestLinks.map(({ href, label, icon: Icon }) => (
+        <li key={href}><Link href={href} className={`${itemClass} !flex items-center gap-3`}><Icon aria-hidden="true" className={iconClass} />{label}</Link></li>
+    ));
 
     return (
         <>
@@ -103,6 +114,7 @@ const UserMenu: React.FC<UserMenuProps> = ({ currentUser, pendingCount = 0 }) =>
                                     </button>
                                 </li>
                             ))}
+                            {guestItems}
                             {currentUser?.isAdmin && (
                                 <li><button type="button" className={`${itemClass} !flex items-center gap-3 !text-primary`} onClick={rentModal.onOpen}><PiPlus aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />Add a property</button></li>
                             )}
@@ -110,7 +122,8 @@ const UserMenu: React.FC<UserMenuProps> = ({ currentUser, pendingCount = 0 }) =>
                         </>
                     ) : (
                         <>
-                            <li><button type="button" className={`${itemClass} !flex items-center gap-3`} onClick={logInModal.onOpen}><PiSignIn aria-hidden="true" className={iconClass} />Log in</button></li>
+                            {guestItems}
+                            <li className="mt-1 border-t border-line pt-1"><button type="button" className={`${itemClass} !flex items-center gap-3`} onClick={logInModal.onOpen}><PiSignIn aria-hidden="true" className={iconClass} />Log in</button></li>
                             <li><button type="button" className={`${itemClass} !flex items-center gap-3`} onClick={registerModal.onOpen}><PiUserPlus aria-hidden="true" className={iconClass} />Sign up</button></li>
                         </>
                     )}

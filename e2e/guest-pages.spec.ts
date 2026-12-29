@@ -122,3 +122,28 @@ test('the WhatsApp button uses the number set on the Team page, and hides withou
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(button).toHaveCount(0);
 });
+
+test('visitors reach About, FAQs and Contact from the menu', async ({ page }) => {
+    const openMenu = () => page.getByRole('button', { name: 'Open menu' }).click();
+    const menu = page.locator('#user-menu');
+
+    await page.goto('/');
+    await openMenu();
+    await menu.getByRole('link', { name: 'About us' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'About us' })).toBeVisible();
+    await expect(page.getByRole('link', { name: "Read Stonefield Park's reviews on Airbnb" })).toHaveAttribute('href', /airbnb\.co\.uk\/rooms\//);
+
+    await openMenu();
+    await menu.getByRole('link', { name: 'FAQs' }).click();
+    await expect(page.getByRole('heading', { name: 'Can I bring a pet?' })).toBeVisible();
+
+    await openMenu();
+    await menu.getByRole('link', { name: 'Contact us' }).click();
+    await expect(page.getByRole('heading', { name: 'Contact details' })).toBeVisible();
+
+    // Hosts keep their own shorter menu
+    await logIn(page, HOST);
+    await openMenu();
+    await expect(menu.getByRole('button', { name: 'Bookings' })).toBeVisible();
+    await expect(menu.getByRole('link', { name: 'FAQs' })).toHaveCount(0);
+});
