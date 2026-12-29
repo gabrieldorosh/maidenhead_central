@@ -3,6 +3,7 @@
 // copied here.
 export const AIRBNB_LISTINGS = [
     { slug: 'stonefield-park', title: 'Stonefield Park', url: 'https://www.airbnb.co.uk/rooms/867765444507303063' },
+    { slug: 'high-town-road', title: 'High Town Road', url: 'https://www.airbnb.co.uk/rooms/879188429678696519' },
     { slug: 'edith-road', title: 'Edith Road', url: 'https://www.airbnb.co.uk/rooms/847846862818793429' },
 ];
 
