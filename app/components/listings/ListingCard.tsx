@@ -17,7 +17,7 @@ import FavouriteButton from "../FavouriteButton";
 import { BADGES_ENABLED, FAVOURITES_ENABLED } from "@/app/libs/features";
 import Button from "../Button";
 import { isSyncedReservation } from "@/app/libs/reservationSource";
-import { currentOffers, discountConditions, discountHeadline, featuredOffer } from "@/app/libs/discounts";
+import { currentOffers, discountConditions, discountHeadline } from "@/app/libs/discounts";
 
 interface ListingCardProps {
     data: SafeListing;
@@ -63,17 +63,12 @@ const ListingCard: React.FC<ListingCardProps> = ({
     const price = reservation ? reservation.totalPrice : stay.total;
     const wasPrice = reservation ? null : stay.was;
     const offers = useMemo(() => currentOffers(data.discounts), [data.discounts]);
-    // The offer in the price gets the label on the photo. Until dates are chosen the
-    // best other offer is described too; after that only the one those dates get,
-    // so a card never promises more.
+    // The offer in the price gets the label on the photo, and its check-in dates below.
+    // Until dates are chosen the home's other offers are named too; after that only the
+    // one those dates get, so a card never promises more.
     const appliedOffer = reservation ? null : offers.find((o) => o.id === stay.offerId) ?? null;
-    const offer = appliedOffer ?? (reservation || stay.datesSearched ? null : featuredOffer(offers));
-    const moreOffers = stay.datesSearched ? 0 : offers.length - 1;
-    // Applied offer: its check-in dates, if any. Not applied: just how much off.
-    // Minimum nights aren't spelled out on cards.
-    const offerConditions = appliedOffer
-        ? discountConditions({ ...appliedOffer, minNights: null })
-        : offer ? discountHeadline(offer) : null;
+    const appliedDates = appliedOffer ? discountConditions({ ...appliedOffer, minNights: null }) : null;
+    const otherOffers = reservation || stay.datesSearched ? [] : offers.filter((o) => o !== appliedOffer);
 
     const [wanted, setWanted] = useState(false);
     useEffect(() => {
@@ -171,16 +166,20 @@ const ListingCard: React.FC<ListingCardProps> = ({
                             : ` for ${stay.nights} night${stay.nights === 1 ? '' : 's'}${stay.forGuests ? `, ${stay.forGuests} guest${stay.forGuests === 1 ? '' : 's'}` : ''}`}
                     </p>
                 )}
-                {offer && !tooShort && (
+                {(appliedOffer || otherOffers.length > 0) && !tooShort && (
                     <div className="mt-auto pt-3">
                     <div className="flex items-start gap-2.5 rounded-xl bg-band px-3 py-2.5">
                         <svg viewBox="0 0 24 24" aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-primary">
                             <path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z" fill="currentColor" />
                         </svg>
                         <p className="text-sm leading-snug text-slate-700">
-                            <span className="font-bold text-ink">{offer.label}</span>
-                            {offerConditions && (appliedOffer ? <span className="block">{offerConditions}</span> : <> · {offerConditions}</>)}
-                            {moreOffers > 0 && <span className="mt-0.5 block font-semibold text-primary">+{moreOffers} more offer{moreOffers > 1 ? 's' : ''}</span>}
+                            {appliedOffer && <span className="block font-bold text-ink">{appliedOffer.label}</span>}
+                            {appliedDates && <span className="block">{appliedDates}</span>}
+                            {otherOffers.map((other) => (
+                                <span key={other.id} className="mt-0.5 block first:mt-0">
+                                    <span className="font-bold text-ink">{other.label}</span> · {discountHeadline(other)}
+                                </span>
+                            ))}
                         </p>
                     </div>
                     </div>

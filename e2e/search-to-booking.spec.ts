@@ -98,7 +98,7 @@ test('search engines get a sitemap without hidden homes', async ({ request }) =>
     expect(await (await request.get('/robots.txt')).text()).toContain('/sitemap.xml');
 });
 
-test('cards mention other offers, then only the one the chosen dates get', async ({ page }) => {
+test('cards name every offer, then only the one the chosen dates get', async ({ page }) => {
     const prisma = new PrismaClient({ datasources: { db: { url: E2E_DATABASE_URL } } });
     const home = await prisma.listing.findFirstOrThrow({ where: { title: 'Stonefield Park' } });
     try {
@@ -117,7 +117,8 @@ test('cards mention other offers, then only the one the chosen dates get', async
 
         await page.goto('/?guestCount=2');
         await expect(card).toContainText('Winter offer');
-        await expect(card).toContainText('+2 more offers');
+        await expect(card).toContainText('Weekly stay · 8% off');
+        await expect(card).toContainText('Monthly stay · 20% off');
 
         await page.goto(search(200, 203));
         await expect(card).toContainText('for 3 nights');
