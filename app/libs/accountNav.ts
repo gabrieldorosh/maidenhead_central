@@ -2,7 +2,7 @@
 // hosts) and the account navigation (sidebar on desktop, tabs on mobile).
 // Each person only sees the pages they can use: hosts get the hosting pages,
 // cleaners their schedule, and anyone else their trips.
-export type AccountNavIcon = 'bookings' | 'calendar' | 'homes' | 'cleaning' | 'earnings' | 'analytics' | 'team' | 'trips';
+export type AccountNavIcon = 'bookings' | 'calendar' | 'homes' | 'cleaning' | 'earnings' | 'analytics' | 'team' | 'help' | 'trips';
 
 export interface AccountNavItem {
     href: string;
@@ -22,6 +22,7 @@ export const ACCOUNT_NAV: AccountNavItem[] = [
     // Not /analytics: ad blockers can stop addresses with that word from loading
     { href: '/insights', label: 'Analytics', icon: 'analytics', show: isHost },
     { href: '/team', label: 'Team', icon: 'team', show: isHost },
+    { href: '/help', label: 'Help', icon: 'help', show: isHost },
     // Hosts' own bookings are saved under their account, so trips would only repeat them
     { href: '/trips', label: 'My trips', icon: 'trips', show: (u) => !u.isAdmin && !u.isCleaner },
 ];

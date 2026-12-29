@@ -1,8 +1,8 @@
 import {
     PiAirplaneTilt, PiCalendarBlank, PiChartBar, PiChartLineUp,
-    PiEnvelopeSimple, PiHouse, PiSparkle, PiUsersThree,
+    PiEnvelopeSimple, PiHouse, PiQuestion, PiSparkle, PiUsersThree,
     PiAirplaneTiltBold, PiCalendarBlankBold, PiChartBarBold, PiChartLineUpBold,
-    PiEnvelopeSimpleBold, PiHouseBold, PiSparkleBold, PiUsersThreeBold,
+    PiEnvelopeSimpleBold, PiHouseBold, PiQuestionBold, PiSparkleBold, PiUsersThreeBold,
 } from "react-icons/pi";
 
 import type { AccountNavIcon as IconName } from "@/app/libs/accountNav";
@@ -18,6 +18,7 @@ const ICONS: Record<IconName, [Icon, Icon]> = {
     earnings: [PiChartBar, PiChartBarBold],
     analytics: [PiChartLineUp, PiChartLineUpBold],
     team: [PiUsersThree, PiUsersThreeBold],
+    help: [PiQuestion, PiQuestionBold],
     trips: [PiAirplaneTilt, PiAirplaneTiltBold],
 };
 
