@@ -7,8 +7,9 @@ import { toast } from 'react-hot-toast';
 
 import type { SafeBookingRequest } from '@/app/actions/getBookingRequests';
 import Modal from '@/app/components/modals/Modal';
-import { stayDayKey, ukToday } from '@/app/libs/hostBookings';
 import { formatPounds } from '@/app/libs/money';
+import { plural } from '@/app/libs/plural';
+import { addDaysToKey, stayDayKey, ukDateKey } from '@/app/libs/ukTime';
 
 interface Outcome {
     nights: number;
@@ -23,7 +24,6 @@ interface Outcome {
 }
 
 const field = 'min-h-[44px] w-full rounded-xl border border-field px-3 text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/15';
-const nextDay = (day: string) => new Date(Date.parse(day) + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
 const errorOf = (error: unknown) => (axios.isAxiosError<{ error?: string; code?: string }>(error) ? error.response?.data : undefined);
 
@@ -132,7 +132,7 @@ const ChangeDatesModal: React.FC<{ request: SafeBookingRequest; today: string; o
                         </label>
                         <label className="text-sm font-semibold text-ink">
                             <span className="mb-1.5 block">New check-out</span>
-                            <input type="date" value={endDate} min={startDate ? nextDay(startDate) : today} onChange={(event) => setEndDate(event.target.value)} disabled={isSaving} className={field} />
+                            <input type="date" value={endDate} min={startDate ? addDaysToKey(startDate, 1) : today} onChange={(event) => setEndDate(event.target.value)} disabled={isSaving} className={field} />
                         </label>
                     </div>
                     <label className="flex items-center justify-between gap-3 text-sm text-slate-700">
@@ -140,7 +140,7 @@ const ChangeDatesModal: React.FC<{ request: SafeBookingRequest; today: string; o
                         <input
                             type="date"
                             value={askedOn}
-                            min={ukToday(new Date(request.createdAt))}
+                            min={ukDateKey(new Date(request.createdAt))}
                             max={today}
                             onChange={(event) => setAskedOn(event.target.value)}
                             disabled={isSaving}
@@ -153,7 +153,7 @@ const ChangeDatesModal: React.FC<{ request: SafeBookingRequest; today: string; o
                         {current?.error && <p className="font-medium text-rose-700">{current.error}</p>}
                         {outcome && (
                             <div className="rounded-2xl bg-band p-4 text-slate-700" data-testid="date-change-price">
-                                <p>{outcome.nights} night{outcome.nights === 1 ? '' : 's'} at today&apos;s price: <strong className="text-ink">{formatPounds(outcome.newPrice)}</strong> (was {formatPounds(request.totalPrice)})</p>
+                                <p>{plural(outcome.nights, 'night')} at today&apos;s price: <strong className="text-ink">{formatPounds(outcome.newPrice)}</strong> (was {formatPounds(request.totalPrice)})</p>
                                 <p className="mt-1">{money}</p>
                             </div>
                         )}

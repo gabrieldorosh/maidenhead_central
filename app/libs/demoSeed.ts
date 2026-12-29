@@ -7,7 +7,7 @@ import { generatePaymentReference, PAYMENT_STATUS, referencePropertyCode } from 
 import { quoteStay } from './pricing';
 import { RESERVATION_SOURCE } from './reservationSource';
 import { turnoverKey } from './cleaningSchedule';
-import { ukDateKey } from './ukTime';
+import { DAY_MS, ukDateKey } from './ukTime';
 import { SITE_SETTINGS_KEY } from './notificationEmails.server';
 
 // Sample data for the demo site (#88). Resetting wipes the demo database and
@@ -17,8 +17,6 @@ import { SITE_SETTINGS_KEY } from './notificationEmails.server';
 
 // Ids of the real homes in the live database
 const LIVE_LISTING_IDS = ['67670d6dbb29f3bad8b4e856', '6767152367163c0d2200739c', '6766c2f0578a4d1595f78468'];
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 // A stay date (UTC midnight) a number of days from today
 function day(offset: number, now: Date): Date {

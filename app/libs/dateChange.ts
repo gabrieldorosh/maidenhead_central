@@ -1,19 +1,16 @@
 import { bookingRefund, isAskedOnDay } from './cancellation';
 import { ListingDiscount } from './discounts';
 import { DEFAULT_MIN_STAY, toStayDate } from './bookingRules';
-import { ukDateKey } from './checkIn';
 import { ChosenExtra } from './extras';
 import { roundMoney } from './money';
 import { amountPaid } from './payments';
 import { GuestPricing, nightlyPriceFor, quoteStay, StayQuote } from './pricing';
-import { stayDayKey } from './hostBookings';
+import { DAY_MS, stayDayKey, ukDateKey } from './ukTime';
 
 // Moving an accepted booking to other dates. The rule guests see is
 // DATE_CHANGE_LINES in cancellation.ts. Hosts may agree to more (a second
 // move, or a late one), so those are pointed out rather than refused; the
 // limit on later refunds always applies.
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface Booking {
     startDate: Date;

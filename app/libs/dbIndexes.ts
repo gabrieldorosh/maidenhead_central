@@ -1,4 +1,5 @@
 import prisma from './prismadb';
+import { DAY_MS } from './ukTime';
 
 // The database's indexes, as listed in prisma/schema.prisma (a test checks they
 // match). Vercel never runs "prisma db push", so without this the live
@@ -29,7 +30,6 @@ const indexSpec = (model: string, { fields, unique }: { fields: string[]; unique
     ...(unique ? { unique: true } : {}),
 });
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const JOB = 'indexes';
 
 /** Creates any missing index, at most once a day. Existing ones are left alone, and no data changes. */

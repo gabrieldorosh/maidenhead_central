@@ -1,7 +1,6 @@
 import prisma from '@/app/libs/prismadb';
 import { BookedDates } from '@/app/types';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
+import { DAY_MS } from '@/app/libs/ukTime';
 
 // A home's booked dates from now on. Only dates: this goes to every visitor,
 // and reservations hold prices, guest names and notes.

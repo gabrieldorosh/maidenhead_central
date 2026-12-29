@@ -1,6 +1,6 @@
 import { randomInt } from 'crypto';
 
-import { ukDateKey } from './ukTime';
+import { DAY_MS, ukDateKey } from './ukTime';
 export { amountDue, amountPaid } from './amountPaid';
 
 // Bank transfer payments (#53). The host accepts a request, the guest gets
@@ -63,8 +63,6 @@ export function getBankDetails(env: Record<string, string | undefined> = process
 export function isPaid(request: { paymentStatus?: string | null }): boolean {
     return request.paymentStatus === PAYMENT_STATUS.PAID;
 }
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const DEFAULT_PAYMENT_DEADLINE_DAYS = 3; // as in the booking terms
 

@@ -1,4 +1,4 @@
-const DAY_MS = 24 * 60 * 60 * 1000;
+import { DAY_MS } from './ukTime';
 
 /**
  * Turns a stored stay date into that calendar day at local midnight, for

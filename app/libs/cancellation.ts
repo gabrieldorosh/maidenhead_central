@@ -2,6 +2,7 @@
 // 6 weeks before check-in, half up to 1 month before, nothing after that or
 // for a no-show. If the host cancels, the guest gets everything back.
 // Also free for 24 hours after the booking is confirmed (29 Dec 2026).
+import { amountPaid } from './amountPaid';
 import { roundMoney } from './money';
 import { DAY_MS, ukDateKey } from './ukTime';
 
@@ -105,5 +106,37 @@ export function bookingRefund(booking: RefundableBooking, askedOn: string, paid:
 export function isAskedOnDay(value: string, bookedAt: Date, now = new Date()): boolean {
     const day = noonOn(value);
     return /^\d{4}-\d{2}-\d{2}$/.test(value) && !isNaN(day.getTime()) && day.toISOString().slice(0, 10) === value
-        && value <= ukDay.format(now) && value >= ukDay.format(bookedAt);
+        && value <= ukDateKey(now) && value >= ukDateKey(bookedAt);
+}
+
+interface CancellableBooking extends RefundableBooking {
+    createdAt: Date;
+    totalPrice: number;
+    paymentStatus?: string | null;
+    paidBefore?: number | null;
+}
+
+/**
+ * What to record when a booking is cancelled, with the refund. `input` comes
+ * from the host: who is cancelling, and the day the guest asked (today if not said).
+ */
+export function planCancellation(booking: CancellableBooking, input: { cancelledBy?: unknown; requestedOn?: unknown }, now = new Date()) {
+    const paid = roundMoney(amountPaid(booking));
+    const hasPaid = booking.paymentStatus === 'PAID' || paid > 0;
+    // Moved to dearer dates and the difference never came: only what they paid counts
+    const settled = paid > 0 ? { paymentStatus: 'PAID', totalPrice: paid } : {};
+
+    if (input.cancelledBy !== 'guest') {
+        if (hasPaid && input.cancelledBy !== 'host') {
+            return { ok: false as const, error: 'Say whether the guest asked to cancel or you are cancelling' };
+        }
+        return { ok: true as const, cancellation: { cancelledBy: 'host', cancelRequestedOn: null, refundAmount: hasPaid ? paid : null, ...settled } };
+    }
+
+    const askedOn = typeof input.requestedOn === 'string' ? input.requestedOn : ukDateKey(now);
+    if (!isAskedOnDay(askedOn, booking.createdAt, now)) {
+        return { ok: false as const, error: 'Choose the day the guest asked to cancel, between the day they booked and today' };
+    }
+    const refundAmount = hasPaid ? bookingRefund(booking, askedOn, paid).amount : null;
+    return { ok: true as const, cancellation: { cancelledBy: 'guest', cancelRequestedOn: askedOn, refundAmount, ...settled } };
 }

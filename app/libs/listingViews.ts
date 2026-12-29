@@ -1,5 +1,6 @@
 import { findBySlug } from './listingAddress';
 import { isObjectId } from './objectId';
+import { DAY_MS } from './ukTime';
 
 // Listing page views from Vercel Web Analytics, which the site already uses.
 // https://vercel.com/docs/analytics/web-analytics-api
@@ -7,8 +8,6 @@ const VIEWS_URL = 'https://api.vercel.com/v1/query/web-analytics/visits/aggregat
 
 // The free Vercel plan keeps a month
 export const VIEW_DAYS = 30;
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface ViewedListing {
     id: string;

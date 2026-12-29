@@ -3,8 +3,8 @@ import { parseMoney } from './money';
 // listing settings page. Pure validation, so it can be tested without a database.
 import { toStayDate } from './bookingRules';
 import { RESERVATION_SOURCE } from './reservationSource';
+import { DAY_MS } from './ukTime';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_NIGHTS = 365;
 const MAX_DAYS_AHEAD = 3 * 365;
 const MAX_PRICE_GBP = 100_000;

@@ -13,14 +13,11 @@ export class DatesTakenError extends Error {}
 export const lockCalendar = (tx: Prisma.TransactionClient, listingId: string) =>
     tx.listing.update({ where: { id: listingId }, data: { bookingLockedAt: new Date() }, select: { id: true, userId: true } });
 
-/**
- * Locks the home's calendar, then throws DatesTakenError if any of the nights
- * are taken. Every new or moved stay goes through here, so a night can't be
- * sold twice. `except` is the reservation being moved.
- */
-export async function holdDates(tx: Prisma.TransactionClient, listingId: string, stay: { startDate: Date; endDate: Date; websiteOnly?: boolean }, except?: string) {
-    const listing = await lockCalendar(tx, listingId);
-    const clash = await tx.reservation.findFirst({
+type Stay = { startDate: Date; endDate: Date; websiteOnly?: boolean };
+
+/** Throws DatesTakenError if any of the nights are taken. `except` is the reservation being moved. */
+export async function checkFree(db: Prisma.TransactionClient, listingId: string, stay: Stay, except?: string) {
+    const clash = await db.reservation.findFirst({
         where: {
             ...overlappingReservations(listingId, stay.startDate, stay.endDate),
             // A website-only block may cover dates taken on Airbnb
@@ -30,6 +27,15 @@ export async function holdDates(tx: Prisma.TransactionClient, listingId: string,
         select: { id: true },
     });
     if (clash) throw new DatesTakenError();
+}
+
+/**
+ * Locks the home's calendar, then checks the nights are free. Every new or
+ * moved stay goes through here, so a night can't be sold twice.
+ */
+export async function holdDates(tx: Prisma.TransactionClient, listingId: string, stay: Stay, except?: string) {
+    const listing = await lockCalendar(tx, listingId);
+    await checkFree(tx, listingId, stay, except);
     return listing;
 }
 

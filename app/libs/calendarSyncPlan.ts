@@ -1,11 +1,11 @@
 import type { CalendarResponse } from 'node-ical';
+import { DAY_MS } from './ukTime';
 
 // Pure logic for calendar sync: turning parsed iCal events into reservation
 // dates, and working out what to create, update and delete. Kept free of
 // Prisma and network calls so it can be tested on its own.
 
 const LISTING_TIME_ZONE = 'Europe/London';
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface FeedEvent {
     uid: string;

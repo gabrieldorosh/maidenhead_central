@@ -3,10 +3,9 @@ import { Prisma } from '@prisma/client';
 import { nightlyPriceFor, quoteStay } from './pricing';
 import { ListingDiscount } from './discounts';
 import { ChosenExtra, ListingExtra, chooseExtras } from './extras';
+import { DAY_MS } from './ukTime';
 
 export const DEFAULT_MIN_STAY = 2;
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 // The server runs in UTC, but dates are UK local midnights. Format them in UK time
 // so a check-in during British Summer Time doesn't show as the day before.

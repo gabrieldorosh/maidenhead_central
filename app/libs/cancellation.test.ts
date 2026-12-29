@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bookingRefund, guestCancellationRefund, inFreeCancelPeriod, isAskedOnDay } from './cancellation';
+import { bookingRefund, guestCancellationRefund, inFreeCancelPeriod, isAskedOnDay, planCancellation } from './cancellation';
 
 const checkIn = new Date('2027-06-15T00:00:00Z');
 const on = (day: string) => new Date(`${day}T12:00:00Z`);
@@ -76,5 +76,37 @@ describe('isAskedOnDay', () => {
         expect(isAskedOnDay('2027-01-05', booked, now)).toBe(true);
         expect(isAskedOnDay('2027-02-01', booked, now)).toBe(true);
         for (const bad of ['2027-01-04', '2027-02-02', '2027-01-32', 'yesterday', '']) expect(isAskedOnDay(bad, booked, now)).toBe(false);
+    });
+});
+
+describe('planCancellation', () => {
+    const now = on('2027-05-20');
+    const booking = {
+        startDate: checkIn, createdAt: on('2027-01-10'), totalPrice: 1000, paymentStatus: 'PAID', paidAt: on('2027-01-11'),
+    };
+
+    it('asks who is cancelling once the guest has paid', () => {
+        expect(planCancellation(booking, {}, now)).toMatchObject({ ok: false });
+        expect(planCancellation({ ...booking, paymentStatus: 'AWAITING' }, {}, now))
+            .toEqual({ ok: true, cancellation: { cancelledBy: 'host', cancelRequestedOn: null, refundAmount: null } });
+    });
+
+    it('gives everything back when the host cancels', () => {
+        expect(planCancellation(booking, { cancelledBy: 'host' }, now)).toMatchObject({ cancellation: { refundAmount: 1000 } });
+    });
+
+    it('goes by the day the guest asked, today if not said', () => {
+        const by = (requestedOn?: string) => planCancellation(booking, { cancelledBy: 'guest', requestedOn }, now);
+        expect(by('2027-05-04')).toMatchObject({ cancellation: { cancelRequestedOn: '2027-05-04', refundAmount: 1000 } });
+        expect(by('2027-05-10')).toMatchObject({ cancellation: { refundAmount: 500 } });
+        expect(by()).toMatchObject({ cancellation: { cancelRequestedOn: '2027-05-20', refundAmount: 0 } });
+        expect(by('2027-05-21')).toMatchObject({ ok: false }); // tomorrow
+        expect(by('2027-01-09')).toMatchObject({ ok: false }); // before they booked
+    });
+
+    it('counts only what was paid when the difference for new dates never came', () => {
+        const moved = { ...booking, totalPrice: 1400, paymentStatus: 'AWAITING', paidBefore: 1000 };
+        expect(planCancellation(moved, { cancelledBy: 'host' }, now))
+            .toMatchObject({ cancellation: { refundAmount: 1000, totalPrice: 1000, paymentStatus: 'PAID' } });
     });
 });

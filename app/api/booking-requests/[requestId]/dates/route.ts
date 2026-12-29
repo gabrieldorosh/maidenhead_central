@@ -1,30 +1,17 @@
-import { Prisma } from '@prisma/client';
 import { after, NextResponse } from 'next/server';
 
 import getCurrentUser from '@/app/actions/getCurrentUser';
-import { formatUkDate, overlappingReservations } from '@/app/libs/bookingRules';
-import { syncListingCalendars } from '@/app/libs/calendarFreshness';
+import { ActionError, actionFailed, airbnbUnchecked, emailDetails, emailGuest, howToPay, readMessage } from '@/app/libs/bookingActions.server';
 import { closeCardCheckouts, settleCardPayments } from '@/app/libs/cardPayments.server';
 import { sendCheckInEmailIfDue } from '@/app/libs/checkInEmail';
 import { planDateChange, shortStayDates } from '@/app/libs/dateChange';
 import { createDatesChangedEmail } from '@/app/libs/emailTemplates';
 import { requireHostRequest } from '@/app/libs/hostBookingRequest';
 import { createHostDatesChangedEmail } from '@/app/libs/hostEmails';
-import { createMailer } from '@/app/libs/mailer';
-import { getNotificationEmails } from '@/app/libs/notificationEmails.server';
+import { checkFree, holdDates } from '@/app/libs/holdDates';
 import { notifyHosts } from '@/app/libs/notifyHosts';
-import { payUrl } from '@/app/libs/payLink';
-import { computePaymentDueAt, getBankDetails, getPaymentDeadlineDays, PAYMENT_STATUS } from '@/app/libs/payments';
+import { computePaymentDueAt, getPaymentDeadlineDays, PAYMENT_STATUS } from '@/app/libs/payments';
 import prisma from '@/app/libs/prismadb';
-import { cardPaymentsOn } from '@/app/libs/sumup';
-
-const resend = createMailer();
-
-class ActionError extends Error {
-    constructor(message: string, public status: number) {
-        super(message);
-    }
-}
 
 /**
  * Host moves an accepted booking to other dates, after the guest asked.
@@ -41,16 +28,11 @@ export async function POST(
     if (response) return response;
 
     const body = (await httpRequest.json().catch(() => null)) ?? {};
-    const hostMessage = typeof body.message === 'string' ? body.message.trim().slice(0, 2000) || null : null;
     const preview = body.preview === true;
 
     if (!preview) {
-        if (body.skipCalendarCheck !== true && (await syncListingCalendars(request.listingId)) === 'failed') {
-            return NextResponse.json(
-                { error: "We couldn't check the Airbnb calendar just now, so these dates may already be taken there.", code: 'calendar-unchecked' },
-                { status: 503 }
-            );
-        }
+        const unchecked = body.skipCalendarCheck !== true && (await airbnbUnchecked(request.listingId));
+        if (unchecked) return unchecked;
         // A card payment made moments ago changes what's owed
         await settleCardPayments(request.id, { defer: after }).catch((error) => console.error('Card payment check error:', error));
     }
@@ -66,13 +48,8 @@ export async function POST(
             if (!result.ok) throw new ActionError(result.error, 400);
             const plan = result.plan;
 
-            // So this can't cross with a request being accepted for the same nights
-            if (!preview) await tx.listing.update({ where: { id: booking.listingId }, data: { bookingLockedAt: now }, select: { id: true } });
-            const clash = await tx.reservation.findFirst({
-                where: { AND: [overlappingReservations(booking.listingId, plan.startDate, plan.endDate), { id: { not: booking.reservationId } }] },
-                select: { id: true },
-            });
-            if (clash) throw new ActionError('Some of these nights are already booked or blocked', 409);
+            // A preview only looks; the real thing makes other changes to the calendar wait
+            await (preview ? checkFree : holdDates)(tx, booking.listingId, plan, booking.reservationId);
 
             const owes = plan.due > 0;
             const paymentDueAt = owes ? computePaymentDueAt(now, plan.startDate, getPaymentDeadlineDays()) : null;
@@ -151,55 +128,23 @@ export async function POST(
             );
         });
 
-        // Tell the guest (best effort; the change is saved either way)
-        let emailSent = false;
-        try {
-            const { error } = await resend.emails.send({
-                from: `${process.env.EMAIL_FROM_NAME} <${process.env.EMAIL_FROM_ADDRESS}>`,
-                to: [before.guestEmail],
-                replyTo: await getNotificationEmails(currentUser?.email),
-                subject: `Your dates have changed - ${before.listing.title}`,
-                html: createDatesChangedEmail({
-                    guestName: before.guestName,
-                    listingTitle: before.listing.title,
-                    imageSrc: before.listing.imageSrc,
-                    checkInDate: formatUkDate(plan.startDate),
-                    checkOutDate: formatUkDate(plan.endDate),
-                    nights: plan.nights,
-                    guestCount: before.guestCount,
-                    totalPrice: plan.totalPrice,
-                    oldDates,
-                    hostMessage,
-                    alreadyPaid: plan.alreadyPaid,
-                    due: plan.due,
-                    refund: plan.refund,
-                    maxRefundPercent: plan.maxRefundPercent,
-                    payment: {
-                        reference: before.paymentReference ?? '',
-                        bank: getBankDetails(),
-                        payUrl: cardPaymentsOn() ? payUrl(before.id) : null,
-                        dueBy: paymentDueAt ? formatUkDate(paymentDueAt) : null,
-                    },
-                }),
-            });
-            emailSent = !error;
-            if (error) console.error('Dates changed email error:', error);
-        } catch (error) {
-            console.error('Dates changed email error:', error);
-        }
+        const moved = { ...before, ...plan, paymentDueAt };
+        const emailSent = await emailGuest(moved, currentUser?.email, 'Your dates have changed', createDatesChangedEmail({
+            ...emailDetails(moved),
+            oldDates,
+            hostMessage: readMessage(body.message),
+            alreadyPaid: plan.alreadyPaid,
+            due: plan.due,
+            refund: plan.refund,
+            maxRefundPercent: plan.maxRefundPercent,
+            payment: howToPay(moved),
+        }));
 
         // Moved to today, with everything ready
         if (plan.due <= 0) await sendCheckInEmailIfDue(before.id);
 
         return NextResponse.json({ ...summary, emailSent });
     } catch (error) {
-        if (error instanceof ActionError) {
-            return NextResponse.json({ error: error.message }, { status: error.status });
-        }
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') {
-            return NextResponse.json({ error: 'Another booking for this property was just updated. Refresh and try again.' }, { status: 409 });
-        }
-        console.error('Change dates error:', error);
-        return NextResponse.json({ error: 'Could not change the dates' }, { status: 500 });
+        return actionFailed(error, 'Some of these nights are already booked or blocked', 'Could not change the dates');
     }
 }
