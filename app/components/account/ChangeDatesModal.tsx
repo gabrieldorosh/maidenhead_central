@@ -6,7 +6,9 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'react-hot-toast';
 
 import type { SafeBookingRequest } from '@/app/actions/getBookingRequests';
+import { AskedOn, fieldClass, GuestMessage, sayDone, Warning } from '@/app/components/account/BookingDialogParts';
 import Modal from '@/app/components/modals/Modal';
+import { errorCode, errorMessage } from '@/app/libs/errorMessage';
 import { formatPounds } from '@/app/libs/money';
 import { plural } from '@/app/libs/plural';
 import { addDaysToKey, stayDayKey, ukDateKey } from '@/app/libs/ukTime';
@@ -22,10 +24,6 @@ interface Outcome {
     late: boolean;
     movedBefore: boolean;
 }
-
-const field = 'min-h-[44px] w-full rounded-xl border border-field px-3 text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/15';
-
-const errorOf = (error: unknown) => (axios.isAxiosError<{ error?: string; code?: string }>(error) ? error.response?.data : undefined);
 
 // Moves an accepted booking to other dates. The price and whether the dates
 // are free come from the server as the dates are picked.
@@ -52,7 +50,7 @@ const ChangeDatesModal: React.FC<{ request: SafeBookingRequest; today: string; o
                 const { data } = await axios.post<Outcome>(url, { startDate, endDate, askedOn, preview: true }, { signal: stop.signal });
                 setChecked({ key, outcome: data });
             } catch (error) {
-                if (!axios.isCancel(error)) setChecked({ key, error: errorOf(error)?.error || 'Could not check these dates' });
+                if (!axios.isCancel(error)) setChecked({ key, error: errorMessage(error, 'Could not check these dates') });
             }
         }, 300);
         return () => {
@@ -75,14 +73,12 @@ const ChangeDatesModal: React.FC<{ request: SafeBookingRequest; today: string; o
             const { data } = await axios.post<Outcome & { emailSent: boolean }>(url, {
                 startDate, endDate, askedOn, message: message || undefined, ...(calendarUnchecked ? { skipCalendarCheck: true } : {}),
             });
-            toast.success(data.refund > 0 ? `Dates changed. Pay back ${formatPounds(data.refund)}${request.refundInSumUp ? ' in SumUp' : ''}.` : 'Dates changed', data.refund > 0 ? { duration: 10000 } : undefined);
-            if (!data.emailSent) toast.error('The guest email could not be sent. Please contact the guest directly.');
+            sayDone('Dates changed', request, data);
             onClose();
             router.refresh();
         } catch (error) {
-            const data = errorOf(error);
-            if (data?.code === 'calendar-unchecked') setUncheckedFor(key);
-            else toast.error(data?.error || 'Something went wrong');
+            if (errorCode(error) === 'calendar-unchecked') setUncheckedFor(key);
+            else toast.error(errorMessage(error, 'Something went wrong'));
         } finally {
             setIsSaving(false);
         }
@@ -127,26 +123,15 @@ const ChangeDatesModal: React.FC<{ request: SafeBookingRequest; today: string; o
                                     if (start) setStartDate(start);
                                 }}
                                 disabled={isSaving}
-                                className={field}
+                                className={`${fieldClass} w-full`}
                             />
                         </label>
                         <label className="text-sm font-semibold text-ink">
                             <span className="mb-1.5 block">New check-out</span>
-                            <input type="date" value={endDate} min={startDate ? addDaysToKey(startDate, 1) : today} onChange={(event) => setEndDate(event.target.value)} disabled={isSaving} className={field} />
+                            <input type="date" value={endDate} min={startDate ? addDaysToKey(startDate, 1) : today} onChange={(event) => setEndDate(event.target.value)} disabled={isSaving} className={`${fieldClass} w-full`} />
                         </label>
                     </div>
-                    <label className="flex items-center justify-between gap-3 text-sm text-slate-700">
-                        Day they asked
-                        <input
-                            type="date"
-                            value={askedOn}
-                            min={ukDateKey(new Date(request.createdAt))}
-                            max={today}
-                            onChange={(event) => setAskedOn(event.target.value)}
-                            disabled={isSaving}
-                            className={`${field} !w-auto`}
-                        />
-                    </label>
+                    <AskedOn request={request} today={today} value={askedOn} onChange={setAskedOn} disabled={isSaving} />
 
                     <div aria-live="polite" className="flex flex-col gap-3 text-sm">
                         {complete && !current && <p className="text-slate-600">Checking these dates…</p>}
@@ -158,31 +143,18 @@ const ChangeDatesModal: React.FC<{ request: SafeBookingRequest; today: string; o
                             </div>
                         )}
                         {outcome && (outcome.late || outcome.movedBefore) && (
-                            <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900">
+                            <Warning>
                                 {outcome.movedBefore ? 'This stay has already been moved once' : 'They asked less than 1 month before check-in'}, so you don&apos;t have to agree.
-                            </p>
+                            </Warning>
                         )}
                         {calendarUnchecked && (
-                            <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900">
+                            <Warning role="alert">
                                 We couldn&apos;t check the Airbnb calendar just now. Look on Airbnb that the new dates are still free before you change them.
-                            </p>
+                            </Warning>
                         )}
                     </div>
 
-                    <div>
-                        <label htmlFor="dateChangeMessage" className="mb-1.5 block text-sm font-semibold text-ink">
-                            Message to the guest <span className="font-normal text-slate-500">(optional)</span>
-                        </label>
-                        <textarea
-                            id="dateChangeMessage"
-                            value={message}
-                            onChange={(event) => setMessage(event.target.value)}
-                            disabled={isSaving}
-                            rows={3}
-                            maxLength={2000}
-                            className="w-full resize-none rounded-xl border border-field p-3 text-base outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-70"
-                        />
-                    </div>
+                    <GuestMessage value={message} onChange={setMessage} disabled={isSaving} />
                 </div>
             }
         />

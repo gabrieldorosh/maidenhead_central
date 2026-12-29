@@ -10,6 +10,7 @@ import type { SafeBookingRequest } from '@/app/actions/getBookingRequests';
 import CopyTick from '@/app/components/CopyTick';
 import { useCopied } from '@/app/hooks/useCopied';
 import { amountDue } from '@/app/libs/amountPaid';
+import { errorMessage } from '@/app/libs/errorMessage';
 import { formatPounds } from '@/app/libs/money';
 
 const checkInStatus: Record<string, string> = {
@@ -22,10 +23,22 @@ const checkInStatus: Record<string, string> = {
 
 const link = 'text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-60';
 
-const errorMessage = (error: unknown, fallback: string): string =>
-    (axios.isAxiosError(error) && error.response?.data?.error) || fallback;
-
 export type DetailRow = { label: string; value: React.ReactNode; action?: React.ReactNode };
+
+// A booking's facts, one per line, with any action under its own row
+export const DetailList: React.FC<{ rows: DetailRow[] }> = ({ rows }) => (
+    <dl className="divide-y divide-line text-sm">
+        {rows.map((row) => (
+            <div key={row.label} className="flex justify-between gap-4 py-2.5">
+                <dt className="shrink-0 text-slate-600">{row.label}</dt>
+                <dd className="min-w-0 break-words text-right font-semibold text-ink">
+                    {row.value}
+                    {row.action && <div className="mt-1">{row.action}</div>}
+                </dd>
+            </div>
+        ))}
+    </dl>
+);
 
 interface BookingPaymentPanelProps {
     request: SafeBookingRequest;
@@ -197,17 +210,7 @@ const BookingPaymentPanel: React.FC<BookingPaymentPanelProps> = ({ request, deta
 
     return (
         <div>
-            <dl className="divide-y divide-line text-sm">
-                {rows.map((row) => (
-                    <div key={row.label} className="flex justify-between gap-4 py-2.5">
-                        <dt className="shrink-0 text-slate-600">{row.label}</dt>
-                        <dd className="min-w-0 break-words text-right font-semibold text-ink">
-                            {row.value}
-                            {row.action && <div className="mt-1">{row.action}</div>}
-                        </dd>
-                    </div>
-                ))}
-            </dl>
+            <DetailList rows={rows} />
 
             {(next || onCancel) && (
                 <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

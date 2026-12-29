@@ -1,8 +1,8 @@
 import type { IconType } from "react-icons";
-import { PiBathtubBold, PiBedBold, PiMoonBold, PiUsersBold } from "react-icons/pi";
+import { PiBathtubBold, PiBedBold, PiMoon, PiMoonBold, PiUsers, PiUsersBold } from "react-icons/pi";
 
 import { minStayLabel } from "@/app/libs/dateRange";
-import { plural } from '@/app/libs/plural';
+import { plural } from "@/app/libs/plural";
 
 export interface IconFact {
     icon: IconType;
@@ -34,7 +34,6 @@ const IconFacts: React.FC<IconFactsProps> = ({ facts, className = '', iconClassN
 
 export default IconFacts;
 
-
 // Guests, bedrooms, bathrooms and (optionally) minimum stay for a home
 export function homeFacts(
     home: { guestCount: number; roomCount: number; bathroomCount: number; minStay?: number | null },
@@ -47,3 +46,9 @@ export function homeFacts(
         ...(minStay && home.minStay ? [{ icon: PiMoonBold, value: `${home.minStay}+`, label: minStayLabel(home.minStay) }] : []),
     ];
 }
+
+/** Nights and guests for one stay */
+export const stayFacts = (nights: number, guests?: number | null): IconFact[] => [
+    { icon: PiMoon, value: nights, label: plural(nights, 'night') },
+    ...(guests ? [{ icon: PiUsers, value: guests, label: plural(guests, 'guest') }] : []),
+];
