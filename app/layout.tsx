@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import Link from "next/link";
+import { PiInstagramLogo } from "react-icons/pi";
 import SiteAnalytics from "./components/SiteAnalytics";
 
 import "./globals.css";
@@ -98,6 +99,15 @@ export default async function RootLayout({
                 <div>
                   <p className="text-base font-bold text-ink">Maidenhead Central</p>
                   <p className="mt-1 max-w-xs">Family-run short stays in Maidenhead, Berkshire. Book direct with us.</p>
+                  <a
+                    href="https://www.instagram.com/maidenheadcentral"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-3 inline-flex items-center gap-1.5 hover:text-primary"
+                  >
+                    <PiInstagramLogo aria-hidden size={18} />
+                    Instagram
+                  </a>
                 </div>
                 <div>
                   <p className="font-bold text-ink">Guests</p>

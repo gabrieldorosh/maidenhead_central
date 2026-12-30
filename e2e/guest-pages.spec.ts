@@ -68,6 +68,12 @@ test('the homepage shows the direct-booking offer and slideshow controls', async
     await expect(tag).not.toBeEmpty();
 });
 
+test('the footer links to our Instagram page', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('footer').getByRole('link', { name: 'Instagram' }))
+        .toHaveAttribute('href', 'https://www.instagram.com/maidenheadcentral');
+});
+
 test('the WhatsApp button uses the number set on the Team page, and hides without one', async ({ page }) => {
     const button = page.getByRole('link', { name: 'Ask a question on WhatsApp' });
     const href = (number: string, about: string) => `https://wa.me/${number}?text=${encodeURIComponent(`Hi, I have a question about ${about}`)}`;
