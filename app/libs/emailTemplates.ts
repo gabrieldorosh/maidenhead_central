@@ -2,6 +2,7 @@ import { emailLogoUrl, siteUrl } from './siteUrl';
 import { formatPounds } from './money';
 import { CANCELLATION_POLICY_SHORT } from './cancellation';
 import { escapeHtml } from './bookingRules';
+import { textsOn } from './smsWorks';
 import { HouseCharge, petsLabel, ruleGroups } from './houseRules';
 
 // ---- The shared look: small and plain, so the main thing fits on one phone screen ----
@@ -294,6 +295,7 @@ interface StayInfo {
 }
 
 interface StayEmailBase {
+  phone?: string | null; // for the guest to ring, if there is one
   guestName: string;
   listingTitle: string;
   checkInDate: string;
@@ -322,6 +324,15 @@ function rulesSection(info?: StayInfo | null): string {
 const arrivalSections = (info?: StayInfo | null) =>
   `${textSection('Getting there and arriving', info?.arrivalInstructions)}${rulesSection(info)}`;
 
+// The text is only for UK mobiles, so the email is the one to rely on
+const doorCodeComes = () =>
+  `We'll email your door code and the Wi-Fi details 30 minutes before check-in${textsOn() ? ", and text the code if you gave us a UK mobile number" : ''}.`;
+
+// The guest's way to reach us: the hosts' number if they've added one
+const helpLine = (question: string, phone?: string | null) => (phone
+  ? `${question} Call <a href="tel:${escapeHtml(phone.replace(/[^+\d]/g, ''))}" style="color: #0047ab; white-space: nowrap;">${escapeHtml(phone)}</a> or reply to this email.`
+  : `${question} Reply to this email.`);
+
 const codeBox = (doorCode: string) => `
                     <div style="margin-top: 16px; padding: 14px 16px; background: #f3f7fd; border-radius: 12px; text-align: center;">
                         <div style="font-size: 13px; color: #5b6475;">Lockbox code</div>
@@ -329,7 +340,7 @@ const codeBox = (doorCode: string) => `
                     </div>`;
 
 // Sent to the guest on check-in day, only once the booking is paid (#59).
-export function createCheckInEmail({ guestName, listingTitle, doorCode, reference, info, ...dates }: StayEmailBase & {
+export function createCheckInEmail({ guestName, listingTitle, doorCode, reference, info, phone, ...dates }: StayEmailBase & {
   doorCode: string;
   info: (StayInfo & { wifiName?: string | null; wifiPassword?: string | null }) | null;
 }): string {
@@ -342,7 +353,7 @@ export function createCheckInEmail({ guestName, listingTitle, doorCode, referenc
       ['Wi-Fi password', info?.wifiPassword],
       ['Reference', reference],
     ]))}${arrivalSections(info)}
-                    ${smallPrint('Please keep the code private. Need anything during your stay? Reply to this email.')}`
+                    ${smallPrint('Please keep the code private.')}${smallPrint(helpLine("Can't get in, or need anything during your stay?", phone))}`
   );
 }
 
@@ -436,7 +447,7 @@ interface PaymentReceiptEmailProps extends StayEmailBase, HomeProps {
 export function createPaymentReceiptEmail({ guestName, amount, reference, paidOn, stay, ...booking }: PaymentReceiptEmailProps): string {
   return emailPage(
     "You're booked",
-    `Hi ${escapeHtml(guestName)}, we've received your payment. Keep this email as your receipt. We'll email your door code and the Wi-Fi details 30 minutes before check-in.`,
+    `Hi ${escapeHtml(guestName)}, we've received your payment. Keep this email as your receipt. ${doorCodeComes()}`,
     `${homeHtml(booking)}${detailsTable(`${rowsHtml([
       ...whereAndWhen(booking, stay),
       ['Reference', reference],
@@ -446,12 +457,12 @@ export function createPaymentReceiptEmail({ guestName, amount, reference, paidOn
   );
 }
 
-export function createPreArrivalEmail({ guestName, listingTitle, reference, info, ...dates }: StayEmailBase & { info: StayInfo | null }): string {
+export function createPreArrivalEmail({ guestName, listingTitle, reference, info, phone, ...dates }: StayEmailBase & { info: StayInfo | null }): string {
   return emailPage(
     'Your stay is almost here',
-    `Hi ${escapeHtml(guestName)}, here is what you need to plan your arrival at ${escapeHtml(listingTitle)}. We'll email your door code and the Wi-Fi details 30 minutes before check-in.`,
+    `Hi ${escapeHtml(guestName)}, here is what you need to plan your arrival at ${escapeHtml(listingTitle)}. ${doorCodeComes()}`,
     `${detailsTable(rowsHtml([...whereAndWhen(dates, info), ['Reference', reference]]))}${arrivalSections(info)}
-                    ${smallPrint('Any questions before you arrive? Reply to this email.')}`
+                    ${smallPrint(helpLine('Any questions before you arrive?', phone))}`
   );
 }
 

@@ -4,6 +4,7 @@ import { LuCalendarDays, LuCreditCard, LuKeyRound, LuLandmark, LuMail } from 're
 import AirbnbReviewLinks from '../components/AirbnbReviewLinks';
 import InfoPage, { InfoSection } from '../components/InfoPage';
 import { cardPaymentsOn } from '../libs/sumup';
+import { textsOn } from '../libs/smsWorks';
 
 export const metadata = { title: 'FAQs' };
 
@@ -25,6 +26,7 @@ const Question: React.FC<{ id?: string; title: string; children: React.ReactNode
 
 const FaqPage = () => {
     const cards = cardPaymentsOn();
+    const texts = textsOn();
     return (
     <InfoPage title="FAQs" intro="Quick answers about booking direct with us.">
         <section id="how-booking-works" className="mt-8 scroll-mt-24">
@@ -36,7 +38,7 @@ const FaqPage = () => {
                     cards
                         ? [LuCreditCard, 'Pay by card or bank transfer', 'Use the link in our email for card, Apple Pay or Google Pay. Your booking is confirmed when we receive your payment.'] as const
                         : [LuLandmark, 'Pay by bank transfer', 'Use the reference so we can match your payment. Your booking is confirmed when it arrives.'] as const,
-                    [LuKeyRound, 'Arrive', 'Once you pay we email the address and directions. 30 minutes before check-in we email your door code.'],
+                    [LuKeyRound, 'Arrive', `Once you pay we email the address and directions. 30 minutes before check-in we email${texts ? ' and text' : ''} your door code.`],
                 ] as const).map(([Icon, title, text]) => (
                     <li key={title} className="flex gap-4">
                         <Icon aria-hidden="true" className="mt-0.5 h-6 w-6 shrink-0 text-primary" strokeWidth={1.8} />
@@ -95,7 +97,7 @@ const FaqPage = () => {
         <Group title="Your stay">
             <Question title="How do I get in?">
                 <p>
-                    Once your payment reaches us, we email the address and directions. Thirty minutes before check-in, we email your door code and the Wi-Fi details. See{' '}
+                    Once your payment reaches us, we email the address and directions. Thirty minutes before check-in, we email your door code and the Wi-Fi details.{texts && ' If you gave us a UK mobile number, we text you the code too.'} See{' '}
                     <Link href="/check-in" className={link}>check-in help</Link>.
                 </p>
             </Question>

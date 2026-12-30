@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { cardPaymentsOn } from '../libs/sumup';
 import { CANCELLATION_POLICY_LINES, DATE_CHANGE_LINES } from '../libs/cancellation';
 
+import { getArrivalPhone } from '../libs/arrivalPhone.server';
+import { textsOn } from '../libs/smsWorks';
 import LegalPage, { BUSINESS_ADDRESS, BUSINESS_NAME, LEGAL_DRAFT, List, Mail, Section, UPDATED } from '../components/legal/LegalPage';
 
 // Booking terms (#67). Cancellation policy agreed 18 Dec 2026 (#57). Bump
@@ -12,8 +14,13 @@ export const metadata = {
     robots: LEGAL_DRAFT ? { index: false } : undefined,
 };
 
-const TermsPage = () => {
+// The number for guests to ring can be added or removed at any time
+export const dynamic = 'force-dynamic';
+
+const TermsPage = async () => {
     const cards = cardPaymentsOn();
+    const texts = textsOn();
+    const phone = !!(await getArrivalPhone());
     return (
     <LegalPage title="Booking terms" updated={UPDATED}>
         <Section title="About these terms">
@@ -81,7 +88,7 @@ const TermsPage = () => {
                 items={[
                     'Check-in is from 4pm and check-out is by 10am, unless the property\u2019s page says otherwise.',
                     'Once your payment has reached us, we email you a receipt with the address, directions, check-in and check-out times and house rules.',
-                    'The door code and WiFi password are emailed to you 30 minutes before check-in.',
+                    `The door code and WiFi password are emailed to you 30 minutes before check-in.${texts ? ' If you gave us a UK mobile number, we text you the code as well.' : ''}`,
                     'Please keep the door code private and do not share it beyond your group.',
                     'The number of guests must not exceed the number in your booking and the maximum for the property.',
                     'Each property has its own house rules, shown on its page and in your check-in email. By booking you agree to follow them. We may ask guests who seriously break them to leave, without a refund.',
@@ -114,7 +121,7 @@ const TermsPage = () => {
 
         <Section title="Complaints and law">
             <p>
-                If something is not right during your stay, tell us straight away by email at <Mail /> or on the phone number in your booking emails, so we
+                If something is not right during your stay, tell us straight away by email at <Mail />{phone && ' or on the phone number in your booking emails'}, so we
                 can fix it. These terms are governed by the law of England and Wales, and you can bring
                 proceedings in the courts of your home part of the UK.
             </p>

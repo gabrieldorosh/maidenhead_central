@@ -5,6 +5,7 @@
 export const E2E_PORT = Number(process.env.E2E_PORT || 3100);
 export const MOCK_RESEND_PORT = Number(process.env.E2E_MOCK_RESEND_PORT || 4010);
 export const MOCK_SUMUP_PORT = Number(process.env.E2E_MOCK_SUMUP_PORT || 4011);
+export const MOCK_SMS_PORT = Number(process.env.E2E_MOCK_SMS_PORT || 4012);
 export const BASE_URL = `http://localhost:${E2E_PORT}`;
 
 export const E2E_DATABASE_URL =
@@ -30,6 +31,8 @@ export const appEnv: Record<string, string> = {
     SUMUP_API_KEY: 'sup_sk_e2e_placeholder',
     SUMUP_MERCHANT_CODE: 'ME2ETEST',
     SUMUP_API_URL: `http://localhost:${MOCK_SUMUP_PORT}`,
+    SMS_WORKS_TOKEN: 'sms-e2e-placeholder',
+    SMS_WORKS_API_URL: `http://localhost:${MOCK_SMS_PORT}`,
     CRON_SECRET: 'e2e-cron-secret',
     NEXT_TELEMETRY_DISABLED: '1',
 };

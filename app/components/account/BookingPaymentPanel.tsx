@@ -24,7 +24,7 @@ const checkInStatus: Record<string, string> = {
 
 const link = 'text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-60';
 
-export type DetailRow = { label: string; value: React.ReactNode; action?: React.ReactNode };
+export type DetailRow = { label: string; value: React.ReactNode; note?: string; action?: React.ReactNode };
 
 // A booking's facts, one per line, with any action under its own row
 export const DetailList: React.FC<{ rows: DetailRow[] }> = ({ rows }) => (
@@ -34,6 +34,7 @@ export const DetailList: React.FC<{ rows: DetailRow[] }> = ({ rows }) => (
                 <dt className="shrink-0 text-slate-600">{row.label}</dt>
                 <dd className="min-w-0 break-words text-right font-semibold text-ink">
                     {row.value}
+                    {row.note && <span className="block font-normal text-slate-600">{row.note}</span>}
                     {row.action && <div className="mt-1">{row.action}</div>}
                 </dd>
             </div>
@@ -124,6 +125,12 @@ const BookingPaymentPanel: React.FC<BookingPaymentPanelProps> = ({ request, deta
 
     const canSendCheckIn = request.checkInEmailBlocker === null || request.checkInEmailBlocker === 'already-sent';
 
+    const textNote = request.checkInTextStatus === 'FAILED' ? 'Text may not have arrived'
+        : request.checkInTextStatus === 'DELIVERED' ? 'Text delivered'
+        : request.checkInTextSentAt ? 'Text sent'
+        : request.emailOnly ? 'No text: not a UK mobile number'
+        : undefined;
+
     const rows: DetailRow[] = [
         ...details,
         {
@@ -195,6 +202,7 @@ const BookingPaymentPanel: React.FC<BookingPaymentPanelProps> = ({ request, deta
                 : request.checkInEmailBlocker === null
                     ? 'Ready to send'
                     : <span className="font-normal text-slate-600">{checkInStatus[request.checkInEmailBlocker] ?? ''}</span>,
+            note: textNote,
             action: canSendCheckIn && (
                 <button type="button" onClick={sendCheckIn} disabled={busy} className={link}>
                     {request.checkInEmailSentAt ? 'Resend' : 'Send now'}

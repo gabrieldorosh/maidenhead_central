@@ -6,6 +6,7 @@ import { toast } from 'react-hot-toast';
 
 import Container from '../components/Container';
 import PageHeader from '../components/account/PageHeader';
+import ArrivalPhone from './ArrivalPhone';
 import NotificationEmails from './NotificationEmails';
 import WhatsAppNumbers from './WhatsAppNumbers';
 import { useConfirm } from '../hooks/useConfirm';
@@ -119,6 +120,7 @@ const TeamClient = () => {
             <div className="mb-8 grid gap-6 lg:grid-cols-2 lg:items-start">
                 <NotificationEmails />
                 <WhatsAppNumbers />
+                <ArrivalPhone />
             </div>
             <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_380px] xl:items-start">
                 <form onSubmit={onAdd} className="order-first flex flex-col gap-4 rounded-2xl border border-line bg-band p-5 xl:order-last">

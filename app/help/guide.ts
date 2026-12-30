@@ -86,6 +86,7 @@ export const GUIDE: { title: string; blocks: Block[] }[] = [
             "If the home has never had a code, you'll see a **Generate door code** button once the booking is paid.",
             'You get a reminder email the day before check-in, with the code to set.',
             "The guest gets their code **30 minutes before check-in**. It's only sent if the booking is marked as paid and has a code.",
+            "To give guests a number to call if they can't get in, open **Team** and fill in **Number to call on arrival**. It goes in the emails they get 8 days before and 30 minutes before check-in.",
         ],
     },
     {

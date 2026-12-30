@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { isAuthorizedCronRequest } from '@/app/libs/cronAuth';
 import prisma from '@/app/libs/prismadb';
 import { sendCheckInEmailIfDue, sendHostReminderIfDue, sendNoDoorCodeAlertIfDue } from '@/app/libs/checkInEmail';
+import { checkTextsArrived } from '@/app/libs/checkInText';
 import { settleOpenCardPayments } from '@/app/libs/cardPayments.server';
 import { COOLDOWN, syncAllIfStale } from '@/app/libs/calendarFreshness';
 import { deleteOldLoginCodes } from '@/app/libs/loginCode';
@@ -22,6 +23,7 @@ export const dynamic = 'force-dynamic';
 // missed run doesn't matter. It:
 // - sends hosts a reminder to set the lockbox, from the day before check-in;
 // - queues guests' check-in emails for 30 minutes before check-in, or sends them if that has passed;
+// - texts guests their door code at that time, if texts are on, and checks the texts arrived;
 // - tells hosts about paid guests with no door code, and payments past their date;
 // - checks card payments that were started but not confirmed;
 // - sends the stay emails: 8 days before, the evening before check-out, and a thank-you after;
@@ -69,6 +71,8 @@ export async function GET(request: Request) {
             });
             return upcoming.length;
         },
+        // Door code texts that haven't been confirmed as delivered
+        texts: () => checkTextsArrived(now),
         // Paid stays from 8 days ahead until a few days after check-out
         stays: async () => {
             const stays = await prisma.bookingRequest.findMany({

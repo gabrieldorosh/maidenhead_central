@@ -4,6 +4,7 @@ import { siteUrl } from '@/app/libs/siteUrl';
 import { reviewUrl } from './reviewLink';
 
 import prisma from './prismadb';
+import { getArrivalPhone } from './arrivalPhone.server';
 import { formatUkDate } from './bookingRules';
 import { createCheckoutReminderEmail, createPreArrivalEmail, createThankYouEmail } from './emailTemplates';
 import { getNotificationEmails } from './notificationEmails.server';
@@ -38,7 +39,7 @@ export async function sendStayEmailIfDue(kind: StayEmailKind, requestId: string,
     };
     const email =
         kind === 'pre-arrival'
-            ? { subject: `Your stay is almost here - ${request.listing.title}`, html: createPreArrivalEmail({ ...common, reference: request.paymentReference, info }) }
+            ? { subject: `Your stay is almost here - ${request.listing.title}`, html: createPreArrivalEmail({ ...common, phone: await getArrivalPhone(), reference: request.paymentReference, info }) }
             : kind === 'checkout-reminder'
                 ? {
                     subject: `Check-out tomorrow - ${request.listing.title}`,
