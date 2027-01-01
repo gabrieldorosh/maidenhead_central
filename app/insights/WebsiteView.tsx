@@ -127,7 +127,8 @@ const WebsiteView: React.FC<WebsiteViewProps> = ({ traffic, requests, messages, 
 
             <section aria-label="Visits over time">
                 <FigureTabs figures={figures} picked={picked} onPick={setPicked} />
-                <TrendChart key={picked} label={shown.label} keys={period.current} values={shown.values} before={shown.before ?? null} beforeLabel={beforeLabel} format={shown.format} trend={trend} isShare={picked === 'asked'} />
+                {/* A new period starts afresh, as a day picked on a longer one may not be on it */}
+                <TrendChart key={`${picked} ${periodKey}`} label={shown.label} keys={period.current} values={shown.values} before={shown.before ?? null} beforeLabel={beforeLabel} format={shown.format} trend={trend} isShare={picked === 'asked'} />
             </section>
 
             {notes.length > 0 && (
