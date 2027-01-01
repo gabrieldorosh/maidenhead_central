@@ -2,6 +2,7 @@
 // totals made from what Vercel sends. Pure, so it can be tested on its own.
 import { findBySlug, listingSlug } from './listingAddress';
 import { isObjectId } from './objectId';
+import type { CountRow } from './trends';
 import { DAY_MS, ukDateKey } from './ukTime';
 
 // Hosts' own visits were counted, and booking steps weren't, until this day
@@ -63,31 +64,31 @@ export const sum = (values: number[]) => values.reduce((total, value) => total +
 /** Change from one figure to another, e.g. 0.25 for a quarter more. Null with nothing to compare. */
 export const change = (now: number, before: number): number | null => (before > 0 ? now / before - 1 : null);
 
-export interface TrafficRow {
-    label: string;
-    visitors: number;
-}
+type Steps = Record<'dates' | 'form' | 'sent' | 'whatsapp', number>;
 
 export interface Traffic {
     visitors: number[];
     views: number[];
     before: { visitors: number[]; views: number[] } | null;
     homeVisitors: number; // who opened a home's page
-    steps: Record<'dates' | 'form' | 'sent' | 'whatsapp', number> | null; // null when they couldn't be loaded
-    sources: TrafficRow[];
-    pages: TrafficRow[];
-    devices: TrafficRow[];
-    countries: TrafficRow[];
+    steps: Steps | null; // null when they couldn't be loaded
+    stepsBefore: (Steps & { home: number }) | null; // null too when they weren't counted yet
+    // Visitors by name, each with the period before
+    sources: CountRow[];
+    pages: CountRow[];
+    devices: CountRow[];
+    browsers: CountRow[];
+    countries: CountRow[];
 }
 
 /** Adds up rows that turn out to have the same name, most visitors first. Rows named null are left out. */
-export function nameRows<T extends { visitors?: number }>(rows: T[], name: (row: T) => string | null): TrafficRow[] {
+export function nameRows<T extends { visitors?: number }>(rows: T[], name: (row: T) => string | null): CountRow[] {
     const totals = new Map<string, number>();
     for (const row of rows) {
         const label = name(row);
         if (label !== null && row.visitors) totals.set(label, (totals.get(label) ?? 0) + row.visitors);
     }
-    return [...totals].map(([label, visitors]) => ({ label, visitors })).sort((a, b) => b.visitors - a.visitors);
+    return [...totals].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count);
 }
 
 const SITES: [RegExp, string][] = [
@@ -115,6 +116,11 @@ export function sourceName(host?: string | null): string | null {
 
 export function deviceName(device?: string | null): string {
     return { mobile: 'Phone', tablet: 'Tablet', desktop: 'Computer' }[device?.toLowerCase() ?? ''] ?? 'Other';
+}
+
+export function browserName(browser?: string | null): string {
+    if (!browser || browser === 'Others') return 'Other';
+    return browser.replace(/^Mobile /, '').replace(/ Mobile$/, '');
 }
 
 const regions = new Intl.DisplayNames('en-GB', { type: 'region' });

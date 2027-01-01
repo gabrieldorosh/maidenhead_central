@@ -2,13 +2,16 @@
 
 import { useState } from 'react';
 
+import type { MonthEarnings } from '../libs/earnings';
 import { formatPounds } from '../libs/money';
+import { change, sum } from '../libs/traffic';
 import FigureTabs from './FigureTabs';
 import { monthName, nightsOf, niceMax, percent, InsightsYear } from './figures';
 
 interface InsightsChartProps {
     current: InsightsYear;
     previous: InsightsYear; // the year before, to compare with
+    monthsDone: number; // full months so far; only these are compared, as the rest are still filling up
 }
 
 type FigureKey = 'revenue' | 'nights' | 'occupancy' | 'requests';
@@ -16,6 +19,8 @@ type FigureKey = 'revenue' | 'nights' | 'occupancy' | 'requests';
 interface Figure {
     label: string;
     value: string; // the year's figure
+    change: number | null;
+    points?: boolean;
     format: (value: number) => string;
     max?: number; // top of the scale; worked out from the data when missing
     series: { label: string; color: string; values: number[] }[]; // January to December
@@ -29,13 +34,16 @@ const AIRBNB = 'bg-rose-500';
 
 const wholePounds = (value: number) => formatPounds(Math.round(value));
 
-function buildFigures({ earnings, requests }: InsightsYear, previous: InsightsYear): Record<FigureKey, Figure> {
+function buildFigures({ earnings, requests }: InsightsYear, previous: InsightsYear, monthsDone: number): Record<FigureKey, Figure> {
     const { months, totals } = earnings;
     const before = previous.earnings.months;
+    const soFar = <T,>(all: T[], amount: (month: T) => number) => sum(all.slice(0, monthsDone).map(amount));
+    const occupancy = (all: MonthEarnings[]) => soFar(all, nightsOf) / (soFar(all, (m) => m.availableNights) || 1);
     return {
         revenue: {
             label: 'Revenue',
             value: wholePounds(totals.revenue.total),
+            change: change(soFar(months, (m) => m.revenue.total), soFar(before, (m) => m.revenue.total)),
             format: wholePounds,
             series: [
                 { label: 'Website', color: WEBSITE, values: months.map((m) => m.revenue.website) },
@@ -46,6 +54,7 @@ function buildFigures({ earnings, requests }: InsightsYear, previous: InsightsYe
         nights: {
             label: 'Nights',
             value: nightsOf(totals).toLocaleString('en-GB'),
+            change: change(soFar(months, nightsOf), soFar(before, nightsOf)),
             format: String,
             series: [
                 { label: 'Website', color: WEBSITE, values: months.map((m) => m.nights.website) },
@@ -57,6 +66,8 @@ function buildFigures({ earnings, requests }: InsightsYear, previous: InsightsYe
         occupancy: {
             label: 'Occupancy',
             value: percent(totals.occupancy),
+            change: soFar(before, nightsOf) > 0 ? occupancy(months) - occupancy(before) : null,
+            points: true,
             format: percent,
             max: 1,
             series: [{ label: 'Occupancy', color: WEBSITE, values: months.map((m) => m.occupancy) }],
@@ -65,6 +76,7 @@ function buildFigures({ earnings, requests }: InsightsYear, previous: InsightsYe
         requests: {
             label: 'Requests',
             value: requests.totals.total.toLocaleString('en-GB'),
+            change: change(soFar(requests.months, (m) => m.total), soFar(previous.requests.months, (m) => m.total)),
             format: String,
             series: [
                 { label: 'Accepted', color: WEBSITE, values: requests.months.map((m) => m.accepted) },
@@ -78,14 +90,14 @@ function buildFigures({ earnings, requests }: InsightsYear, previous: InsightsYe
 
 // One chart of the year, showing whichever figure is picked above it. Point
 // at, tap or tab to a month to read its numbers.
-const InsightsChart: React.FC<InsightsChartProps> = ({ current, previous }) => {
+const InsightsChart: React.FC<InsightsChartProps> = ({ current, previous, monthsDone }) => {
     const [picked, setPicked] = useState<FigureKey>('nights');
     const [active, setActive] = useState<number | null>(null);
 
-    const figures = buildFigures(current, previous);
+    const figures = buildFigures(current, previous, monthsDone);
     const { series, format, max, previous: last } = figures[picked];
     const lastYear = previous.earnings.year;
-    const totals = last.map((_, m) => series.reduce((sum, s) => sum + s.values[m], 0));
+    const totals = last.map((_, m) => series.reduce((all, s) => all + s.values[m], 0));
     const top = max ?? niceMax(Math.max(...totals, ...last));
     const hasLast = last.some((value) => value > 0);
 
@@ -105,6 +117,11 @@ const InsightsChart: React.FC<InsightsChartProps> = ({ current, previous }) => {
     return (
         <section aria-label="The year by month">
             <FigureTabs figures={figures} picked={picked} onPick={(key) => { setPicked(key); setActive(null); }} />
+            {monthsDone < 12 && Object.values(figures).some((figure) => figure.change !== null) && (
+                <p className="mt-2 text-xs text-slate-600">
+                    Changes compare {monthsDone === 1 ? 'January' : `January to ${monthName(monthsDone - 1, 'long')}`} with {lastYear}.
+                </p>
+            )}
 
             <div className="mt-5 flex min-h-[44px] flex-wrap content-start justify-between gap-x-6 gap-y-2">
                 <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildPeriod, change, countByDate, countryName, deviceName, homePaths, nameRows, pageName, readPeriod, sourceName, span, spread } from './traffic';
+import { buildPeriod, browserName, change, countByDate, countryName, deviceName, homePaths, nameRows, pageName, readPeriod, sourceName, span, spread } from './traffic';
 
 const NOW = new Date('2027-03-02T10:00:00Z');
 const homes = [
@@ -52,7 +52,7 @@ describe('totals', () => {
             { host: 'www.google.com', visitors: 5 }, { host: 'instagram.com', visitors: 6 }, { host: 'google.co.uk', visitors: 3 },
             { host: 'www.maidenheadcentral.com', visitors: 50 },
         ];
-        expect(nameRows(rows, (row) => sourceName(row.host))).toEqual([{ label: 'Google', visitors: 8 }, { label: 'Instagram', visitors: 6 }]);
+        expect(nameRows(rows, (row) => sourceName(row.host))).toEqual([{ label: 'Google', count: 8 }, { label: 'Instagram', count: 6 }]);
     });
 });
 
@@ -63,7 +63,8 @@ describe('names', () => {
         expect(sourceName('accounts.google.com')).toBeNull(); // logging in
     });
 
-    it('names devices and countries', () => {
+    it('names devices, browsers and countries', () => {
+        expect(['Mobile Safari', 'Chrome', ''].map(browserName)).toEqual(['Safari', 'Chrome', 'Other']);
         expect(['mobile', 'desktop', ''].map(deviceName)).toEqual(['Phone', 'Computer', 'Other']);
         expect(['GB', 'Others', ''].map(countryName)).toEqual(['United Kingdom', 'Other countries', 'Unknown']);
     });

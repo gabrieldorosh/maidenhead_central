@@ -1,7 +1,9 @@
 'use client';
 
+import Change from './Change';
+
 interface FigureTabsProps<Key extends string> {
-    figures: Record<Key, { label: string; value: string; change?: number | null }>; // change is 0.25 for a quarter more
+    figures: Record<Key, { label: string; value: string; change?: number | null; points?: boolean }>;
     picked: Key;
     onPick: (key: Key) => void;
 }
@@ -11,8 +13,7 @@ function FigureTabs<Key extends string>({ figures, picked, onPick }: FigureTabsP
     return (
         <div role="group" aria-label="Figure to show" className="grid grid-cols-2 gap-x-4 border-b border-line sm:grid-cols-4">
             {(Object.keys(figures) as Key[]).map((key) => {
-                const { label, value, change } = figures[key];
-                const rounded = change == null ? null : Math.round(change * 100);
+                const { label, value, change, points } = figures[key];
                 return (
                     <button
                         key={key}
@@ -24,12 +25,7 @@ function FigureTabs<Key extends string>({ figures, picked, onPick }: FigureTabsP
                         <span className={`block text-sm font-semibold ${picked === key ? 'text-primary' : 'text-slate-600'}`}>{label}</span>
                         <span className="flex flex-wrap items-baseline gap-x-2">
                             <span className="text-2xl font-extrabold text-ink">{value}</span>
-                            {rounded !== null && (
-                                <span className={`text-sm font-semibold ${rounded > 0 ? 'text-emerald-700' : rounded < 0 ? 'text-rose-700' : 'text-slate-600'}`}>
-                                    <span className="sr-only">{rounded > 0 ? 'up' : rounded < 0 ? 'down' : 'changed'} </span>
-                                    <span aria-hidden="true">{rounded > 0 ? '↑' : rounded < 0 ? '↓' : ''}</span>{Math.abs(rounded)}%
-                                </span>
-                            )}
+                            <Change change={change} points={points} />
                         </span>
                     </button>
                 );

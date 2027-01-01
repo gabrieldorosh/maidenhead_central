@@ -17,7 +17,7 @@ export const monthName = (month: number, style: 'narrow' | 'short' | 'long') =>
 export function niceMax(value: number): number {
     if (value <= 2) return 2;
     const size = 10 ** Math.floor(Math.log10(value));
-    return [1, 1.2, 1.6, 2, 4, 6, 8, 10].map((step) => step * size).find((top) => top >= value)!;
+    return [1, 1.2, 1.6, 2, ...(size >= 10 ? [3] : []), 4, 6, 8, 10].map((step) => step * size).find((top) => top >= value)!;
 }
 
 /** "14 Jan" for a day, "January" or "Jan" for a month. */

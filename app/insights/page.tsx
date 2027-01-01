@@ -2,15 +2,15 @@ import EmptyState from '../components/EmptyState';
 
 import getCurrentUser from '../actions/getCurrentUser';
 import prisma from '../libs/prismadb';
-import { computeBookingStats } from '../libs/bookingStats';
+import { computeBookingStats, computeUpcoming } from '../libs/bookingStats';
 import { computeEarnings } from '../libs/earnings';
 import { getYearEarnings, readYearAndHome, YearHomeParams } from '../libs/earnings.server';
 import { isPractice } from '../libs/replyTime';
 import { getTeamEmails } from '../libs/replyTime.server';
 import { computeRequestStats } from '../libs/requestStats';
-import { buildPeriod, countByDate, readPeriod, span } from '../libs/traffic';
+import { buildPeriod, change, countByDate, readPeriod, span, sum } from '../libs/traffic';
 import { getTraffic } from '../libs/traffic.server';
-import { DAY_MS } from '../libs/ukTime';
+import { DAY_MS, ukDateKey } from '../libs/ukTime';
 import type { BookingsViewProps } from './BookingsView';
 import { nightsOf } from './figures';
 import InsightsClient from './InsightsClient';
@@ -36,7 +36,7 @@ async function getRequests(from: Date, to: Date) {
             where: { createdAt: { gte: from, lt: to } },
             select: {
                 listingId: true, status: true, paymentStatus: true, createdAt: true, startDate: true,
-                answeredAt: true, practice: true, guestEmail: true,
+                answeredAt: true, practice: true, guestEmail: true, guestCount: true,
             },
         }),
         getTeamEmails(),
@@ -68,13 +68,20 @@ async function getWebsite({ listings, listingIds, homes, selectedHome }: Chosen,
 }
 
 async function getBookings({ year, thisYear, listings, listingIds, homes, selectedHome }: Chosen): Promise<BookingsViewProps> {
+    const now = new Date();
+    const today = ukDateKey(now);
+    // Months that have ended: the rest are still filling up, so they aren't compared
+    const monthsDone = year < thisYear ? 12 : year > thisYear ? 0 : Number(today.slice(5, 7)) - 1;
     const [earnings, earningsBefore, requests, reservations] = await Promise.all([
         getYearEarnings(year, listingIds),
         getYearEarnings(year - 1, listingIds),
-        // This year and the one before; a day either side, as months go by UK time
-        getRequests(new Date(Date.UTC(year - 2, 11, 31)), new Date(Date.UTC(year + 1, 0, 2))),
+        // Every earlier one, to tell who has stayed before; a day over, as months go by UK time
+        getRequests(new Date(0), new Date(Date.UTC(year + 1, 0, 2))),
         prisma.reservation.findMany({
-            where: { startDate: { lt: new Date(Date.UTC(year + 1, 0, 2)) }, endDate: { gt: new Date(Date.UTC(year - 1, 11, 31)) } },
+            where: {
+                startDate: { lt: new Date(Math.max(Date.UTC(year + 1, 0, 2), now.getTime() + 91 * DAY_MS)) },
+                endDate: { gt: new Date(Date.UTC(year - 2, 11, 31)) },
+            },
             select: { id: true, listingId: true, startDate: true, endDate: true, totalPrice: true, source: true, isBlock: true },
         }),
     ]);
@@ -83,9 +90,16 @@ async function getBookings({ year, thisYear, listings, listingIds, homes, select
         current: { earnings, requests: computeRequestStats(year, listingIds, requests) },
         previous: { earnings: earningsBefore, requests: computeRequestStats(year - 1, listingIds, requests) },
         stats: computeBookingStats(year, listingIds, reservations, requests),
+        monthsDone,
+        statsBefore: computeBookingStats(year - 1, listingIds, reservations, requests),
+        upcoming: year === thisYear ? [30, 60, 90].map((days) => computeUpcoming(today, days, listingIds, reservations)) : null,
         perHome: Object.fromEntries(listings.map(({ id }) => {
-            const { totals } = computeEarnings({ year, listingIds: [id], reservations, requests: [] });
+            const yearOf = (y: number) => computeEarnings({ year: y, listingIds: [id], reservations, requests: [] });
+            const { totals, months } = yearOf(year);
+            const nightsDone = (all: typeof months) => sum(all.slice(0, monthsDone).map(nightsOf));
             return [id, {
+                revenue: totals.revenue.total,
+                change: change(nightsDone(months), nightsDone(yearOf(year - 1).months)),
                 nights: nightsOf(totals),
                 occupancy: totals.occupancy,
                 averageNight: computeBookingStats(year, [id], reservations, []).averageNight,

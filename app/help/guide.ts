@@ -221,7 +221,8 @@ export const GUIDE: { title: string; blocks: Block[] }[] = [
         title: 'Earnings and analytics',
         blocks: [
             "**Earnings** shows what came in each month, and what your cleaners are due. Airbnb stays count as nights only, because Airbnb doesn't share its prices. The service fee is an estimate of 5.5% of website bookings.",
-            '**Analytics** has two tabs. **Website** shows how many people visit, where they come from and how far they get towards booking. **Bookings** shows how the homes are doing this year and last year.',
+            '**Analytics** has two tabs. **Website** shows how many people visit, where they come from and how far they get towards booking. **Bookings** shows how the homes are doing this year and last year, and how full the next three months are.',
+            'Arrows show what has gone up or down since the period before. “pts” means percentage points: 2% rising to 3% is 1 pt up.',
             "Your own visits aren't counted while you're logged in. Some browsers block counting, so treat visitor numbers as a close guide.",
         ],
     },

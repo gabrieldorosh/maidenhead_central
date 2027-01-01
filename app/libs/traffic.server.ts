@@ -1,8 +1,9 @@
 import { isDemoMode } from './demo';
 import { demoTraffic } from './demoTraffic';
 import {
-    AddressedHome, countryName, deviceName, homePaths, nameRows, pageName, Period, sourceName, span, spread, sum, Traffic,
+    AddressedHome, browserName, COUNTING_SINCE, countryName, deviceName, homePaths, nameRows, pageName, Period, sourceName, span, spread, sum, Traffic,
 } from './traffic';
+import { withBefore } from './trends';
 import { Step, STEP } from './visitCounting';
 
 // Visitor figures from Vercel Web Analytics.
@@ -14,6 +15,7 @@ interface Row {
     requestPath?: string;
     referrerHostname?: string;
     deviceType?: string;
+    browserName?: string;
     country?: string;
     eventName?: string;
     pageviews?: number;
@@ -45,23 +47,44 @@ export async function getTraffic(period: Period, homes: AddressedHome[], home: A
     const optional = (rows: Promise<Row[]>) => rows.catch((error) => { warn(error); return null; });
 
     const dates = span(period.current, now);
+    const datesBefore = period.previous && span(period.previous, now);
     const onHome = home ? `requestPath in (${homePaths(home).map(quoted).join(',')})` : '';
-    const visits = (by: string, filter = onHome) => query('visits', { by, filter, ...dates });
+    const ofHome = home ? `eventData/home eq ${quoted(home.id)}` : '';
+    const inHomes = onHome || "startswith(requestPath, '/listings/')";
+
+    // Both periods, split by one thing. The period before is always optional.
+    const both = (dataset: 'visits' | 'events', by: string, filter: string, compare = true) => Promise.all([
+        optional(query(dataset, { by, filter, ...dates })),
+        compare && datesBefore ? optional(query(dataset, { by, filter, ...datesBefore })) : null,
+    ]);
+    const named = async (by: string, name: (row: Row) => string | null) => {
+        const [rows, before] = await both('visits', by, onHome);
+        return withBefore(nameRows(rows ?? [], name), before && nameRows(before, name));
+    };
+
     try {
-        const [trend, before, homeVisits, steps, sources, pages, devices, countries] = await Promise.all([
-            visits(period.unit),
-            period.previous ? optional(query('visits', { by: period.unit, filter: onHome, ...span(period.previous, now) })) : null,
-            optional(visits(period.unit, onHome || "startswith(requestPath, '/listings/')")),
-            optional(query('events', { by: 'eventName', filter: home ? `eventData/home eq ${quoted(home.id)}` : '', ...dates })),
-            optional(visits('referrerHostname')),
-            optional(visits('requestPath')),
-            optional(visits('deviceType')),
-            optional(visits('country')),
+        // Steps from before they were counted would look like a jump from nothing
+        const stepsCounted = !!datesBefore && datesBefore.since >= COUNTING_SINCE;
+        const [trend, before, homeVisits, events, sources, pages, devices, browsers, countries] = await Promise.all([
+            query('visits', { by: period.unit, filter: onHome, ...dates }),
+            datesBefore && optional(query('visits', { by: period.unit, filter: onHome, ...datesBefore })),
+            both('visits', period.unit, inHomes),
+            both('events', 'eventName', ofHome, stepsCounted),
+            named('referrerHostname', (row) => sourceName(row.referrerHostname)),
+            named('requestPath', (row) => pageName(row.requestPath, homes)),
+            named('deviceType', (row) => deviceName(row.deviceType)),
+            named('browserName', (row) => browserName(row.browserName)),
+            named('country', (row) => countryName(row.country)),
         ]);
 
         const byDate = (keys: string[], rows: Row[], field: 'visitors' | 'pageviews') =>
             spread(keys, rows, (row) => row.timestamp ?? '', (row) => row[field] ?? 0);
-        const step = (name: Step) => sum((steps ?? []).filter((row) => row.eventName === STEP[name]).map((row) => row.visitors ?? 0));
+        const stepsIn = (rows: Row[]) => {
+            const step = (name: Step) => sum(rows.filter((row) => row.eventName === STEP[name]).map((row) => row.visitors ?? 0));
+            return { dates: step('dates'), form: step('form'), sent: step('sent'), whatsapp: step('whatsapp') };
+        };
+        const [homeNow, homeBefore] = homeVisits.map((rows) => rows && sum(rows.map((row) => row.visitors ?? 0)));
+        const [stepsNow, stepsBefore] = events.map((rows) => rows && stepsIn(rows));
 
         return {
             visitors: byDate(period.current, trend, 'visitors'),
@@ -70,12 +93,10 @@ export async function getTraffic(period: Period, homes: AddressedHome[], home: A
                 visitors: byDate(period.previous, before, 'visitors'),
                 views: byDate(period.previous, before, 'pageviews'),
             },
-            homeVisitors: sum(byDate(period.current, homeVisits ?? [], 'visitors')),
-            steps: steps && homeVisits && { dates: step('dates'), form: step('form'), sent: step('sent'), whatsapp: step('whatsapp') },
-            sources: nameRows(sources ?? [], (row) => sourceName(row.referrerHostname)),
-            pages: nameRows(pages ?? [], (row) => pageName(row.requestPath, homes)),
-            devices: nameRows(devices ?? [], (row) => deviceName(row.deviceType)),
-            countries: nameRows(countries ?? [], (row) => countryName(row.country)),
+            homeVisitors: homeNow ?? 0,
+            steps: homeNow === null ? null : stepsNow,
+            stepsBefore: stepsBefore && homeBefore !== null ? { ...stepsBefore, home: homeBefore } : null,
+            sources, pages, devices, browsers, countries,
         };
     } catch (error) {
         warn(error);
