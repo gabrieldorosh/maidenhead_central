@@ -153,3 +153,15 @@ test('visitors reach About, FAQs and Contact from the menu', async ({ page }) =>
     await expect(menu.getByRole('button', { name: 'Bookings' })).toBeVisible();
     await expect(menu.getByRole('link', { name: 'FAQs' })).toHaveCount(0);
 });
+
+test('visitors can turn off visit counting on the privacy page', async ({ page }) => {
+    await page.goto('/privacy');
+    const counting = page.getByLabel('Count my visits on this browser');
+    await expect(counting).toBeChecked();
+    await counting.uncheck();
+    await expect(page.getByText('Your visits aren’t counted.')).toBeVisible();
+    await page.reload();
+    await expect(counting).not.toBeChecked();
+    await counting.check();
+    await expect(page.getByText('Your visits aren’t counted.')).toHaveCount(0);
+});

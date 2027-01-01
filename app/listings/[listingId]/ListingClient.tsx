@@ -4,6 +4,7 @@ import { includedGuestsNote, nightlyPriceLabel } from '@/app/libs/pricing';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { checkInHasPassed, emptyRange, isRealDate } from "@/app/libs/dateRange";
 import { listingHost } from "@/app/libs/host";
+import { countStep } from "@/app/libs/visitCounting";
 import { airbnbUrl } from "@/app/libs/airbnbReviews";
 import { listingSlug } from "@/app/libs/listingAddress";
 
@@ -92,11 +93,21 @@ const ListingClient: React.FC<ListingClientProps> = ({
         return () => window.clearTimeout(timer);
     }, [datesChosen]);
 
+    // Counted once a visit, however often the dates change
+    const stayChosen = datesChosen && dateRange.endDate! > dateRange.startDate!; // one tap sets both to the same day
+    const countedDates = useRef(false);
+    useEffect(() => {
+        if (!stayChosen || countedDates.current) return;
+        countedDates.current = true;
+        countStep('dates', listing.id);
+    }, [stayChosen, listing.id]);
+
     // Open booking request modal
     const onCreateReservation = useCallback(() => {
         setFormReady(true); // stays, so closing the form keeps what was typed
         bookingRequestModal.onOpen();
-    }, [bookingRequestModal]);
+        countStep('form', listing.id);
+    }, [bookingRequestModal, listing.id]);
 
 
 
@@ -164,7 +175,7 @@ const ListingClient: React.FC<ListingClientProps> = ({
                             />
                             {whatsappHref && (
                                 <div className="mt-3">
-                                    <WhatsAppButton href={whatsappHref} raised />
+                                    <WhatsAppButton href={whatsappHref} raised homeId={listing.id} />
                                 </div>
                             )}
                         </div>

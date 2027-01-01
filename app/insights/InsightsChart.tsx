@@ -3,6 +3,7 @@
 import { useState } from 'react';
 
 import { formatPounds } from '../libs/money';
+import FigureTabs from './FigureTabs';
 import { monthName, nightsOf, niceMax, percent, InsightsYear } from './figures';
 
 interface InsightsChartProps {
@@ -103,20 +104,7 @@ const InsightsChart: React.FC<InsightsChartProps> = ({ current, previous }) => {
 
     return (
         <section aria-label="The year by month">
-            <div role="group" aria-label="Figure to show" className="grid grid-cols-2 gap-x-4 border-b border-line sm:grid-cols-4">
-                {(Object.keys(figures) as FigureKey[]).map((key) => (
-                    <button
-                        key={key}
-                        type="button"
-                        aria-pressed={picked === key}
-                        onClick={() => { setPicked(key); setActive(null); }}
-                        className={`-mb-px border-b-2 py-3 text-left transition ${picked === key ? 'border-primary' : 'border-transparent hover:border-line'}`}
-                    >
-                        <span className={`block text-sm font-semibold ${picked === key ? 'text-primary' : 'text-slate-600'}`}>{figures[key].label}</span>
-                        <span className="block text-2xl font-extrabold text-ink">{figures[key].value}</span>
-                    </button>
-                ))}
-            </div>
+            <FigureTabs figures={figures} picked={picked} onPick={(key) => { setPicked(key); setActive(null); }} />
 
             <div className="mt-5 flex min-h-[44px] flex-wrap content-start justify-between gap-x-6 gap-y-2">
                 <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">

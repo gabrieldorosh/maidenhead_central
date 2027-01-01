@@ -11,6 +11,7 @@ import { useState, useCallback, useEffect } from 'react';
 import { FieldValues, SubmitHandler, useForm } from 'react-hook-form';
 import { toast } from 'react-hot-toast';
 import axios from 'axios';
+import { countStep } from '@/app/libs/visitCounting';
 import { format } from 'date-fns';
 import { isRealDate } from '@/app/libs/dateRange';
 
@@ -114,6 +115,7 @@ const BookingRequestModal: React.FC<BookingRequestModalProps> = ({
             });
 
             setSentTo(data.email);
+            countStep('sent', listing.id);
             reset();
         } catch (error: any) {
             console.error('Booking request error:', error);

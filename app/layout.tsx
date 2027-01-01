@@ -142,7 +142,7 @@ export default async function RootLayout({
             </Container>
           </footer>
 
-          <SiteAnalytics />
+          <SiteAnalytics isTeam={!!currentUser?.isAdmin || !!currentUser?.isCleaner} />
         </main>
       </body>
     </html>

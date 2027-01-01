@@ -19,3 +19,14 @@ export function niceMax(value: number): number {
     const size = 10 ** Math.floor(Math.log10(value));
     return [1, 1.2, 1.6, 2, 4, 6, 8, 10].map((step) => step * size).find((top) => top >= value)!;
 }
+
+/** "14 Jan" for a day, "January" or "Jan" for a month. */
+export function dateName(key: string, long = false): string {
+    const isMonth = key.length === 7;
+    return new Intl.DateTimeFormat('en-GB', isMonth
+        ? { month: long ? 'long' : 'short', year: long ? 'numeric' : undefined, timeZone: 'UTC' }
+        : { weekday: long ? 'short' : undefined, day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(isMonth ? `${key}-01` : key));
+}
+
+/** "4.2%": one decimal place while it's small enough to matter. */
+export const finePercent = (value: number) => `${(value * 100).toFixed(value > 0 && value < 0.1 ? 1 : 0)}%`;
