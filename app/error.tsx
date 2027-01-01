@@ -2,6 +2,7 @@
 
 import React, { useEffect } from "react";
 import EmptyState from "./components/EmptyState";
+import { reportErrorPage } from "./libs/reportFromBrowser";
 
 interface ErrorStateProps {
     error: Error
@@ -11,7 +12,7 @@ const ErrorState: React.FC<ErrorStateProps> = ({
     error
 }) => {
     useEffect(() => {
-        console.error(error);
+        reportErrorPage(error);
     }, [error]);
 
     return (

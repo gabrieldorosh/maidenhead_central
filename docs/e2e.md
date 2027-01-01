@@ -27,6 +27,7 @@ Stop the database with `docker stop maidenhead-e2e-mongo`.
   and SumUp being down (`card-payments.spec.ts`).
 - Door code texts: sending, arriving, failing, and guests without a UK mobile (`check-in-day.spec.ts`).
 - Non-admins can't reach listing management (page and API).
+- Error alerts: a failed form or broken script sends one email, and an ordinary refusal none (`error-alerts.spec.ts`).
 
 The tests run in order with one worker: the host tests carry on from the guest's request.
 

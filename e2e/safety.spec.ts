@@ -43,7 +43,7 @@ test.afterAll(() => prisma.$disconnect());
 // Routes anyone may use. Any other route has to refuse, including ones added later.
 const PUBLIC = new Set([
     'booking-request', 'enquiries', 'health', 'register', 'verify-email', 'password-reset', 'password-reset/confirm',
-    'reviews', 'pay/[token]/checkout', 'pay/[token]/sumup', 'calendar/export/[file]',
+    'up', 'error-report', 'reviews', 'pay/[token]/checkout', 'pay/[token]/sumup', 'calendar/export/[file]',
 ]);
 
 function apiRoutes(folder = 'app/api', path = ''): { path: string; methods: string[] }[] {

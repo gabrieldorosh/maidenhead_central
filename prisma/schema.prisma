@@ -494,3 +494,18 @@ model DemoEmail {
 
   @@index([createdAt])
 }
+
+// A fault visitors have run into, counted rather than stored each time
+// (app/libs/errorReports.ts). Holds nothing about who they are.
+model ErrorReport {
+  id String @id @map("_id") // the same for the same fault
+  what String
+  page String
+  message String
+  device String? // e.g. "Safari on iPhone", the last one it happened on
+  count Int
+  unsent Int // since we were last emailed about it
+  firstAt DateTime
+  lastAt DateTime
+  emailedAt DateTime?
+}

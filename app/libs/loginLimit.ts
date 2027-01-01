@@ -51,6 +51,7 @@ export const REQUEST_LIMITS = {
     signUp: { max: 10, windowMs: 60 * MINUTE },
     passwordReset: { max: 10, windowMs: 60 * MINUTE },
     bookingRequest: { max: 8, windowMs: 60 * MINUTE },
+    errorReport: { max: 20, windowMs: 60 * MINUTE },
 } as const;
 
 /** Counts one use of a form from this address. False if there have been too many. */

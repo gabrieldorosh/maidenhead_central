@@ -9,6 +9,7 @@ export async function resetAndSeed(databaseUrl: string) {
     try {
         // Children first
         await prisma.cleanAssignment.deleteMany();
+        await prisma.errorReport.deleteMany();
         await prisma.siteSettings.deleteMany();
         await prisma.cleanerScheduleSnapshot.deleteMany();
         await prisma.bookingRequest.deleteMany();

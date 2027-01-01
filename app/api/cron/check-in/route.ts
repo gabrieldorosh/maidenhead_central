@@ -6,6 +6,7 @@ import { sendCheckInEmailIfDue, sendHostReminderIfDue, sendNoDoorCodeAlertIfDue 
 import { checkTextsArrived } from '@/app/libs/checkInText';
 import { settleOpenCardPayments } from '@/app/libs/cardPayments.server';
 import { COOLDOWN, syncAllIfStale } from '@/app/libs/calendarFreshness';
+import { sendErrorSummary } from '@/app/libs/errorReports';
 import { deleteOldLoginCodes } from '@/app/libs/loginCode';
 import { deleteOldLoginAttempts } from '@/app/libs/loginLimit';
 import { sendPaymentOverdueNoticeIfDue } from '@/app/libs/paymentOverdue';
@@ -28,6 +29,7 @@ export const dynamic = 'force-dynamic';
 // - checks card payments that were started but not confirmed;
 // - sends the stay emails: 8 days before, the evening before check-out, and a thank-you after;
 // - sends request emails that failed the first time;
+// - emails us about errors visitors keep getting;
 // - checks Airbnb calendars that haven't been checked for half an hour.
 export async function GET(request: Request) {
     if (!isAuthorizedCronRequest(request)) {
@@ -92,6 +94,8 @@ export async function GET(request: Request) {
         },
         // Last, so a slow Airbnb never holds up a guest's email
         calendars: () => syncAllIfStale(COOLDOWN.timer, now),
+        // Errors visitors keep getting, at most once an hour
+        errorSummary: () => sendErrorSummary(now),
         oldLogins: () => deleteOldLoginAttempts(now),
         oldLoginCodes: () => deleteOldLoginCodes(now),
     }, now);

@@ -15,8 +15,9 @@ import Input from '../inputs/Input';
 import toast from 'react-hot-toast';
 import Button from '../Button';
 import { useRouter } from 'next/navigation';
+import { reportFromBrowser } from '@/app/libs/reportFromBrowser';
 import { shake } from '@/app/libs/shake';
-import { VERIFICATION_ERRORS, WRONG_LOGIN_ERROR } from '@/app/libs/emailVerificationMessages';
+import { EMAIL_NOT_VERIFIED_ERROR, VERIFICATION_ERRORS, WRONG_LOGIN_ERROR } from '@/app/libs/emailVerificationMessages';
 import {
     LOGIN_CODE_EXPIRED, LOGIN_CODE_LENGTH, LOGIN_CODE_RECENT, LOGIN_CODE_SENT, WRONG_LOGIN_CODE,
 } from '@/app/libs/loginCodeMessages';
@@ -91,6 +92,10 @@ const LogInModal = () => {
                 setError('password', { message: "That email or password isn't right. Please try again." });
                 shake(document.getElementById('password'));
             } else if (callback?.error) {
+                // Anything but "confirm your email" or "too many attempts" is a fault of ours
+                if (callback.error !== EMAIL_NOT_VERIFIED_ERROR && !/^Too many attempts/.test(callback.error)) {
+                    reportFromBrowser({ kind: 'login', message: callback.error });
+                }
                 // Give people time to read where the confirmation link went
                 toast.error(callback.error, {
                     duration: VERIFICATION_ERRORS.includes(callback.error) ? 10000 : undefined,

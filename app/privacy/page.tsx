@@ -14,8 +14,8 @@ export const metadata = {
     robots: LEGAL_DRAFT ? { index: false } : undefined,
 };
 
-// The camera details, after every other change so far
-const PRIVACY_UPDATED = '29 December 2026';
+// Error reports, after every other change so far
+const PRIVACY_UPDATED = '1 January 2027';
 
 // The WhatsApp setting can change at any time
 export const dynamic = 'force-dynamic';
@@ -44,6 +44,7 @@ const PrivacyPage = async () => {
                     <><strong>Reviews:</strong> the star rating, review and name you choose to give after your stay. We show them on the home&apos;s page with the month you stayed.</>,
                     <><strong>Accounts</strong> (hosts, staff and anyone who signs up): name, email address, password (stored only as a one-way hash; password reset links expire after an hour and are also stored only as a hash) or the details your Google sign-in shares with us (name, email, profile picture).</>,
                     <><strong>Technical data:</strong> a sign-in cookie if you log in; for up to a day after someone tries to log in, sign up, reset a password or send a booking request, scrambled versions of the email address and IP address used, to stop password guessing and spam; and anonymous page-view statistics (Vercel Web Analytics) that do not use cookies or identify you. We do not use advertising or tracking cookies, so we do not show a cookie banner.</>,
+                    <><strong>Error reports:</strong> if something on the site goes wrong for you, which page it was, what failed and the type of browser and device (such as Safari on iPhone), so we can fix it. They do not include your name or contact details. To stop misuse, we keep a scrambled version of your IP address for up to a day.</>,
                 ]}
             />
         </Section>
@@ -111,6 +112,7 @@ const PrivacyPage = async () => {
                     'Booking records: 6 years after your stay, for tax purposes.',
                     'Requests that did not lead to a stay, and enquiries: 12 months.',
                     'Reviews: for as long as we let the home, or until you ask us to remove yours.',
+                    'Error reports: 90 days after the error last happened.',
                     'Accounts: until you ask us to delete yours.',
                 ]}
             />

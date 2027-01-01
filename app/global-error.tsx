@@ -2,11 +2,13 @@
 
 import { useEffect } from "react";
 
+import { reportErrorPage } from "./libs/reportFromBrowser";
+
 // Shown when the whole layout fails, so it can't use the site's header,
 // fonts or styles: everything it needs is inline.
 export default function GlobalError({ error, reset }: { error: Error; reset: () => void }) {
     useEffect(() => {
-        console.error(error);
+        reportErrorPage(error);
     }, [error]);
 
     const button = {
